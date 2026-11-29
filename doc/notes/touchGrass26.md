@@ -37,13 +37,13 @@ At its core, the reason was straightforward—we lacked a proper community, so w
 
 Both @fazlerabbi37 and @Infinite went on to share their own experiences leading active student tech communities at BRACU and SUST, respectively. Hearing their stories was deeply reassuring—it felt good to know that the time and effort I have been pouring into the people around oU1TS wasn't in vain.
 
-Soon after, others joined in alongside @uthsob_cb and @bdeshi, and the party truly kicked off. One detail that stood out about @bdeshi bhai was his background with OSSU—@fazlerabbi37 introduced him as an OSSU graduate, which added real weight to his presence and his Why FOSS? session. In a lighthearted yet telling moment, Rabbi bhai also hinted on the decision for the next person to lead TPC.
+Soon after, others joined in alongside @uthsob_cb and @bdeshi, and the party truly kicked off. One detail that stood out about @bdeshi bhai was his background with OSSU—@fazlerabbi37 introduced him as an OSSU graduate, which added real weight to his presence and his Why FOSS? session. In a lighthearted yet telling moment, I took a hint from @fazlerabbi37 's words that TPC would be expanding their presence in the future. I suppose we would be seeing more prominent figures leading TPC in the future beside @fazlerabbi37 ??
 
-Then there was @@audacioustux, easily the nerdiest of the bunch, who had a sharp, thoughtful remark on virtually every topic that came up. When asked what he thought about our university student portal getting hacked, his reply was instant and deadpan: "So what?" I am still processing some of the angles from those conversations, but the bigger takeaway felt clear: in the grand scheme of things, real progress comes down to trial and error—learning from past mistakes and communicating well to see things through. Later, @bdeshi bhai pulled out his massive collection of open-source and tech stickers, and everyone lined up to pick their favorites—while @@audacioustux casually named almost every single sticker at a glance.
+Then there was @audacioustux, easily the nerdiest of the bunch, who had a sharp, thoughtful remark on virtually every topic that came up. When asked what he thought about our university student portal getting hacked, his reply was instant and deadpan: "So what?" I am still processing some of the angles from those conversations, but the bigger takeaway felt clear: in the grand scheme of things, real progress comes down to trial and error—learning from past mistakes and communicating well to see things through. Later, @bdeshi bhai pulled out his massive collection of open-source and tech stickers, and everyone lined up to pick their favorites—while @audacioustux casually named almost every single sticker at a glance.
 
 ![](https://res.cloudinary.com/b1tranger/image/upload/v1795712410/IMG_20261121_203138422_dvxf8r.webp)
 
-Our discussions drifted across the current job market, the open-source ecosystem and how "AI slop" is flooding it, learning Linux from the ground up, and building in embedded systems. @@audacioustux had just brought up Alan Kay and Carl Hewitt when we had to pause the deep dive—the main attraction of the afternoon had arrived: the cake.
+Our discussions drifted across the current job market, the open-source ecosystem and how "AI slop" is flooding it, learning Linux from the ground up, and building in embedded systems. @audacioustux had just brought up Alan Kay and Carl Hewitt when we had to pause the deep dive—the main attraction of the afternoon had arrived: the cake.
 
 ![](https://res.cloudinary.com/b1tranger/image/upload/v1795712410/IMG_20261121_192031043_xj5dnk.webp)
 
@@ -90,7 +90,7 @@ This is @b1tranger and @fazlerabbi37
 * `@bdeshi` is an OSSU graduate (who also spoke on *Why FOSS?*).
 * Noted that TPC uses a GitHub alert bot.
 
-#### @@audacioustux
+#### @audacioustux
 
 * **Craft & Human Value:** Highlighted the human satisfaction of polishing work, language proficiency in prompt outputs, and why dozens of clones of the same idea (such as blood donation projects) fall flat without real collaboration.
 * **Technical, Career & Learning Threads:**
