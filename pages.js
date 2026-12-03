@@ -1,0 +1,1921 @@
+/**
+ * UITS Event Raiders - Page-Specific Controllers & Renderers
+ * Handles the #raids (Raid Campaigns, Calendar, Filter, Toggle, Details Modal)
+ * and #notes (Event Notes) SPA sections.
+ * Language: ES6+ (Vanilla JS)
+ */
+
+window.EventRaidersPages = (() => {
+    // Module State
+    let raidsContainer = null;
+    let pastRaidsData = null;
+    let isDataLoading = false;
+    let pendingRaidScroll = null;
+    let pendingNoteScroll = null;
+    let eventNotesData = null;
+    let isNotesLoading = false;
+    let eventWriteupsData = [];
+    let isWriteupsLoading = false;
+    let hasLoadedWriteups = false;
+    let currentFilterType = 'all';
+    let showPastRaids = false;
+
+    let activeRaidScrollTimeout = null;
+    let activeHighlightTimeout = null;
+    let activeNoteScrollTimeout = null;
+    let activeNoteHighlightTimeout = null;
+    let activeRaidModalNum = null;
+    let activeRaidModalCloseTimer = null;
+
+    let appContext = {
+        getCurrentUser: () => null,
+        getSupabaseClient: () => null,
+        applyCachedApprovedSubmissions: () => {},
+        syncApprovedSubmissionsFromDatabase: () => {},
+        openEventFormModal: () => {},
+        openWriteupCmsModal: () => {},
+        generateUpdatedRaidsJson: () => JSON.stringify(pastRaidsData || [], null, 2)
+    };
+
+    /* ==========================================================================
+       Shared Page Utilities
+       ========================================================================== */
+    function escapeHTML(str) {
+        if (!str) return '';
+        return str
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#039;');
+    }
+
+    function getShortTitle(title) {
+        if (!title) return '';
+        let short = title;
+        if (short.includes('(')) {
+            short = short.split('(')[0];
+        }
+        if (short.includes(':')) {
+            short = short.split(':')[0];
+        }
+        return short.trim();
+    }
+
+    function formatLocalDate(dateStr) {
+        if (!dateStr) return '';
+        const parts = dateStr.split('-');
+        if (parts.length !== 3) return dateStr;
+        const year = parts[0];
+        const monthIndex = parseInt(parts[1], 10) - 1;
+        const day = parseInt(parts[2], 10);
+
+        const monthNames = [
+            'January', 'February', 'March', 'April', 'May', 'June',
+            'July', 'August', 'September', 'October', 'November', 'December'
+        ];
+
+        if (monthIndex >= 0 && monthIndex < 12) {
+            return `${day} ${monthNames[monthIndex]} ${year}`;
+        }
+        return dateStr;
+    }
+
+    function isPastRaid(raid) {
+        if (!raid) return false;
+        if (raid.Status === 'Past') return true;
+        if (raid.endDate) {
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            const checkDate = new Date(raid.endDate);
+            checkDate.setHours(0, 0, 0, 0);
+            if (today > checkDate) {
+                raid.Status = 'Past';
+                return true;
+            }
+        }
+        return false;
+    }
+
+    function createCopyLinkButton(getShareUrl, label = 'Copy link') {
+        const copyIconMarkup = `
+            <svg class="copy-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+            </svg>
+        `;
+        const checkIconMarkup = `
+            <svg class="check-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="20 6 9 17 4 12"></polyline>
+            </svg>
+        `;
+
+        const copyBtn = document.createElement('button');
+        copyBtn.type = 'button';
+        copyBtn.className = 'copy-raid-link-btn';
+        copyBtn.title = label;
+        copyBtn.setAttribute('aria-label', label);
+        copyBtn.innerHTML = copyIconMarkup;
+
+        copyBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            const shareUrl = getShareUrl();
+            navigator.clipboard.writeText(shareUrl).then(() => {
+                copyBtn.classList.add('copied');
+                copyBtn.innerHTML = checkIconMarkup;
+                setTimeout(() => {
+                    copyBtn.classList.remove('copied');
+                    copyBtn.innerHTML = copyIconMarkup;
+                }, 2000);
+            }).catch(err => {
+                console.error('Failed to copy link: ', err);
+            });
+        });
+
+        return copyBtn;
+    }
+
+    function stopNoteHighlightAnimation(card) {
+        if (!card) return;
+        card.classList.remove('highlighted');
+        if (activeNoteHighlightTimeout) {
+            clearTimeout(activeNoteHighlightTimeout);
+            activeNoteHighlightTimeout = null;
+        }
+    }
+
+    function scrollToNote(noteId) {
+        if (!noteId) return;
+        if (activeNoteScrollTimeout) {
+            clearTimeout(activeNoteScrollTimeout);
+        }
+        activeNoteScrollTimeout = setTimeout(() => {
+            const card = document.getElementById(`note-card-${noteId}`);
+            if (card) {
+                card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+                if (card.classList.contains('highlighted') && activeNoteHighlightTimeout) {
+                    return;
+                }
+
+                document.querySelectorAll('#notes-container .resource-card.highlighted').forEach(el => {
+                    if (el !== card) el.classList.remove('highlighted');
+                });
+
+                card.classList.remove('highlighted');
+                void card.offsetWidth;
+                card.classList.add('highlighted');
+
+                if (activeNoteHighlightTimeout) {
+                    clearTimeout(activeNoteHighlightTimeout);
+                }
+                activeNoteHighlightTimeout = setTimeout(() => {
+                    stopNoteHighlightAnimation(card);
+                }, 2200);
+
+                const onAnimationEnd = (e) => {
+                    if (e.target !== card || e.animationName !== 'highlightPulse') return;
+                    card.removeEventListener('animationend', onAnimationEnd);
+                    stopNoteHighlightAnimation(card);
+                };
+                card.addEventListener('animationend', onAnimationEnd);
+            }
+        }, 120);
+    }
+
+    /* ==========================================================================
+       #raids Page: Highlighting, Scrolling & Data Loading
+       ========================================================================== */
+    function stopHighlightAnimation(card) {
+        if (!card) return;
+        card.classList.remove('highlighted');
+        if (activeHighlightTimeout) {
+            clearTimeout(activeHighlightTimeout);
+            activeHighlightTimeout = null;
+        }
+    }
+
+    function scrollToRaid(raidNum) {
+        if (activeRaidScrollTimeout) {
+            clearTimeout(activeRaidScrollTimeout);
+        }
+        // Wait slightly to ensure elements are rendered and layout settled
+        activeRaidScrollTimeout = setTimeout(() => {
+            const card = document.getElementById(`raid-card-${raidNum}`);
+            if (card) {
+                card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+                // If this card is already highlighted and actively running its pulse, do not restart
+                if (card.classList.contains('highlighted') && activeHighlightTimeout) {
+                    return;
+                }
+
+                // If another card had a highlight, remove it
+                document.querySelectorAll('.raid-card.highlighted').forEach(el => {
+                    if (el !== card) el.classList.remove('highlighted');
+                });
+
+                // Reset and re-apply highlight smoothly with forced reflow
+                card.classList.remove('highlighted');
+                void card.offsetWidth;
+                card.classList.add('highlighted');
+
+                if (activeHighlightTimeout) {
+                    clearTimeout(activeHighlightTimeout);
+                }
+                activeHighlightTimeout = setTimeout(() => {
+                    stopHighlightAnimation(card);
+                }, 2200);
+
+                const onAnimationEnd = (e) => {
+                    if (e.target !== card || e.animationName !== 'highlightPulse') return;
+                    card.removeEventListener('animationend', onAnimationEnd);
+                    stopHighlightAnimation(card);
+                };
+                card.addEventListener('animationend', onAnimationEnd);
+            }
+        }, 120);
+    }
+
+    async function loadPastRaids(options = {}) {
+        // Prevent double loading or redundant fetches unless forced
+        if (pastRaidsData && !options.forceFresh) return;
+        if (isDataLoading) return;
+
+        isDataLoading = true;
+
+        try {
+            // Fetch from separate JSON file, force bypass browser cache if requested
+            const fetchOptions = options.forceFresh ? { cache: 'no-cache' } : {};
+            const response = await fetch('raids.json', fetchOptions);
+
+            if (!response.ok) {
+                throw new Error(`Failed to load data (HTTP ${response.status})`);
+            }
+
+            const freshData = await response.json();
+
+            // If forced fresh but data is identical to what is already rendered, avoid re-rendering to prevent UI flicker
+            if (pastRaidsData && options.forceFresh && JSON.stringify(freshData) === JSON.stringify(pastRaidsData)) {
+                return;
+            }
+
+            pastRaidsData = freshData;
+
+            // 1. Immediately apply cached approved submissions from localStorage
+            if (appContext.applyCachedApprovedSubmissions) {
+                appContext.applyCachedApprovedSubmissions();
+            }
+
+            if (pendingRaidScroll) {
+                const targetRaid = pastRaidsData.find(r => r.Raid_Num === pendingRaidScroll);
+                if (targetRaid && isPastRaid(targetRaid)) {
+                    showPastRaids = true;
+                    updatePastRaidsToggleUI();
+                }
+            }
+            filterAndRenderRaids();
+            renderEventNotes();
+
+            // 2. Fetch fresh approved submissions from Supabase in the background
+            if (appContext.syncApprovedSubmissionsFromDatabase) {
+                appContext.syncApprovedSubmissionsFromDatabase();
+            }
+
+        } catch (error) {
+            console.error('Error fetching past raids:', error);
+            renderErrorBanner(error.message);
+        } finally {
+            isDataLoading = false;
+        }
+    }
+
+    function filterAndRenderRaids() {
+        if (!pastRaidsData) return;
+
+        let filtered = pastRaidsData;
+
+        // Filter out past raids if showPastRaids is false
+        if (!showPastRaids) {
+            filtered = filtered.filter(raid => !isPastRaid(raid));
+        }
+
+        if (currentFilterType !== 'all') {
+            filtered = filtered.filter(raid => raid.Type === currentFilterType);
+        }
+
+        renderRaids(filtered);
+    }
+
+    /* ==========================================================================
+       #notes Page: Asynchronous Event Notes Loading & Rendering (from notes.json)
+       ========================================================================== */
+    async function loadEventNotes(options = {}) {
+        if (eventNotesData && !options.forceFresh) return eventNotesData;
+        if (isNotesLoading) return;
+
+        isNotesLoading = true;
+
+        try {
+            const fetchOptions = options.forceFresh ? { cache: 'no-cache' } : {};
+            const response = await fetch('notes.json', fetchOptions);
+
+            if (!response.ok) {
+                throw new Error(`Failed to load event notes (HTTP ${response.status})`);
+            }
+
+            eventNotesData = await response.json();
+            renderEventNotes();
+            return eventNotesData;
+        } catch (error) {
+            console.error('Error fetching event notes:', error);
+            renderNotesError(error.message);
+        } finally {
+            isNotesLoading = false;
+        }
+    }
+
+    function renderNotesError(message) {
+        const notesContainer = document.getElementById('notes-container');
+        if (!notesContainer) return;
+        notesContainer.innerHTML = `
+            <div style="grid-column: 1/-1; text-align: center; padding: 2.5rem; background: var(--bg-secondary); border-radius: 16px; border: 1px dashed var(--border-color);">
+                <p style="color: var(--danger-color, #ef4444); margin-bottom: 1rem; font-weight: 600;">Failed to load event notes: ${escapeHTML(message)}</p>
+                <button class="btn btn-secondary" onclick="window.loadEventNotes && window.loadEventNotes({ forceFresh: true })">Try Again</button>
+            </div>
+        `;
+    }
+
+    async function loadEventWriteups(options = {}) {
+        if (hasLoadedWriteups && !options.forceFresh) return eventWriteupsData;
+        if (isWriteupsLoading && !options.forceFresh) return eventWriteupsData;
+
+        const supabase = appContext.getSupabaseClient ? appContext.getSupabaseClient() : null;
+        if (!supabase) return eventWriteupsData;
+
+        isWriteupsLoading = true;
+        try {
+            const { data, error } = await supabase
+                .from('event_writeups')
+                .select('*')
+                .order('created_at', { ascending: false });
+
+            if (error) {
+                if (error.code === '42P01' || (error.message && error.message.includes('does not exist'))) {
+                    eventWriteupsData = [];
+                    hasLoadedWriteups = true;
+                    return eventWriteupsData;
+                }
+                throw error;
+            }
+
+            eventWriteupsData = Array.isArray(data) ? data : [];
+            hasLoadedWriteups = true;
+            renderEventNotes();
+            return eventWriteupsData;
+        } catch (err) {
+            console.warn('Could not load event writeups:', err);
+            return eventWriteupsData;
+        } finally {
+            isWriteupsLoading = false;
+        }
+    }
+
+    function getWriteupsByRaid() {
+        const grouped = {};
+        if (!Array.isArray(eventWriteupsData)) return grouped;
+        eventWriteupsData.forEach(w => {
+            const num = parseInt(w.raid_num, 10);
+            if (!isNaN(num)) {
+                if (!grouped[num]) grouped[num] = [];
+                grouped[num].push(w);
+            }
+        });
+        return grouped;
+    }
+
+    function createViewWriteupsButton(raidNum, count) {
+        const writeupsLink = document.createElement('a');
+        writeupsLink.className = 'raid-link raid-writeups-link';
+        writeupsLink.href = `writeups.html?raid=${encodeURIComponent(raidNum)}`;
+        writeupsLink.innerHTML = `
+            <span>View Writeups (${count})</span>
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                <circle cx="9" cy="7" r="4"></circle>
+                <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+            </svg>
+        `;
+        return writeupsLink;
+    }
+
+    function renderEventNotes(notes) {
+        const notesContainer = document.getElementById('notes-container');
+        if (!notesContainer) return;
+
+        let notesToRender = notes || eventNotesData;
+        if (!notesToRender) {
+            loadEventNotes();
+            return;
+        }
+
+        // Duplicate list to avoid mutating original
+        let combinedNotes = Array.isArray(notesToRender) ? [...notesToRender] : [];
+
+        // Track files already present in notes.json
+        const existingFiles = new Set(combinedNotes.map(n => (n.file || '').toLowerCase()).filter(Boolean));
+
+        // Cross-reference any custom notes link from pastRaidsData (e.g., from approved submissions)
+        if (pastRaidsData && Array.isArray(pastRaidsData)) {
+            pastRaidsData.forEach(raid => {
+                if (raid.links && raid.links.notes && typeof raid.links.notes === 'string') {
+                    const notePath = raid.links.notes.trim();
+                    if (notePath.endsWith('.md') && !existingFiles.has(notePath.toLowerCase())) {
+                        existingFiles.add(notePath.toLowerCase());
+                        combinedNotes.push({
+                            id: `raid-note-${raid.Raid_Num}`,
+                            title: `${getShortTitle(raid.title)} Delegation Notes`,
+                            category: 'Delegation Notes',
+                            description: `Field notes and event documentation from Raid #${raid.Raid_Num}: ${raid.title}.`,
+                            file: notePath,
+                            raidNum: raid.Raid_Num,
+                            tags: [raid.Type || 'Event Note']
+                        });
+                    }
+                }
+            });
+        }
+
+        const writeupsByRaid = getWriteupsByRaid();
+        const renderedRaidNums = new Set();
+
+        notesContainer.innerHTML = '';
+
+        const renderNoteCard = (note, raidWriteups, index = 0) => {
+            const noteSlug = String(note.id || (note.raidNum ? `raid-${note.raidNum}` : `note-${index}`));
+
+            const cardWrapper = document.createElement('div');
+            cardWrapper.className = 'note-card-wrapper';
+
+            const card = document.createElement('div');
+            card.className = 'resource-card';
+            card.id = `note-card-${noteSlug}`;
+
+            const copyBtn = createCopyLinkButton(
+                () => window.location.href.split('#')[0] + '#note-' + encodeURIComponent(noteSlug),
+                'Copy link to this event note'
+            );
+            copyBtn.classList.add('copy-note-link-btn');
+
+            // Header badges: Category & optional Raid #
+            const headerEl = document.createElement('div');
+            headerEl.className = 'note-header-badges';
+
+            const catBadge = document.createElement('span');
+            catBadge.className = 'note-category-badge';
+            catBadge.textContent = note.category || 'Event Note';
+            headerEl.appendChild(catBadge);
+
+            if (note.raidNum) {
+                const raidBadge = document.createElement('span');
+                raidBadge.className = 'note-raid-badge';
+                raidBadge.textContent = `Raid #${note.raidNum}`;
+                headerEl.appendChild(raidBadge);
+            }
+            card.appendChild(headerEl);
+
+            // Title
+            const titleEl = document.createElement('h3');
+            titleEl.className = 'resource-title';
+            titleEl.textContent = note.title;
+            card.appendChild(titleEl);
+
+            // Description
+            if (note.description) {
+                const descEl = document.createElement('p');
+                descEl.className = 'resource-desc';
+                descEl.textContent = note.description;
+                card.appendChild(descEl);
+            }
+
+            // Tag Pills
+            if (note.tags && Array.isArray(note.tags) && note.tags.length > 0) {
+                const tagsContainer = document.createElement('div');
+                tagsContainer.className = 'note-tags-container';
+                note.tags.forEach(tag => {
+                    const tagEl = document.createElement('span');
+                    tagEl.className = 'note-tag';
+                    tagEl.textContent = tag;
+                    tagsContainer.appendChild(tagEl);
+                });
+                card.appendChild(tagsContainer);
+            }
+
+            // Action Buttons
+            const actionContainer = document.createElement('div');
+            actionContainer.style.display = 'flex';
+            actionContainer.style.gap = '0.75rem';
+            actionContainer.style.marginTop = 'auto';
+            actionContainer.style.flexWrap = 'wrap';
+
+            // Link to the rendered markdown notes
+            if (note.file) {
+                const notesLink = document.createElement('a');
+                notesLink.className = 'raid-link';
+                notesLink.href = `render.html?file=${encodeURIComponent(note.file)}`;
+                notesLink.innerHTML = `
+                    <span>View Notes</span>
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                        <polyline points="14 2 14 8 20 8"></polyline>
+                        <line x1="16" y1="13" x2="8" y2="13"></line>
+                        <line x1="16" y1="17" x2="8" y2="17"></line>
+                        <polyline points="10 9 9 9 8 9"></polyline>
+                    </svg>
+                `;
+                actionContainer.appendChild(notesLink);
+            }
+
+            // Always show "View Writeups" beside "View Notes" when temporary writeups exist
+            if (note.raidNum && raidWriteups && raidWriteups.length > 0) {
+                actionContainer.appendChild(createViewWriteupsButton(note.raidNum, raidWriteups.length));
+            }
+
+            // Link to the corresponding raid card in the #raids section (if associated with a raid)
+            if (note.raidNum) {
+                const cardLink = document.createElement('a');
+                cardLink.className = 'raid-link';
+                cardLink.href = `#raid-${note.raidNum}`;
+                cardLink.innerHTML = `
+                    <span>View Campaign</span>
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="7" y1="17" x2="17" y2="7"></line>
+                        <polyline points="7 7 17 7 17 17"></polyline>
+                    </svg>
+                `;
+                actionContainer.appendChild(cardLink);
+            }
+
+            card.appendChild(actionContainer);
+            cardWrapper.appendChild(card);
+            cardWrapper.appendChild(copyBtn);
+            notesContainer.appendChild(cardWrapper);
+        };
+
+        combinedNotes.forEach((note, idx) => {
+            const raidNum = note.raidNum ? parseInt(note.raidNum, 10) : null;
+            if (raidNum) renderedRaidNums.add(raidNum);
+            const raidWriteups = raidNum ? (writeupsByRaid[raidNum] || []) : [];
+            renderNoteCard(note, raidWriteups, idx);
+        });
+
+        // Synthesize Event Note cards for raids that only have CMS temporary writeups so far
+        const unrenderedRaidNums = Object.keys(writeupsByRaid)
+            .map(n => parseInt(n, 10))
+            .filter(n => !isNaN(n) && !renderedRaidNums.has(n))
+            .sort((a, b) => b - a);
+
+        unrenderedRaidNums.forEach((raidNum, idx) => {
+            const raidWriteups = writeupsByRaid[raidNum];
+            const matchingRaid = Array.isArray(pastRaidsData)
+                ? pastRaidsData.find(r => r.Raid_Num === raidNum)
+                : null;
+            const raidTitle = (matchingRaid && matchingRaid.title)
+                || (raidWriteups[0] && raidWriteups[0].raid_title)
+                || `Raid #${raidNum}`;
+
+            const authors = [...new Set(raidWriteups.map(w => w.author_name).filter(Boolean))];
+            const authorSummary = authors.length > 0 ? authors.join(', ') : 'community contributors';
+            const tagSet = new Set();
+            if (matchingRaid && matchingRaid.Type) tagSet.add(matchingRaid.Type);
+            raidWriteups.forEach(w => {
+                if (Array.isArray(w.tags)) {
+                    w.tags.forEach(t => { if (t) tagSet.add(t); });
+                }
+            });
+
+            renderNoteCard({
+                id: `writeups-raid-${raidNum}`,
+                title: `${getShortTitle(raidTitle)} — Writeups`,
+                category: 'Community Writeups',
+                description: `${raidWriteups.length} temporary writeup${raidWriteups.length === 1 ? '' : 's'} contributed by ${authorSummary}.`,
+                raidNum: raidNum,
+                tags: [...tagSet].slice(0, 6)
+            }, raidWriteups, combinedNotes.length + idx);
+        });
+
+        if (combinedNotes.length === 0 && unrenderedRaidNums.length === 0) {
+            notesContainer.innerHTML = '<p style="grid-column: 1/-1; text-align: center; color: var(--text-secondary); padding: 2rem;">No notes available at the moment.</p>';
+        }
+
+        // Resolve deep-linked note card scroll & highlight once rendered in DOM
+        if (pendingNoteScroll) {
+            const targetCard = document.getElementById(`note-card-${pendingNoteScroll}`);
+            if (targetCard) {
+                scrollToNote(pendingNoteScroll);
+                pendingNoteScroll = null;
+            }
+        }
+    }
+
+    /* ==========================================================================
+       #raids Page: Raid Card Formatting, Badges, Modal & Grid Rendering
+       ========================================================================== */
+    function formatRaidCardText(raid) {
+        if (!raid) return '';
+        const lines = [];
+
+        // Title and Raid number
+        const raidNumStr = (raid.Raid_Num !== undefined && raid.Raid_Num !== null) ? ` (Raid #${raid.Raid_Num})` : '';
+        lines.push(`🏆 ${raid.title || 'Untitled Event'}${raidNumStr}`);
+        lines.push('');
+
+        // Key Metadata
+        if (raid.dateRange) {
+            lines.push(`📅 Date: ${raid.dateRange}`);
+        }
+        if (raid.Type) {
+            lines.push(`🏷️ Type: ${raid.Type}`);
+        }
+        if (raid.Status) {
+            lines.push(`⚡ Status: ${raid.Status}`);
+        }
+        if (raid.venue) {
+            lines.push(`📍 Venue: ${raid.venue}`);
+        }
+        if (raid.fee) {
+            lines.push(`💰 Fees: ${raid.fee}`);
+        }
+        if (raid.RegEndDate) {
+            const formattedReg = formatLocalDate(raid.RegEndDate) || raid.RegEndDate;
+            lines.push(`⏳ Registration Deadline: ${formattedReg}`);
+        }
+
+        // Details / Description
+        if (raid.details && raid.details.trim()) {
+            lines.push('');
+            lines.push('📝 Description:');
+            lines.push(raid.details.trim());
+        }
+
+        // Sub Events / Schedule
+        if (raid.subEvents) {
+            lines.push('');
+            lines.push('🗓️ Schedule:');
+            if (Array.isArray(raid.subEvents) && raid.subEvents.length > 0) {
+                raid.subEvents.forEach(sub => {
+                    if (sub.title && sub.details) {
+                        lines.push(`• ${sub.title}: ${sub.details}`);
+                    } else if (sub.title) {
+                        lines.push(`• ${sub.title}`);
+                    } else if (sub.details) {
+                        lines.push(`• ${sub.details}`);
+                    }
+                });
+            } else if (typeof raid.subEvents === 'string' && raid.subEvents.trim()) {
+                lines.push(raid.subEvents.trim());
+            }
+        }
+
+        // Links
+        if (raid.links && Object.keys(raid.links).length > 0) {
+            lines.push('');
+            lines.push('🔗 Links:');
+            Object.entries(raid.links).forEach(([linkName, url]) => {
+                if (linkName.toLowerCase() === 'notes') {
+                    const fullNotesUrl = window.location.origin + window.location.pathname.replace(/[^/]*$/, '') + `render.html?file=${encodeURIComponent(url)}`;
+                    lines.push(`• View Notes: ${fullNotesUrl}`);
+                } else {
+                    lines.push(`• ${linkName}: ${url}`);
+                }
+            });
+        }
+
+        // Deep Link back to this card on Event Raiders
+        if (raid.Raid_Num !== undefined && raid.Raid_Num !== null) {
+            const raidUrl = window.location.origin + window.location.pathname.replace(/[^/]*$/, '') + '#raid-' + raid.Raid_Num;
+            lines.push('');
+            lines.push(`🌐 Event Raiders: ${raidUrl}`);
+        }
+
+        return lines.join('\n');
+    }
+
+    function createVenueBadge(raid) {
+        const mapQueryUrl = raid.venue ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(raid.venue)}` : '';
+        const handleMapClick = (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            if (mapQueryUrl) {
+                window.open(mapQueryUrl, '_blank', 'noopener,noreferrer');
+            }
+        };
+
+        if (raid.OutsideDhaka) {
+            const cornerBadge = document.createElement('span');
+            cornerBadge.className = 'raid-venue-corner-badge outside-dhaka-tag map-link';
+            cornerBadge.title = 'View venue location on Google Maps';
+            cornerBadge.addEventListener('click', handleMapClick);
+
+            const pinSvg = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>`;
+            const htmlStateDhaka = `<s>Dhaka</s>`;
+            cornerBadge.innerHTML = htmlStateDhaka;
+
+            let showIconOnly = false;
+            const cycleInterval = setInterval(() => {
+                if (!document.body.contains(cornerBadge)) {
+                    clearInterval(cycleInterval);
+                    return;
+                }
+                showIconOnly = !showIconOnly;
+                cornerBadge.classList.add('fade-transition');
+                setTimeout(() => {
+                    cornerBadge.innerHTML = showIconOnly ? pinSvg : htmlStateDhaka;
+                    cornerBadge.classList.toggle('icon-only', showIconOnly);
+                    cornerBadge.classList.remove('fade-transition');
+                }, 180);
+            }, 2000);
+
+            return cornerBadge;
+        }
+
+        if (raid.IsOnline) {
+            const cornerBadge = document.createElement('span');
+            cornerBadge.className = 'raid-venue-corner-badge is-online-tag';
+            cornerBadge.textContent = 'Online';
+            return cornerBadge;
+        }
+
+        const cornerBadge = document.createElement('span');
+        cornerBadge.className = 'raid-venue-corner-badge static-location-tag map-link icon-only';
+        cornerBadge.title = 'View venue location on Google Maps';
+        cornerBadge.addEventListener('click', handleMapClick);
+        cornerBadge.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>`;
+        return cornerBadge;
+    }
+
+    function openRaidDetailsModal(raid, sourceCardEl) {
+        const modal = document.getElementById('raid-details-modal');
+        if (!modal || !raid) return;
+        const modalContent = modal.querySelector('.raid-details-modal-content');
+        if (!modalContent) return;
+
+        if (activeRaidModalCloseTimer) {
+            clearTimeout(activeRaidModalCloseTimer);
+            activeRaidModalCloseTimer = null;
+        }
+        modal.classList.remove('closing');
+
+        activeRaidModalNum = raid.Raid_Num;
+
+        const dateEl = document.getElementById('raid-modal-date');
+        const statusEl = document.getElementById('raid-modal-status');
+        const editBtn = document.getElementById('raid-modal-edit-btn');
+        const copyLinkBtn = document.getElementById('raid-modal-copy-link-btn');
+        const titleEl = document.getElementById('raid-modal-title');
+        const badgesEl = document.getElementById('raid-modal-badges');
+        const descEl = document.getElementById('raid-modal-description');
+        const infoGroupEl = document.getElementById('raid-modal-info-group');
+        const linksEl = document.getElementById('raid-modal-links');
+        const copyContentBtn = document.getElementById('raid-modal-copy-content-btn');
+        const modalBodyEl = document.getElementById('raid-modal-body');
+
+        const statusText = raid.Status || 'Future';
+        const statusClass = statusText.toLowerCase() === 'future' ? 'status-future' : 'status-past';
+
+        if (dateEl) {
+            dateEl.innerHTML = `
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                    <line x1="16" y1="2" x2="16" y2="6"></line>
+                    <line x1="8" y1="2" x2="8" y2="6"></line>
+                    <line x1="3" y1="10" x2="21" y2="10"></line>
+                </svg>
+                <span>${escapeHTML(raid.dateRange)}</span>
+            `;
+        }
+
+        if (statusEl) {
+            statusEl.className = `status-badge ${statusClass}`;
+            statusEl.textContent = statusText;
+        }
+
+        if (editBtn) {
+            if (appContext.getCurrentUser()) {
+                editBtn.style.display = 'inline-flex';
+                editBtn.onclick = () => {
+                    closeRaidDetailsModal();
+                    if (appContext.openEventFormModal) {
+                        appContext.openEventFormModal('update', raid);
+                    }
+                };
+            } else {
+                editBtn.style.display = 'none';
+                editBtn.onclick = null;
+            }
+        }
+
+        const copyIconSvg = `
+            <svg class="copy-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+            </svg>
+        `;
+        const checkIconSvg = `
+            <svg class="check-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="20 6 9 17 4 12"></polyline>
+            </svg>
+        `;
+
+        if (copyLinkBtn) {
+            copyLinkBtn.classList.remove('copied');
+            copyLinkBtn.innerHTML = copyIconSvg;
+            copyLinkBtn.onclick = () => {
+                const raidUrl = window.location.href.split('#')[0] + '#raid-' + raid.Raid_Num;
+                navigator.clipboard.writeText(raidUrl).then(() => {
+                    copyLinkBtn.classList.add('copied');
+                    copyLinkBtn.innerHTML = checkIconSvg;
+                    setTimeout(() => {
+                        copyLinkBtn.classList.remove('copied');
+                        copyLinkBtn.innerHTML = copyIconSvg;
+                    }, 2000);
+                }).catch(err => console.error('Failed to copy link: ', err));
+            };
+        }
+
+        if (titleEl) {
+            titleEl.textContent = raid.title;
+        }
+
+        if (badgesEl) {
+            badgesEl.innerHTML = '';
+            if (raid.Type) {
+                const typeTag = document.createElement('span');
+                typeTag.className = 'raid-type-tag';
+                typeTag.textContent = raid.Type;
+                badgesEl.appendChild(typeTag);
+            }
+            badgesEl.appendChild(createVenueBadge(raid));
+        }
+
+        if (descEl) {
+            descEl.textContent = raid.details || '';
+        }
+
+        if (infoGroupEl) {
+            infoGroupEl.innerHTML = '';
+            infoGroupEl.appendChild(createInfoItem('Venue', raid.venue));
+            infoGroupEl.appendChild(createInfoItem('Fees', raid.fee));
+
+            if (raid.RegEndDate) {
+                const today = new Date();
+                today.setHours(0, 0, 0, 0);
+                const regDate = new Date(raid.RegEndDate);
+                const isValidDate = !isNaN(regDate.getTime());
+                let isClosed = false;
+                let regText = raid.RegEndDate;
+
+                if (isValidDate) {
+                    regDate.setHours(0, 0, 0, 0);
+                    isClosed = today > regDate;
+                    const formattedRegDate = formatLocalDate(raid.RegEndDate);
+                    regText = isClosed ? `${formattedRegDate} (Closed)` : formattedRegDate;
+                }
+
+                const regEndItem = createInfoItem('Reg Deadline', regText);
+                const valSpan = regEndItem.querySelector('.raid-info-value');
+                if (valSpan) {
+                    if (isClosed) {
+                        valSpan.style.color = 'var(--text-muted)';
+                    } else {
+                        valSpan.style.color = 'var(--success-color)';
+                        valSpan.style.fontWeight = '600';
+                    }
+                }
+                infoGroupEl.appendChild(regEndItem);
+            }
+
+            if (raid.subEvents) {
+                const subEventsItem = document.createElement('div');
+                subEventsItem.className = 'raid-info-item raid-schedule-group';
+
+                const labelSpan = document.createElement('span');
+                labelSpan.className = 'raid-info-label';
+                labelSpan.textContent = 'Schedule';
+                subEventsItem.appendChild(labelSpan);
+
+                const valueSpan = document.createElement('div');
+                valueSpan.className = 'raid-info-value';
+
+                if (Array.isArray(raid.subEvents)) {
+                    raid.subEvents.forEach(sub => {
+                        const subDetailsEl = document.createElement('details');
+                        subDetailsEl.className = 'schedule-dropdown';
+
+                        const subSummaryEl = document.createElement('summary');
+                        subSummaryEl.className = 'schedule-summary';
+                        subSummaryEl.textContent = sub.title;
+
+                        const contentDiv = document.createElement('div');
+                        contentDiv.className = 'schedule-dropdown-content raid-sub-events';
+                        contentDiv.textContent = sub.details;
+
+                        subDetailsEl.appendChild(subSummaryEl);
+                        subDetailsEl.appendChild(contentDiv);
+                        valueSpan.appendChild(subDetailsEl);
+                    });
+                } else {
+                    const textSpan = document.createElement('span');
+                    textSpan.className = 'raid-sub-events';
+                    textSpan.textContent = raid.subEvents;
+                    valueSpan.appendChild(textSpan);
+                }
+
+                subEventsItem.appendChild(valueSpan);
+                infoGroupEl.appendChild(subEventsItem);
+            }
+        }
+
+        if (linksEl) {
+            linksEl.innerHTML = '';
+            let raidLinks = raid.links ? Object.assign({}, raid.links) : {};
+            if (!raidLinks.notes && eventNotesData && Array.isArray(eventNotesData)) {
+                const matchingNote = eventNotesData.find(n => n.raidNum === raid.Raid_Num && n.file);
+                if (matchingNote) {
+                    raidLinks.notes = matchingNote.file;
+                }
+            }
+
+            if (Object.keys(raidLinks).length > 0) {
+                linksEl.style.display = 'flex';
+                Object.entries(raidLinks).forEach(([linkName, url]) => {
+                    const anchor = document.createElement('a');
+                    anchor.className = 'raid-link';
+
+                    if (linkName.toLowerCase() === 'notes') {
+                        anchor.href = `render.html?file=${encodeURIComponent(url)}`;
+                        anchor.innerHTML = `
+                            <span>View Notes</span>
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                                <polyline points="14 2 14 8 20 8"></polyline>
+                                <line x1="16" y1="13" x2="8" y2="13"></line>
+                                <line x1="16" y1="17" x2="8" y2="17"></line>
+                                <polyline points="10 9 9 9 8 9"></polyline>
+                            </svg>
+                        `;
+                    } else {
+                        anchor.href = url;
+                        anchor.target = '_blank';
+                        anchor.rel = 'noopener noreferrer';
+                        anchor.innerHTML = `
+                            <span>${escapeHTML(linkName)}</span>
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                <line x1="7" y1="17" x2="17" y2="7"></line>
+                                <polyline points="7 7 17 7 17 17"></polyline>
+                            </svg>
+                        `;
+                    }
+                    linksEl.appendChild(anchor);
+                });
+            } else {
+                linksEl.style.display = 'none';
+            }
+        }
+
+        if (copyContentBtn) {
+            copyContentBtn.classList.remove('copied');
+            copyContentBtn.innerHTML = `${copyIconSvg}<span>Copy Details</span>`;
+            copyContentBtn.onclick = () => {
+                const formattedText = formatRaidCardText(raid);
+                navigator.clipboard.writeText(formattedText).then(() => {
+                    copyContentBtn.classList.add('copied');
+                    copyContentBtn.innerHTML = `${checkIconSvg}<span>Copied!</span>`;
+                    setTimeout(() => {
+                        copyContentBtn.classList.remove('copied');
+                        copyContentBtn.innerHTML = `${copyIconSvg}<span>Copy Details</span>`;
+                    }, 2000);
+                }).catch(err => console.error('Failed to copy card contents: ', err));
+            };
+        }
+
+        const addWriteupBtn = document.getElementById('raid-modal-add-writeup-btn');
+        if (addWriteupBtn) {
+            addWriteupBtn.onclick = () => {
+                closeRaidDetailsModal();
+                if (appContext.openWriteupCmsModal) {
+                    appContext.openWriteupCmsModal(raid.Raid_Num);
+                }
+            };
+        }
+
+        const viewWriteupsLink = document.getElementById('raid-modal-view-writeups-link');
+        if (viewWriteupsLink) {
+            const raidWriteups = getWriteupsByRaid()[raid.Raid_Num] || [];
+            if (raidWriteups.length > 0) {
+                viewWriteupsLink.href = `writeups.html?raid=${encodeURIComponent(raid.Raid_Num)}`;
+                viewWriteupsLink.innerHTML = `<span>View Writeups (${raidWriteups.length})</span>`;
+                viewWriteupsLink.style.display = 'inline-flex';
+            } else {
+                viewWriteupsLink.style.display = 'none';
+            }
+        }
+
+        if (modalBodyEl) {
+            modalBodyEl.scrollTop = 0;
+        }
+
+        // Measure target centered rect and compute FLIP transform from source card
+        modalContent.style.transition = 'none';
+        modalContent.style.transform = 'none';
+        modalContent.style.opacity = '1';
+        modal.classList.add('measuring');
+        modal.setAttribute('aria-hidden', 'false');
+
+        const targetRect = modalContent.getBoundingClientRect();
+        const cardEl = sourceCardEl || document.getElementById(`raid-card-${raid.Raid_Num}`);
+        if (cardEl && targetRect.width > 0 && targetRect.height > 0) {
+            const sourceRect = cardEl.getBoundingClientRect();
+            const dx = (sourceRect.left + sourceRect.width / 2) - (targetRect.left + targetRect.width / 2);
+            const dy = (sourceRect.top + sourceRect.height / 2) - (targetRect.top + targetRect.height / 2);
+            const sx = Math.max(0.2, sourceRect.width / targetRect.width);
+            const sy = Math.max(0.2, sourceRect.height / targetRect.height);
+            modalContent.style.transform = `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})`;
+            modalContent.style.opacity = '0.35';
+            void modalContent.offsetWidth;
+        } else {
+            modalContent.style.transform = 'scale(0.92) translateY(20px)';
+            modalContent.style.opacity = '0';
+            void modalContent.offsetWidth;
+        }
+
+        modal.classList.remove('measuring');
+        document.body.style.overflow = 'hidden';
+
+        requestAnimationFrame(() => {
+            modalContent.style.transition = '';
+            modalContent.style.transform = '';
+            modalContent.style.opacity = '';
+            modal.classList.add('open');
+        });
+    }
+
+    function closeRaidDetailsModal() {
+        const modal = document.getElementById('raid-details-modal');
+        if (!modal) return;
+        if (!modal.classList.contains('open') && !modal.classList.contains('measuring')) return;
+
+        const modalContent = modal.querySelector('.raid-details-modal-content');
+        if (!modalContent) return;
+
+        if (activeRaidModalCloseTimer) {
+            clearTimeout(activeRaidModalCloseTimer);
+            activeRaidModalCloseTimer = null;
+        }
+
+        const sourceCardEl = activeRaidModalNum ? document.getElementById(`raid-card-${activeRaidModalNum}`) : null;
+        const targetRect = modalContent.getBoundingClientRect();
+
+        modal.classList.remove('open', 'measuring');
+        modal.classList.add('closing');
+
+        if (sourceCardEl && document.body.contains(sourceCardEl) && targetRect.width > 0 && targetRect.height > 0) {
+            const sourceRect = sourceCardEl.getBoundingClientRect();
+            if (sourceRect.width > 0 && sourceRect.height > 0) {
+                const dx = (sourceRect.left + sourceRect.width / 2) - (targetRect.left + targetRect.width / 2);
+                const dy = (sourceRect.top + sourceRect.height / 2) - (targetRect.top + targetRect.height / 2);
+                const sx = Math.max(0.18, sourceRect.width / targetRect.width);
+                const sy = Math.max(0.18, sourceRect.height / targetRect.height);
+                modalContent.style.transform = `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})`;
+                modalContent.style.opacity = '0';
+            } else {
+                modalContent.style.transform = 'scale(0.88) translateY(16px)';
+                modalContent.style.opacity = '0';
+            }
+        } else {
+            modalContent.style.transform = 'scale(0.88) translateY(16px)';
+            modalContent.style.opacity = '0';
+        }
+
+        const finishClose = () => {
+            if (activeRaidModalCloseTimer) {
+                clearTimeout(activeRaidModalCloseTimer);
+                activeRaidModalCloseTimer = null;
+            }
+            modal.classList.remove('closing');
+            modal.setAttribute('aria-hidden', 'true');
+            modalContent.style.transition = '';
+            modalContent.style.transform = '';
+            modalContent.style.opacity = '';
+            activeRaidModalNum = null;
+
+            const anyOpen = document.querySelectorAll('.custom-modal.open, .calendar-modal.open');
+            if (anyOpen.length === 0) {
+                document.body.style.overflow = '';
+            }
+        };
+
+        const onTransitionEnd = (e) => {
+            if (e.target !== modalContent || e.propertyName !== 'transform') return;
+            modalContent.removeEventListener('transitionend', onTransitionEnd);
+            finishClose();
+        };
+        modalContent.addEventListener('transitionend', onTransitionEnd);
+        activeRaidModalCloseTimer = setTimeout(() => {
+            modalContent.removeEventListener('transitionend', onTransitionEnd);
+            finishClose();
+        }, 420);
+    }
+
+    function renderRaids(raids) {
+        if (!raidsContainer) raidsContainer = document.getElementById('raids-container');
+        if (!raidsContainer) return;
+
+        // Preserve active highlight state across re-renders
+        const highlightedCard = raidsContainer.querySelector('.raid-card.highlighted');
+        const highlightedCardId = highlightedCard ? highlightedCard.id : null;
+
+        // Clear skeleton loader elements
+        raidsContainer.innerHTML = '';
+
+        if (!raids || raids.length === 0) {
+            raidsContainer.innerHTML = `
+                <div class="error-banner">
+                    <p>No past raids recorded yet. Assemble your team and map out the first raid!</p>
+                </div>`;
+            return;
+        }
+
+        raids.forEach(raid => {
+            // Wrapper div for card + protruding copy-link button
+            const cardWrapper = document.createElement('div');
+            cardWrapper.className = 'raid-card-wrapper';
+
+            // Create Compact Raid Card Element (expands into modal on click)
+            const card = document.createElement('div');
+            card.className = 'raid-card parent-raid-card';
+            card.id = `raid-card-${raid.Raid_Num}`;
+
+            // Restore active highlight if re-rendered during pulse animation
+            if (highlightedCardId === card.id) {
+                card.classList.add('highlighted');
+                const onRestoreAnimationEnd = (e) => {
+                    if (e.target !== card || e.animationName !== 'highlightPulse') return;
+                    card.removeEventListener('animationend', onRestoreAnimationEnd);
+                    card.classList.remove('highlighted');
+                };
+                card.addEventListener('animationend', onRestoreAnimationEnd);
+            }
+
+            // Create Summary Header Element
+            const summaryEl = document.createElement('div');
+            summaryEl.className = 'parent-raid-summary';
+            summaryEl.addEventListener('click', () => {
+                if (card.classList.contains('highlighted')) {
+                    stopHighlightAnimation(card);
+                }
+                openRaidDetailsModal(raid, card);
+            });
+
+            // Meta Section
+            const metaDiv = document.createElement('div');
+            metaDiv.className = 'raid-meta';
+
+            // Dynamically check and update Status from Future to Past if the date has passed
+            if (raid.endDate) {
+                const today = new Date();
+                today.setHours(0, 0, 0, 0);
+                const checkDate = new Date(raid.endDate);
+                checkDate.setHours(0, 0, 0, 0);
+                if (today > checkDate) {
+                    raid.Status = "Past";
+                }
+            }
+
+            const statusText = raid.Status || "Future";
+            const statusClass = statusText.toLowerCase() === 'future' ? 'status-future' : 'status-past';
+
+            metaDiv.innerHTML = `
+                <div class="raid-date-wrapper">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                        <line x1="16" y1="2" x2="16" y2="6"></line>
+                        <line x1="8" y1="2" x2="8" y2="6"></line>
+                        <line x1="3" y1="10" x2="21" y2="10"></line>
+                    </svg>
+                    <span>${escapeHTML(raid.dateRange)}</span>
+                </div>
+                <div class="raid-meta-right">
+                    <span class="status-badge ${statusClass}">${escapeHTML(statusText)}</span>
+                </div>
+            `;
+
+            // If user is logged in, append Suggest Edit button next to status badge
+            if (appContext.getCurrentUser()) {
+                const metaRight = metaDiv.querySelector('.raid-meta-right');
+                if (metaRight) {
+                    const editBtn = document.createElement('span');
+                    editBtn.className = 'raid-edit-suggest-btn';
+                    editBtn.innerHTML = `
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                            <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                        </svg>
+                        <span>Edit</span>
+                    `;
+                    editBtn.title = `Propose an update for Raid #${raid.Raid_Num}`;
+                    editBtn.setAttribute('aria-label', `Propose update for Raid #${raid.Raid_Num}`);
+                    editBtn.addEventListener('click', (e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        if (appContext.openEventFormModal) {
+                            appContext.openEventFormModal('update', raid);
+                        }
+                    });
+                    metaRight.insertBefore(editBtn, metaRight.firstChild);
+                }
+            }
+
+            // Protruding Copy Link Button at top-right corner of card
+            const copyBtn = createCopyLinkButton(
+                () => window.location.href.split('#')[0] + '#raid-' + raid.Raid_Num,
+                'Copy link to this raid'
+            );
+
+            summaryEl.appendChild(metaDiv);
+
+            // Title Row with Expand Icon
+            const titleRow = document.createElement('div');
+            titleRow.className = 'parent-raid-title-row';
+
+            const titleEl = document.createElement('h3');
+            titleEl.className = 'raid-title';
+            titleEl.textContent = raid.title;
+
+            // Make title selectable without triggering modal open on selection/drag/double-click
+            let titleClickTimeout = null;
+            let isDraggingTitle = false;
+            let titleStartX = 0;
+            let titleStartY = 0;
+
+            titleEl.addEventListener('mousedown', (e) => {
+                titleStartX = e.clientX;
+                titleStartY = e.clientY;
+                isDraggingTitle = false;
+            });
+
+            titleEl.addEventListener('mousemove', (e) => {
+                if (Math.hypot(e.clientX - titleStartX, e.clientY - titleStartY) > 5) {
+                    isDraggingTitle = true;
+                }
+            });
+
+            titleEl.addEventListener('click', (e) => {
+                e.stopPropagation();
+
+                if (card.classList.contains('highlighted')) {
+                    stopHighlightAnimation(card);
+                }
+
+                const hasSelection = window.getSelection() && window.getSelection().toString().trim().length > 0;
+                if (isDraggingTitle || hasSelection || e.detail > 1) {
+                    if (titleClickTimeout) {
+                        clearTimeout(titleClickTimeout);
+                        titleClickTimeout = null;
+                    }
+                    return;
+                }
+
+                if (titleClickTimeout) {
+                    clearTimeout(titleClickTimeout);
+                    titleClickTimeout = null;
+                    return;
+                }
+
+                // Single click without drag or text selection - opens expanded raid modal
+                titleClickTimeout = setTimeout(() => {
+                    titleClickTimeout = null;
+                    const currentSelection = window.getSelection() && window.getSelection().toString().trim().length > 0;
+                    if (!currentSelection) {
+                        openRaidDetailsModal(raid, card);
+                    }
+                }, 220);
+            });
+
+            titleRow.appendChild(titleEl);
+
+            const expandBtn = document.createElement('button');
+            expandBtn.type = 'button';
+            expandBtn.className = 'raid-expand-btn';
+            expandBtn.title = 'Expand raid details';
+            expandBtn.setAttribute('aria-label', `Expand details for ${raid.title}`);
+            expandBtn.innerHTML = `
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="15 3 21 3 21 9"></polyline>
+                    <polyline points="9 21 3 21 3 15"></polyline>
+                    <line x1="21" y1="3" x2="14" y2="10"></line>
+                    <line x1="3" y1="21" x2="10" y2="14"></line>
+                </svg>
+            `;
+            expandBtn.addEventListener('click', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                if (card.classList.contains('highlighted')) {
+                    stopHighlightAnimation(card);
+                }
+                openRaidDetailsModal(raid, card);
+            });
+            titleRow.appendChild(expandBtn);
+
+            summaryEl.appendChild(titleRow);
+
+            // Event Type Tag (Displayed below title)
+            if (raid.Type) {
+                const typeTag = document.createElement('span');
+                typeTag.className = 'raid-type-tag';
+                typeTag.textContent = raid.Type;
+                summaryEl.appendChild(typeTag);
+            }
+
+            // Venue Location Badge (Bottom-Right Corner of card summary)
+            summaryEl.appendChild(createVenueBadge(raid));
+
+            card.appendChild(summaryEl);
+
+            // Append Card inside its wrapper, then protruding copy-link button on top, then wrapper to container
+            cardWrapper.appendChild(card);
+            cardWrapper.appendChild(copyBtn);
+            raidsContainer.appendChild(cardWrapper);
+        });
+
+        // Check for pending raid scroll
+        if (pendingRaidScroll) {
+            scrollToRaid(pendingRaidScroll);
+            pendingRaidScroll = null;
+        }
+    }
+
+    function createInfoItem(label, value) {
+        const itemDiv = document.createElement('div');
+        itemDiv.className = 'raid-info-item';
+
+        const labelSpan = document.createElement('span');
+        labelSpan.className = 'raid-info-label';
+        labelSpan.textContent = label;
+
+        const valueSpan = document.createElement('span');
+        valueSpan.className = 'raid-info-value';
+        valueSpan.textContent = value;
+
+        itemDiv.appendChild(labelSpan);
+        itemDiv.appendChild(valueSpan);
+        return itemDiv;
+    }
+
+    function renderErrorBanner(errorMessage) {
+        if (!raidsContainer) raidsContainer = document.getElementById('raids-container');
+        if (!raidsContainer) return;
+        raidsContainer.innerHTML = `
+            <div class="error-banner">
+                <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-bottom: 1rem;">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <line x1="12" y1="8" x2="12" y2="12"></line>
+                    <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                </svg>
+                <h3>Failed to Load Raids</h3>
+                <p>We encountered an issue while loading the past campaigns: "${escapeHTML(errorMessage)}".</p>
+                <button onclick="window.location.reload()" style="margin-top: 1rem; padding: 0.5rem 1.25rem; background-color: #ef4444; color: white; border-radius: 8px; font-weight: 600;">Retry</button>
+            </div>
+        `;
+    }
+
+    /* ==========================================================================
+       #raids Page: Campaign Calendar Controller
+       ========================================================================== */
+    function initCalendar() {
+        const openCalendarBtn = document.getElementById('open-calendar-btn');
+        const floatingCalendarBtn = document.getElementById('floating-calendar-btn');
+        const floatingPastRaidsBtn = document.getElementById('floating-past-raids-btn');
+        const closeCalendarBtn = document.getElementById('close-calendar-btn');
+        const calendarModal = document.getElementById('calendar-modal');
+        const calendarBackdrop = document.getElementById('calendar-modal-backdrop');
+        const calendarMonthYear = document.getElementById('calendar-month-year');
+        const calendarDays = document.getElementById('calendar-days');
+        const prevMonthBtn = document.getElementById('prev-month-btn');
+        const nextMonthBtn = document.getElementById('next-month-btn');
+
+        const dayEventsOverlay = document.getElementById('day-events-overlay');
+        const overlayDateLabel = document.getElementById('overlay-date-label');
+        const overlayEventsList = document.getElementById('overlay-events-list');
+        const closeOverlayBtn = document.getElementById('close-overlay-btn');
+
+        // State for currently displayed calendar month (Defaults to Current Month & Year)
+        const currentCalendarDate = new Date();
+        let calendarYear = currentCalendarDate.getFullYear();
+        let calendarMonth = currentCalendarDate.getMonth(); // 0-indexed
+
+        // Expose renderCalendarGrid globally so data updates can refresh calendar
+        window.renderCalendarGrid = () => {
+            renderCalendarGrid();
+        };
+
+        if (!openCalendarBtn || !calendarModal) return;
+
+        // State variables for routing page & scroll states
+        let isRaidsActive = false;
+        let isStaticBtnScrolledAway = false;
+
+        const updateFloatingBtnVisibility = () => {
+            if (isRaidsActive && isStaticBtnScrolledAway) {
+                if (floatingCalendarBtn) floatingCalendarBtn.classList.add('show');
+                if (floatingPastRaidsBtn) floatingPastRaidsBtn.classList.add('show');
+            } else {
+                if (floatingCalendarBtn) floatingCalendarBtn.classList.remove('show');
+                if (floatingPastRaidsBtn) floatingPastRaidsBtn.classList.remove('show');
+            }
+        };
+
+        // Window hook to enable/disable floating button from the router
+        window.enableFloatingCalendarBtn = (active) => {
+            isRaidsActive = active;
+            updateFloatingBtnVisibility();
+        };
+
+        // Floating button observer: trigger floating style when static container scrolls out of view
+        const calendarBtnContainer = document.querySelector('.calendar-btn-container');
+        if (calendarBtnContainer) {
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    isStaticBtnScrolledAway = !entry.isIntersecting && entry.boundingClientRect.top < 0;
+                    updateFloatingBtnVisibility();
+                });
+            }, { threshold: 0 });
+            observer.observe(calendarBtnContainer);
+        }
+
+        const openModalWithData = () => {
+            // Always reset to current month & year when opening the calendar
+            const now = new Date();
+            calendarYear = now.getFullYear();
+            calendarMonth = now.getMonth();
+
+            if (!pastRaidsData) {
+                loadPastRaids().then(() => {
+                    renderCalendarGrid();
+                    openModal();
+                });
+            } else {
+                renderCalendarGrid();
+                openModal();
+            }
+        };
+
+        // Open modal
+        openCalendarBtn.addEventListener('click', openModalWithData);
+        if (floatingCalendarBtn) {
+            floatingCalendarBtn.addEventListener('click', openModalWithData);
+        }
+
+        // Close modal
+        closeCalendarBtn.addEventListener('click', closeModal);
+        if (calendarBackdrop) {
+            calendarBackdrop.addEventListener('click', closeModal);
+        }
+
+        // Prev/Next month navigation
+        prevMonthBtn.addEventListener('click', () => {
+            calendarMonth--;
+            if (calendarMonth < 0) {
+                calendarMonth = 11;
+                calendarYear--;
+            }
+            renderCalendarGrid();
+        });
+
+        nextMonthBtn.addEventListener('click', () => {
+            calendarMonth++;
+            if (calendarMonth > 11) {
+                calendarMonth = 0;
+                calendarYear++;
+            }
+            renderCalendarGrid();
+        });
+
+        // Close events overlay
+        closeOverlayBtn.addEventListener('click', closeOverlay);
+
+        function openModal() {
+            calendarModal.classList.add('open');
+            calendarModal.setAttribute('aria-hidden', 'false');
+        }
+
+        function closeModal() {
+            calendarModal.classList.remove('open');
+            calendarModal.setAttribute('aria-hidden', 'true');
+            closeOverlay();
+        }
+
+        // Export closeModal to window scope so routing can trigger it
+        window.closeCalendarModal = closeModal;
+
+        function closeOverlay() {
+            dayEventsOverlay.classList.remove('open');
+        }
+
+        // Helper: timezone-safe local date parser
+        function parseLocalDate(dateStr) {
+            if (!dateStr) return null;
+            const parts = dateStr.split('-');
+            if (parts.length !== 3) return null;
+            return {
+                year: parseInt(parts[0], 10),
+                month: parseInt(parts[1], 10) - 1, // 0-indexed
+                day: parseInt(parts[2], 10)
+            };
+        }
+
+        function renderCalendarGrid() {
+            calendarDays.innerHTML = '';
+            closeOverlay();
+
+            // Month names
+            const monthNames = [
+                'January', 'February', 'March', 'April', 'May', 'June',
+                'July', 'August', 'September', 'October', 'November', 'December'
+            ];
+            calendarMonthYear.textContent = `${monthNames[calendarMonth]} ${calendarYear}`;
+
+            // First day of the month (0 = Sun, 1 = Mon, ..., 6 = Sat)
+            const firstDayIndex = new Date(calendarYear, calendarMonth, 1).getDay();
+
+            // Last day of the month
+            const lastDay = new Date(calendarYear, calendarMonth + 1, 0).getDate();
+
+            // Today's date info for today highlighting
+            const today = new Date();
+            const isCurrentMonthYear = today.getFullYear() === calendarYear && today.getMonth() === calendarMonth;
+
+            // Render empty cells for padding before the 1st of the month
+            for (let i = 0; i < firstDayIndex; i++) {
+                const emptyCell = document.createElement('div');
+                emptyCell.className = 'calendar-day empty';
+                calendarDays.appendChild(emptyCell);
+            }
+
+            // Group raids by day for this month and year
+            const eventsByDay = {};
+            if (pastRaidsData) {
+                pastRaidsData.forEach(raid => {
+                    const parsed = parseLocalDate(raid.startDate);
+                    if (parsed && parsed.year === calendarYear && parsed.month === calendarMonth) {
+                        if (!eventsByDay[parsed.day]) {
+                            eventsByDay[parsed.day] = [];
+                        }
+                        eventsByDay[parsed.day].push(raid);
+                    }
+                });
+            }
+
+            // Render day cells
+            for (let day = 1; day <= lastDay; day++) {
+                const dayCell = document.createElement('div');
+                dayCell.className = 'calendar-day';
+                dayCell.textContent = day;
+
+                // Today highlighting
+                if (isCurrentMonthYear && today.getDate() === day) {
+                    dayCell.classList.add('today');
+                }
+
+                // Check if any events fall on this day
+                const dayEvents = eventsByDay[day];
+                if (dayEvents && dayEvents.length > 0) {
+                    dayCell.classList.add('highlighted');
+                    dayCell.setAttribute('role', 'button');
+                    dayCell.setAttribute('tabindex', '0');
+
+                    // Gray out date cell if ALL events on this date are past raids
+                    const allPastEvents = dayEvents.every(raid => isPastRaid(raid));
+                    if (allPastEvents) {
+                        dayCell.classList.add('past-only');
+                    }
+
+                    // If 2 or more events overlap, render badge count
+                    if (dayEvents.length >= 2) {
+                        const badge = document.createElement('span');
+                        badge.className = 'event-count-badge';
+                        badge.textContent = dayEvents.length;
+                        dayCell.appendChild(badge);
+                    }
+
+                    // Click handler
+                    dayCell.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        showDayEvents(day, monthNames[calendarMonth], dayEvents);
+                    });
+
+                    // Keyboard access
+                    dayCell.addEventListener('keydown', (e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            showDayEvents(day, monthNames[calendarMonth], dayEvents);
+                        }
+                    });
+                }
+
+                calendarDays.appendChild(dayCell);
+            }
+
+            // Pad the rest of the grid if necessary to maintain exact row heights/alignment
+            const totalCells = firstDayIndex + lastDay;
+            const remaining = 42 - totalCells; // 6 rows * 7 columns = 42 cells total
+            for (let i = 0; i < remaining; i++) {
+                const emptyCell = document.createElement('div');
+                emptyCell.className = 'calendar-day empty';
+                calendarDays.appendChild(emptyCell);
+            }
+        }
+
+        function showDayEvents(day, monthName, events) {
+            overlayDateLabel.textContent = `Events on ${day} ${monthName} ${calendarYear}`;
+            overlayEventsList.innerHTML = '';
+
+            events.forEach(raid => {
+                const eventItem = document.createElement('button');
+                eventItem.className = 'overlay-event-item';
+                eventItem.setAttribute('aria-label', `Navigate to ${raid.title}`);
+
+                eventItem.innerHTML = `
+                    <span class="overlay-event-title">${escapeHTML(raid.title)}</span>
+                    <span class="overlay-event-link-icon">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="7" y1="17" x2="17" y2="7"></line>
+                            <polyline points="7 7 17 7 17 17"></polyline>
+                        </svg>
+                    </span>
+                `;
+
+                eventItem.addEventListener('click', () => {
+                    closeModal();
+                    window.location.hash = `#raid-${raid.Raid_Num}`;
+                });
+
+                overlayEventsList.appendChild(eventItem);
+            });
+
+            dayEventsOverlay.classList.add('open');
+        }
+    }
+
+    /* ==========================================================================
+       #raids Page: Event Type Dropdown Filter Controls
+       ========================================================================== */
+    function initDropdownFilter() {
+        const filterContainer = document.getElementById('event-type-filter-container');
+        if (!filterContainer) return;
+        const filterBtn = document.getElementById('filter-type-btn');
+        const filterBtnText = document.getElementById('filter-btn-text');
+        const dropdownMenu = filterContainer.querySelector('.dropdown-menu');
+        const dropdownItems = filterContainer.querySelectorAll('.dropdown-item');
+
+        if (!filterBtn || !dropdownMenu) return;
+
+        // Toggle dropdown open/close
+        filterBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const isOpen = filterContainer.classList.toggle('open');
+            dropdownMenu.classList.toggle('show');
+            filterBtn.setAttribute('aria-expanded', isOpen);
+        });
+
+        // Close dropdown when clicking outside
+        document.addEventListener('click', (e) => {
+            if (!filterContainer.contains(e.target)) {
+                filterContainer.classList.remove('open');
+                dropdownMenu.classList.remove('show');
+                filterBtn.setAttribute('aria-expanded', 'false');
+            }
+        });
+
+        // Dropdown options selection
+        dropdownItems.forEach(item => {
+            item.addEventListener('click', (e) => {
+                e.stopPropagation();
+
+                // Update active state in UI
+                dropdownItems.forEach(i => {
+                    i.classList.remove('active');
+                    i.setAttribute('aria-selected', 'false');
+                });
+                item.classList.add('active');
+                item.setAttribute('aria-selected', 'true');
+
+                // Update trigger button label
+                const selectedVal = item.getAttribute('data-value');
+                const selectedText = item.textContent;
+
+                if (selectedVal === 'all') {
+                    filterBtnText.textContent = 'All Types';
+                } else {
+                    filterBtnText.textContent = selectedText;
+                }
+
+                // Close dropdown
+                filterContainer.classList.remove('open');
+                dropdownMenu.classList.remove('show');
+                filterBtn.setAttribute('aria-expanded', 'false');
+
+                // Trigger filter and render
+                currentFilterType = selectedVal;
+                filterAndRenderRaids();
+            });
+        });
+    }
+
+    function resetTypeFilter() {
+        currentFilterType = 'all';
+        const filterContainer = document.getElementById('event-type-filter-container');
+        if (!filterContainer) return;
+
+        const filterBtnText = document.getElementById('filter-btn-text');
+        if (filterBtnText) {
+            filterBtnText.textContent = 'All Types';
+        }
+
+        const filterBtn = document.getElementById('filter-type-btn');
+        if (filterBtn) {
+            filterBtn.setAttribute('aria-expanded', 'false');
+        }
+
+        const dropdownMenu = filterContainer.querySelector('.dropdown-menu');
+        if (dropdownMenu) {
+            dropdownMenu.classList.remove('show');
+        }
+        filterContainer.classList.remove('open');
+
+        const dropdownItems = filterContainer.querySelectorAll('.dropdown-item');
+        dropdownItems.forEach(item => {
+            if (item.getAttribute('data-value') === 'all') {
+                item.classList.add('active');
+                item.setAttribute('aria-selected', 'true');
+            } else {
+                item.classList.remove('active');
+                item.setAttribute('aria-selected', 'false');
+            }
+        });
+
+        filterAndRenderRaids();
+    }
+
+    /* ==========================================================================
+       #raids Page: Past Raids Toggle Controls
+       ========================================================================== */
+    function updatePastRaidsToggleUI() {
+        const toggleBtns = document.querySelectorAll('#toggle-past-raids-btn, #floating-past-raids-btn');
+        const toggleText = document.getElementById('toggle-past-raids-text');
+
+        toggleBtns.forEach(btn => {
+            if (showPastRaids) {
+                btn.classList.add('active');
+                btn.setAttribute('aria-pressed', 'true');
+                const svg = btn.querySelector('svg');
+                if (svg) {
+                    svg.innerHTML = `
+                        <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
+                        <line x1="1" y1="1" x2="23" y2="23"></line>
+                    `;
+                }
+            } else {
+                btn.classList.remove('active');
+                btn.setAttribute('aria-pressed', 'false');
+                const svg = btn.querySelector('svg');
+                if (svg) {
+                    svg.innerHTML = `
+                        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                        <circle cx="12" cy="12" r="3"></circle>
+                    `;
+                }
+            }
+        });
+
+        if (toggleText) {
+            toggleText.textContent = showPastRaids ? 'Hide Past Raids' : 'Unhide Past Raids';
+        }
+    }
+
+    function initPastRaidsToggle() {
+        const toggleBtns = document.querySelectorAll('#toggle-past-raids-btn, #floating-past-raids-btn');
+        toggleBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                showPastRaids = !showPastRaids;
+                updatePastRaidsToggleUI();
+                filterAndRenderRaids();
+            });
+        });
+    }
+
+    /* ==========================================================================
+       #raids & #notes Pages: Dataset Download Helpers
+       ========================================================================== */
+    function triggerJsonDownload(filename, jsonText) {
+        const blob = new Blob([jsonText], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+    }
+
+    function downloadRaidsJsonFile() {
+        if (pastRaidsData && pastRaidsData.length > 0) {
+            triggerJsonDownload('raids.json', appContext.generateUpdatedRaidsJson());
+        } else {
+            fetch('raids.json')
+                .then(r => r.json())
+                .then(data => {
+                    pastRaidsData = data;
+                    triggerJsonDownload('raids.json', JSON.stringify(data, null, 2));
+                })
+                .catch(err => {
+                    console.error('Download error:', err);
+                    alert('Could not download raids.json: ' + err.message);
+                });
+        }
+    }
+
+    function downloadNotesJsonFile() {
+        if (eventNotesData && eventNotesData.length > 0) {
+            triggerJsonDownload('notes.json', JSON.stringify(eventNotesData, null, 2));
+        } else {
+            fetch('notes.json')
+                .then(res => res.text())
+                .then(text => triggerJsonDownload('notes.json', text))
+                .catch(err => {
+                    console.error('Download error:', err);
+                    alert('Could not download notes.json: ' + err.message);
+                });
+        }
+    }
+
+    function initPageDownloadButtons() {
+        const downloadRaidsSectionBtn = document.getElementById('download-raids-json-section-btn');
+        if (downloadRaidsSectionBtn) {
+            downloadRaidsSectionBtn.addEventListener('click', downloadRaidsJsonFile);
+        }
+
+        const downloadNotesSectionBtn = document.getElementById('download-notes-json-section-btn');
+        if (downloadNotesSectionBtn) {
+            downloadNotesSectionBtn.addEventListener('click', downloadNotesJsonFile);
+        }
+    }
+
+    function init(context = {}) {
+        appContext = Object.assign({}, appContext, context);
+        raidsContainer = document.getElementById('raids-container');
+
+        window.loadEventNotes = loadEventNotes;
+        window.renderEventNotes = renderEventNotes;
+
+        initCalendar();
+        initDropdownFilter();
+        initPastRaidsToggle();
+        initPageDownloadButtons();
+    }
+
+    return {
+        init,
+        escapeHTML,
+        getShortTitle,
+        formatLocalDate,
+        isPastRaid,
+        scrollToRaid,
+        scrollToNote,
+        loadPastRaids,
+        filterAndRenderRaids,
+        renderRaids,
+        openRaidDetailsModal,
+        closeRaidDetailsModal,
+        loadEventNotes,
+        renderEventNotes,
+        loadEventWriteups,
+        hasLoadedWriteups: () => hasLoadedWriteups,
+        getWriteupsData: () => eventWriteupsData,
+        getWriteupsByRaid,
+        updatePastRaidsToggleUI,
+        resetTypeFilter,
+        downloadRaidsJsonFile,
+        downloadNotesJsonFile,
+        getRaidsData: () => pastRaidsData,
+        setRaidsData: (data) => { pastRaidsData = data; },
+        getNotesData: () => eventNotesData,
+        getShowPastRaids: () => showPastRaids,
+        setShowPastRaids: (val) => { showPastRaids = Boolean(val); },
+        setPendingRaidScroll: (raidNum) => { pendingRaidScroll = raidNum; },
+        setPendingNoteScroll: (noteId) => { pendingNoteScroll = noteId; }
+    };
+})();

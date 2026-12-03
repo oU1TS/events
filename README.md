@@ -65,8 +65,11 @@ events/
 │       └── sync-database-raids.yml  # Bidirectional GitOps sync pipeline (cron, dispatch, manual)
 ├── feed.xml                 # Live RSS 2.0 XML syndication feed
 ├── index.html               # Main SPA layout skeleton (with OneSignal SDK integration & RSS discovery)
+├── pages.js                 # Page-specific controllers & renderers (#raids, #notes, calendar, filters)
+├── writeups.html            # Dedicated contributor event writeups & author compilation page
+├── writeups.js              # Writeups compilation controller, author filtering & Markdown draft export
 ├── style.css                # Custom CSS variables, transitions, responsive grids, and toast styles
-├── app.js                   # Route controller, fetch API parsing, caching verification, and local alerts
+├── app.js                   # Core route controller, caching verification, local alerts & auth/CMS/dashboard
 ├── OneSignalSDKWorker.js     # OneSignal background push message registration service worker
 ├── tracker.json             # Metadata synchronization tracking registry
 ├── learning.md              # Comprehensive JS code architecture & learning guide
@@ -75,7 +78,8 @@ events/
 ├── render.js                # Markdown viewer controller and theme synchronization
 ├── documentation.md         # Detailed project documentation and architecture specs
 ├── css/
-│   └── render.css           # Markdown renderer theme styling
+│   ├── render.css           # Markdown renderer theme styling
+│   └── writeups.css         # Dedicated event writeups compilation page stylesheet
 └── doc/
     ├── db/                  # Database schema, RLS policies, and GitOps setup guides
     │   ├── event_raids_schema.sql

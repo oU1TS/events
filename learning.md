@@ -24,7 +24,7 @@ The application is built entirely on raw, vanilla web standards (**HTML5, CSS3, 
 ---
 
 ## 1. Architectural Paradigm: Client-Side SPA
-The portal operates as a **Single Page Application (SPA)** where all page sections are loaded into the DOM statically on the first request but visibility is toggled dynamically. Heavy resources—such as event logs, calendar configurations, and technical writeups—are queried asynchronously using the Fetch API only when needed.
+The portal operates as a **Single Page Application (SPA)** where all page sections are loaded into the DOM statically on the first request and visibility is toggled dynamically. Page-specific controllers and renderers (`#raids` and `#notes`) are modularized in [pages.js](pages.js) (`window.EventRaidersPages`), while core routing, theme management, caching/alerts, and authentication reside in [app.js](app.js). Heavy resources—such as event logs, calendar configurations, and technical writeups—are queried asynchronously using the Fetch API only when needed.
 
 This approach delivers:
 * **Sub-millisecond navigation transitions** without browser reloads.
@@ -303,4 +303,8 @@ graph TD
 | **Client-Side AdBlocker Guard** | `index.html` inline OneSignal init | Defensive `try...catch` & `onerror` | Prevents uncaught promise rejections when `OneSignalSDK.page.js` is blocked by uBlock Origin or Brave Shields (`net::ERR_BLOCKED_BY_CLIENT`). |
 | **Reader TOC Bookmark Flex-Shrink Fix** | `#toc-list`, `.toc-link` in `css/render.css` | `flex-shrink: 0; min-height: 2.2rem;` & container `min-height: 0;` | Prevents vertical compression and overlapping of document outline bookmarks when reading notes with extensive headings. |
 | **Raid Details Modal & FLIP Animation** | `openRaidDetailsModal`, `closeRaidDetailsModal`, `#raid-details-modal` | Compact cards + centered modal with card-to-modal expand & minimize-to-card animation | Eliminates grid layout shifts from inline card expansion while preserving spatial continuity back to the source card. |
+| **Separated Page JS Module** | `window.EventRaidersPages` in `pages.js`, initialized by `app.js` | Decouples `#raids` & `#notes` logic from core router, alerts & auth | Improves maintainability and keeps page-specific rendering, calendar, and filtering isolated from `app.js`. |
+| **Event Writeups CMS & Hub** | `#writeup-cms-modal`, `public.event_writeups`, `writeups.html`, `writeups.js` | Authenticated writeup editor for listed raids, `View Writeups` card buttons, & author compilation page | Lets attendees submit temporary field writeups for listed raids and lets maintainers review all authors together before compiling `doc/notes/*.md`. |
+| **Event Note Deep Links** | `createCopyLinkButton`, `scrollToNote`, `#note-<id>` routing | Protruding top-right Copy Link button on each note card + 2.1s highlight pulse on visit | Enables one-click sharing and direct highlighting of individual Event Notes and Community Writeups cards. |
+| **First-Time Login Prompt** | `maybeShowFirstVisitLoginPrompt`, `createToastNotification`, `safeStorage` | One-time dismissable toast inviting new visitors to log in for event/writeup contributions | Gently introduces contribution features without blocking initial browsing or repeating once dismissed. |
 

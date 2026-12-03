@@ -37,8 +37,11 @@ events/
 │       └── notify.yml           # GHA event notification and alerting pipeline
 ├── feed.xml                     # Live RSS 2.0 XML syndication feed
 ├── index.html                   # Main SPA layout and templates (with OneSignal SDK injection & RSS discovery)
+├── pages.js                     # Separated SPA page controllers & renderers (#raids, #notes, calendar, filters)
+├── writeups.html                # Dedicated temporary event writeups & author compilation page
+├── writeups.js                  # Writeups page controller, author filter & markdown draft compiler
 ├── style.css                    # Global stylesheet, design system, and custom toast notification CSS
-├── app.js                       # Main router, dynamic JSON loader, caching validation, and local deadline engine
+├── app.js                       # Core SPA router, theme controller, caching validation, notifications & auth/CMS/dashboard
 ├── OneSignalSDKWorker.js         # OneSignal background push message registration service worker
 ├── tracker.json                 # Metadata synchronization tracking registry
 ├── learning.md                  # Comprehensive JS code learning guide
@@ -49,7 +52,8 @@ events/
 ├── LICENSE                      # Repository license
 ├── README.md                    # Quick-start project readme
 ├── css/
-│   └── render.css               # Markdown viewer stylesheet (KaTeX/Highlight/TOC)
+│   ├── render.css               # Markdown viewer stylesheet (KaTeX/Highlight/TOC)
+│   └── writeups.css             # Dedicated event writeups compilation page stylesheet
 └── doc/
     ├── idea/
     │   └── Website-Prompt-for-Event-Raiders.md   # Initial specs
@@ -136,7 +140,32 @@ events/
 
 ## 4. Version History & Changelog
 
-### 🚀 v1.17.0 — Raid Details Modal & FLIP Expand-Minimize Animation (Current)
+### 🚀 v1.18.0 — Temporary Event Writeups CMS & Author Compilation Hub (Current)
+* **Event Writeup CMS (`#writeup-cms-modal`):**
+  * Added an authenticated CMS modal accessible from the `#notes` section toolbar (`#open-writeup-cms-btn`), Guild Dashboard (`#dash-add-writeup-btn`), and Raid Details Modal (`#raid-modal-add-writeup-btn`).
+  * Enforced listed-event eligibility (`isRaidEligibleForWriteup()`): logged-in users can only publish writeups for raids listed in `raids.json` or approved in Supabase `event_submissions`.
+  * Stored temporary writeups in a new `public.event_writeups` Supabase table (`doc/db/event_raids_schema.sql`) with public read access, authenticated author inserts, and author/staff edit & delete RLS policies.
+* **Event Notes Card Integration (`#notes`):**
+  * Updated `renderEventNotes()` in `pages.js` to cross-reference `public.event_writeups` by `raid_num`.
+  * Existing `notes.json` / `doc/notes/*.md` cards automatically display a **`View Writeups (N)`** button beside **`View Notes`** whenever temporary writeups exist for that raid, preserving both buttons even after canonical notes are published.
+  * Raids that have temporary writeups without an official `doc/notes/*.md` file yet receive synthesized **Community Writeups** cards in `#notes` with a **`View Writeups (N)`** button.
+  * Wrapped every Event Note card in `.note-card-wrapper` with a protruding top-right **Copy Link** button (`createCopyLinkButton()`) generating `#note-<id>` URLs, and added `#note-<id>` SPA hash routing + `scrollToNote()` highlight pulse support in `app.js` / `pages.js`.
+* **First-Time Visitor Login Prompt (`app.js`):**
+  * Added a one-time dismissable glassmorphic toast prompt (`maybeShowFirstVisitLoginPrompt()`) for unauthenticated first-time visitors inviting them to log in if they want to propose events or contribute writeups.
+  * Clicking **Log In** opens `#auth-modal` and marks `ev_first_visit_login_prompt_dismissed` in `safeStorage`; clicking **Dismiss** or `&times;` hides it permanently across visits.
+  * Extracted a reusable `createToastNotification()` helper shared by deadline alerts and the first-time visitor prompt.
+* **Dedicated Writeups & Author Compilation Page (`writeups.html`, `writeups.js`, `css/writeups.css`):**
+  * Created a standalone page (distinct from `render.html`) displaying all contributing authors and their temporary writeups together, filterable by event (`?raid=<N>`) and author.
+  * Added **Copy Markdown Draft** and **Download Draft `.md`** tools to compile all author writeups for an event into a YAML-front-mattered Markdown draft ready for `doc/notes/`.
+
+### 🚀 v1.17.1 — Separated Page-Specific JS Logic (`pages.js`)
+* **Modular JS Separation:**
+  * Extracted all page-specific JavaScript logic for `#raids` and `#notes` out of `app.js` into a dedicated [`pages.js`](pages.js) module (`window.EventRaidersPages`), keeping `index.html` SPA sections inline as before.
+  * Moved Raid Campaigns data loading/filtering/rendering (`loadPastRaids`, `filterAndRenderRaids`, `renderRaids`, `scrollToRaid`, `createVenueBadge`, `openRaidDetailsModal`, `closeRaidDetailsModal`), Campaign Calendar (`initCalendar`), Event Type Dropdown Filter (`initDropdownFilter`, `resetTypeFilter`), Past Raids Toggle (`initPastRaidsToggle`, `updatePastRaidsToggleUI`), Event Notes (`loadEventNotes`, `renderEventNotes`), and dataset export helpers (`downloadRaidsJsonFile`, `downloadNotesJsonFile`) into `pages.js`.
+  * Refactored `app.js` to serve as the core SPA controller (theme management, hash routing, mobile navigation, cache validation & deadline alerts, Supabase auth/proposals/review dashboard) and initialize `window.EventRaidersPages.init(...)` with clean state/callback hooks.
+  * Added `<script src="pages.js"></script>` before `<script src="app.js"></script>` in `index.html`, and consolidated duplicate `escapeHTML` helpers across both scripts.
+
+### 🚀 v1.17.0 — Raid Details Modal & FLIP Expand-Minimize Animation
 * **Expanded Raid Details Modal (`#raid-details-modal`):**
   * Replaced inline bottom-expanding `<details>` bodies on raid cards with a dedicated glassmorphic `#raid-details-modal` dialog (`index.html`, `style.css`, `app.js`).
   * Added an explicit `.raid-expand-btn` on each raid card's title row (while preserving selectable titles, protruding copy-link buttons, and venue map badges).

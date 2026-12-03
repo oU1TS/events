@@ -1,0 +1,650 @@
+/**
+ * UITS Event Raiders - Dedicated Event Writeups & Author Compilation Controller
+ * Displays temporary user-submitted writeups grouped with author attribution
+ * before compilation into canonical Markdown articles under doc/notes/.
+ */
+
+document.addEventListener('DOMContentLoaded', async () => {
+    const themeToggle = document.getElementById('theme-toggle');
+    const raidFilterSelect = document.getElementById('writeups-raid-filter');
+    const authorFilterSelect = document.getElementById('writeups-author-filter');
+    const authorsPanel = document.getElementById('authors-panel');
+    const authorsStrip = document.getElementById('writeups-authors-strip');
+    const authorsCountLabel = document.getElementById('authors-count-label');
+    const feedContainer = document.getElementById('writeups-feed');
+    const scopeTagEl = document.getElementById('writeups-scope-tag');
+    const pageHeadingEl = document.getElementById('writeups-page-heading');
+    const pageSubtitleEl = document.getElementById('writeups-page-subtitle');
+    const eventMetaEl = document.getElementById('writeups-event-meta');
+    const bannerLinksEl = document.getElementById('writeups-banner-links');
+    const copyMdBtn = document.getElementById('copy-compiled-md-btn');
+    const downloadMdBtn = document.getElementById('download-compiled-md-btn');
+
+    let supabaseClient = null;
+    let currentUser = null;
+    let currentUserRole = 'user';
+    let allRaids = [];
+    let allNotes = [];
+    let allWriteups = [];
+
+    const urlParams = new URLSearchParams(window.location.search);
+    const initialRaidParam = urlParams.get('raid');
+    let selectedRaidNum = initialRaidParam ? parseInt(initialRaidParam, 10) : null;
+    if (isNaN(selectedRaidNum)) selectedRaidNum = null;
+    let selectedAuthorKey = 'all';
+
+    /* ==========================================================================
+       Theme Sync (Consistent with index.html & render.html)
+       ========================================================================== */
+    function initTheme() {
+        const storedTheme = localStorage.getItem('theme');
+        const prefersLight = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches;
+        const isLight = storedTheme === 'light' || (!storedTheme && prefersLight);
+        document.body.classList.toggle('light-theme', isLight);
+        if (themeToggle) {
+            themeToggle.setAttribute('aria-label', isLight ? 'Switch to Dark Theme' : 'Switch to Light Theme');
+            themeToggle.addEventListener('click', () => {
+                const nowLight = document.body.classList.toggle('light-theme');
+                localStorage.setItem('theme', nowLight ? 'light' : 'dark');
+                themeToggle.setAttribute('aria-label', nowLight ? 'Switch to Dark Theme' : 'Switch to Light Theme');
+            });
+        }
+    }
+
+    function escapeHTML(str) {
+        if (!str) return '';
+        return String(str)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#039;');
+    }
+
+    function formatBodyWithSafeLinks(text) {
+        const escaped = escapeHTML(text || '');
+        return escaped.replace(
+            /(https?:\/\/[^\s<]+)/g,
+            (url) => `<a href="${url}" target="_blank" rel="noopener noreferrer">${url}</a>`
+        );
+    }
+
+    function getAuthorKey(w) {
+        return w.user_id || w.author_email || w.author_name || 'unknown';
+    }
+
+    function getInitials(name) {
+        if (!name) return 'U';
+        return String(name)
+            .trim()
+            .split(/\s+/)
+            .map(part => part[0])
+            .join('')
+            .slice(0, 2)
+            .toUpperCase() || 'U';
+    }
+
+    /* ==========================================================================
+       Supabase Initialization & Data Loading
+       ========================================================================== */
+    function initSupabase() {
+        const env = window.__ENV || {};
+        const supabaseUrl = env.SUPABASE_URL || 'https://bennnocwssmcpiqradvc.supabase.co';
+        const supabaseKey = env.SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJlbm5ub2N3c3NtY3BpcXJhZHZjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODk3Mjk0MjAsImV4cCI6MjEwNTMwNTQyMH0.fOi4e7zdQDkPGA94a9__MgN_Q4u57Pj4-fBl4zz56Bc';
+
+        const memoryStorage = {};
+        const safeStorage = {
+            getItem: (k) => { try { return window.localStorage.getItem(k); } catch (e) { return memoryStorage[k] || null; } },
+            setItem: (k, v) => { try { window.localStorage.setItem(k, v); } catch (e) { memoryStorage[k] = v; } },
+            removeItem: (k) => { try { window.localStorage.removeItem(k); } catch (e) { delete memoryStorage[k]; } }
+        };
+
+        if (window.supabase && window.supabase.createClient) {
+            supabaseClient = window.supabase.createClient(supabaseUrl, supabaseKey, {
+                auth: { storage: safeStorage, persistSession: true, autoRefreshToken: true }
+            });
+        }
+    }
+
+    async function loadSessionAndRole() {
+        if (!supabaseClient) return;
+        try {
+            const { data } = await supabaseClient.auth.getSession();
+            currentUser = data && data.session ? data.session.user : null;
+            if (currentUser) {
+                const { data: roleData } = await supabaseClient
+                    .from('event_roles')
+                    .select('role')
+                    .eq('user_id', currentUser.id)
+                    .maybeSingle();
+                if (roleData && roleData.role) {
+                    currentUserRole = roleData.role;
+                }
+            }
+        } catch (err) {
+            console.warn('Could not load session/role on writeups page:', err);
+        }
+    }
+
+    async function loadStaticCatalogs() {
+        const [raidsRes, notesRes] = await Promise.allSettled([
+            fetch('raids.json'),
+            fetch('notes.json')
+        ]);
+
+        if (raidsRes.status === 'fulfilled' && raidsRes.value.ok) {
+            allRaids = await raidsRes.value.json();
+        }
+        if (notesRes.status === 'fulfilled' && notesRes.value.ok) {
+            allNotes = await notesRes.value.json();
+        }
+
+        // Merge approved raids from Supabase event_submissions
+        if (supabaseClient) {
+            try {
+                const { data } = await supabaseClient
+                    .from('event_submissions')
+                    .select('*')
+                    .eq('status', 'approved')
+                    .order('created_at', { ascending: true });
+
+                if (Array.isArray(data)) {
+                    data.forEach(sub => {
+                        if (!sub || !sub.data) return;
+                        const payload = sub.data;
+                        const num = sub.raid_num || payload.Raid_Num;
+                        const idx = allRaids.findIndex(r => r.Raid_Num === num);
+                        if (idx !== -1) {
+                            allRaids[idx] = Object.assign({}, allRaids[idx], payload);
+                        } else {
+                            allRaids.push(payload);
+                        }
+                    });
+                }
+            } catch (err) {
+                console.warn('Could not merge approved DB raids:', err);
+            }
+        }
+    }
+
+    async function loadWriteups() {
+        if (!supabaseClient) {
+            renderErrorState('Supabase client unavailable. Cannot load community writeups.');
+            return;
+        }
+
+        try {
+            const { data, error } = await supabaseClient
+                .from('event_writeups')
+                .select('*')
+                .order('created_at', { ascending: false });
+
+            if (error) {
+                if (error.code === '42P01' || (error.message && error.message.includes('does not exist'))) {
+                    renderErrorState("The 'event_writeups' table has not been initialized yet. Please run doc/db/event_raids_schema.sql in Supabase SQL Editor.");
+                    return;
+                }
+                throw error;
+            }
+
+            allWriteups = Array.isArray(data) ? data : [];
+            populateRaidFilter();
+            renderPage();
+        } catch (err) {
+            console.error('Error loading event writeups:', err);
+            renderErrorState(err.message || 'Failed to load writeups.');
+        }
+    }
+
+    function renderErrorState(message) {
+        if (authorsPanel) authorsPanel.style.display = 'none';
+        if (feedContainer) {
+            feedContainer.innerHTML = `
+                <div class="writeups-empty-state">
+                    <h3>Unable to Load Writeups</h3>
+                    <p>${escapeHTML(message)}</p>
+                </div>
+            `;
+        }
+    }
+
+    function findRaidInfo(raidNum) {
+        return allRaids.find(r => r.Raid_Num === raidNum) || null;
+    }
+
+    function findCompiledNotePath(raidNum) {
+        const noteEntry = allNotes.find(n => Number(n.raidNum) === Number(raidNum) && n.file);
+        if (noteEntry) return noteEntry.file;
+        const raid = findRaidInfo(raidNum);
+        if (raid && raid.links && raid.links.notes) return raid.links.notes;
+        return null;
+    }
+
+    /* ==========================================================================
+       Filtering & Rendering
+       ========================================================================== */
+    function populateRaidFilter() {
+        if (!raidFilterSelect) return;
+
+        const raidMap = new Map();
+        allWriteups.forEach(w => {
+            const num = parseInt(w.raid_num, 10);
+            if (!isNaN(num) && !raidMap.has(num)) {
+                const raid = findRaidInfo(num);
+                raidMap.set(num, (raid && raid.title) || w.raid_title || `Raid #${num}`);
+            }
+        });
+
+        // Include URL-selected raid even if it currently has 0 writeups
+        if (selectedRaidNum !== null && !raidMap.has(selectedRaidNum)) {
+            const raid = findRaidInfo(selectedRaidNum);
+            raidMap.set(selectedRaidNum, (raid && raid.title) || `Raid #${selectedRaidNum}`);
+        }
+
+        const sortedNums = [...raidMap.keys()].sort((a, b) => b - a);
+        raidFilterSelect.innerHTML = '<option value="all">All Events with Writeups</option>';
+        sortedNums.forEach(num => {
+            const opt = document.createElement('option');
+            opt.value = String(num);
+            opt.textContent = `Raid #${num} — ${raidMap.get(num)}`;
+            raidFilterSelect.appendChild(opt);
+        });
+
+        raidFilterSelect.value = selectedRaidNum !== null ? String(selectedRaidNum) : 'all';
+    }
+
+    function getScopedWriteupsByRaid() {
+        if (selectedRaidNum === null) return allWriteups;
+        return allWriteups.filter(w => Number(w.raid_num) === Number(selectedRaidNum));
+    }
+
+    function getFilteredWriteups() {
+        const byRaid = getScopedWriteupsByRaid();
+        if (selectedAuthorKey === 'all') return byRaid;
+        return byRaid.filter(w => getAuthorKey(w) === selectedAuthorKey);
+    }
+
+    function renderContextBanner() {
+        eventMetaEl.innerHTML = '';
+        bannerLinksEl.innerHTML = '';
+
+        if (selectedRaidNum === null) {
+            scopeTagEl.textContent = 'All Temporary Field Notes';
+            pageHeadingEl.textContent = 'Event Writeups & Authors';
+            pageSubtitleEl.innerHTML = 'Browse all temporary writeups submitted by guild members before compiling them into markdown notes under <code>doc/notes/</code>.';
+
+            const totalCount = allWriteups.length;
+            const authorCount = new Set(allWriteups.map(getAuthorKey)).size;
+            eventMetaEl.innerHTML = `
+                <span class="writeups-event-meta-pill">${totalCount} Writeup${totalCount === 1 ? '' : 's'}</span>
+                <span class="writeups-event-meta-pill">${authorCount} Author${authorCount === 1 ? '' : 's'}</span>
+            `;
+            return;
+        }
+
+        const raid = findRaidInfo(selectedRaidNum);
+        const fallbackTitle = (allWriteups.find(w => Number(w.raid_num) === selectedRaidNum) || {}).raid_title;
+        const eventTitle = (raid && raid.title) || fallbackTitle || `Raid #${selectedRaidNum}`;
+        const compiledNotePath = findCompiledNotePath(selectedRaidNum);
+
+        scopeTagEl.textContent = `Raid #${selectedRaidNum} • Temporary Writeups`;
+        pageHeadingEl.textContent = eventTitle;
+        pageSubtitleEl.innerHTML = 'All author writeups for this campaign are collected below for reading and markdown compilation into <code>doc/notes/</code>.';
+
+        if (raid) {
+            if (raid.dateRange) {
+                eventMetaEl.innerHTML += `<span class="writeups-event-meta-pill">📅 ${escapeHTML(raid.dateRange)}</span>`;
+            }
+            if (raid.venue) {
+                eventMetaEl.innerHTML += `<span class="writeups-event-meta-pill">📍 ${escapeHTML(raid.venue)}</span>`;
+            }
+        }
+
+        const raidLink = document.createElement('a');
+        raidLink.className = 'raid-link';
+        raidLink.href = `index.html#raid-${selectedRaidNum}`;
+        raidLink.innerHTML = '<span>View Raid Card</span>';
+        bannerLinksEl.appendChild(raidLink);
+
+        if (compiledNotePath) {
+            const notesLink = document.createElement('a');
+            notesLink.className = 'raid-link raid-writeups-link';
+            notesLink.href = `render.html?file=${encodeURIComponent(compiledNotePath)}`;
+            notesLink.innerHTML = '<span>View Compiled Notes</span>';
+            bannerLinksEl.appendChild(notesLink);
+        }
+    }
+
+    function renderAuthorsPanel(scopedWriteups) {
+        const authorMap = new Map();
+        scopedWriteups.forEach(w => {
+            const key = getAuthorKey(w);
+            if (!authorMap.has(key)) {
+                authorMap.set(key, {
+                    key,
+                    name: w.author_name || w.author_email || 'Contributor',
+                    department: w.author_department || '',
+                    count: 0
+                });
+            }
+            authorMap.get(key).count += 1;
+        });
+
+        const authors = [...authorMap.values()];
+
+        // Populate author dropdown
+        if (authorFilterSelect) {
+            const prevVal = selectedAuthorKey;
+            authorFilterSelect.innerHTML = '<option value="all">All Contributing Authors</option>';
+            authors.forEach(a => {
+                const opt = document.createElement('option');
+                opt.value = a.key;
+                opt.textContent = `${a.name} (${a.count})`;
+                authorFilterSelect.appendChild(opt);
+            });
+            selectedAuthorKey = authorMap.has(prevVal) ? prevVal : 'all';
+            authorFilterSelect.value = selectedAuthorKey;
+        }
+
+        if (authors.length === 0) {
+            authorsPanel.style.display = 'none';
+            return;
+        }
+
+        authorsPanel.style.display = 'block';
+        authorsCountLabel.textContent = `${authors.length} author${authors.length === 1 ? '' : 's'} • ${scopedWriteups.length} writeup${scopedWriteups.length === 1 ? '' : 's'}`;
+        authorsStrip.innerHTML = '';
+
+        const allChip = document.createElement('button');
+        allChip.type = 'button';
+        allChip.className = `author-chip${selectedAuthorKey === 'all' ? ' active' : ''}`;
+        allChip.innerHTML = `<span>All Authors</span><span class="author-chip-count">${scopedWriteups.length}</span>`;
+        allChip.addEventListener('click', () => {
+            selectedAuthorKey = 'all';
+            renderPage();
+        });
+        authorsStrip.appendChild(allChip);
+
+        authors.forEach(a => {
+            const chip = document.createElement('button');
+            chip.type = 'button';
+            chip.className = `author-chip${selectedAuthorKey === a.key ? ' active' : ''}`;
+            chip.innerHTML = `
+                <span class="author-chip-avatar">${escapeHTML(getInitials(a.name))}</span>
+                <span>${escapeHTML(a.name)}${a.department ? ` (${escapeHTML(a.department)})` : ''}</span>
+                <span class="author-chip-count">${a.count}</span>
+            `;
+            chip.addEventListener('click', () => {
+                selectedAuthorKey = selectedAuthorKey === a.key ? 'all' : a.key;
+                renderPage();
+            });
+            authorsStrip.appendChild(chip);
+        });
+    }
+
+    function renderWriteupsFeed(writeups) {
+        feedContainer.innerHTML = '';
+
+        if (!writeups || writeups.length === 0) {
+            feedContainer.innerHTML = `
+                <div class="writeups-empty-state">
+                    <h3>No Temporary Writeups Yet</h3>
+                    <p>No writeups have been added for this selection yet. Logged-in raiders can contribute writeups from the Event Notes page.</p>
+                </div>
+            `;
+            return;
+        }
+
+        const isStaff = currentUserRole === 'admin' || currentUserRole === 'mod';
+
+        writeups.forEach(w => {
+            const card = document.createElement('article');
+            card.className = 'writeup-entry-card';
+
+            const authorName = w.author_name || w.author_email || 'Raider Contributor';
+            const metaParts = [];
+            if (w.author_department) metaParts.push(`Dept: ${w.author_department}`);
+            if (w.author_student_id && w.author_student_id !== 'OAUTH_USER') metaParts.push(`ID: ${w.author_student_id}`);
+            if (w.created_at) {
+                metaParts.push(new Date(w.created_at).toLocaleString(undefined, {
+                    year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'
+                }));
+            }
+
+            const raid = findRaidInfo(Number(w.raid_num));
+            const raidTitle = (raid && raid.title) || w.raid_title || `Raid #${w.raid_num}`;
+
+            const canManage = currentUser && (currentUser.id === w.user_id || isStaff);
+            const tagsHtml = Array.isArray(w.tags) && w.tags.length > 0
+                ? w.tags.map(t => `<span class="writeup-tag-pill">${escapeHTML(t)}</span>`).join('')
+                : '';
+
+            card.innerHTML = `
+                <div class="writeup-entry-header">
+                    <div class="writeup-author-block">
+                        <div class="writeup-author-avatar">${escapeHTML(getInitials(authorName))}</div>
+                        <div>
+                            <div class="writeup-author-name">${escapeHTML(authorName)}</div>
+                            <div class="writeup-author-meta">${escapeHTML(metaParts.join(' • '))}</div>
+                        </div>
+                    </div>
+                    <div class="writeup-entry-badges">
+                        <a href="writeups.html?raid=${encodeURIComponent(w.raid_num)}" class="writeup-raid-pill"
+                           title="Filter to Raid #${escapeHTML(String(w.raid_num))}">
+                            Raid #${escapeHTML(String(w.raid_num))} • ${escapeHTML(raidTitle)}
+                        </a>
+                    </div>
+                </div>
+                <h2 class="writeup-entry-title">${escapeHTML(w.title)}</h2>
+                <div class="writeup-entry-body">${formatBodyWithSafeLinks(w.content)}</div>
+                <div class="writeup-entry-footer">
+                    <div class="writeup-tags-row">${tagsHtml}</div>
+                    ${canManage ? `
+                        <div class="writeup-entry-actions">
+                            <button type="button" class="btn btn-secondary btn-xs" data-edit-id="${escapeHTML(w.id)}">Edit</button>
+                            <button type="button" class="btn-danger-outline" data-delete-id="${escapeHTML(w.id)}">Delete</button>
+                        </div>
+                    ` : ''}
+                </div>
+            `;
+
+            const editBtn = card.querySelector('[data-edit-id]');
+            if (editBtn) {
+                editBtn.addEventListener('click', () => openEditModal(w));
+            }
+            const delBtn = card.querySelector('[data-delete-id]');
+            if (delBtn) {
+                delBtn.addEventListener('click', () => deleteWriteup(w));
+            }
+
+            feedContainer.appendChild(card);
+        });
+    }
+
+    function renderPage() {
+        renderContextBanner();
+        const scoped = getScopedWriteupsByRaid();
+        renderAuthorsPanel(scoped);
+        const filtered = getFilteredWriteups();
+        renderWriteupsFeed(filtered);
+    }
+
+    /* ==========================================================================
+       Markdown Compilation Helper (for authoring doc/notes/*.md)
+       ========================================================================== */
+    function buildCompiledMarkdownDraft(writeups) {
+        if (!writeups || writeups.length === 0) return '';
+        const raid = selectedRaidNum !== null ? findRaidInfo(selectedRaidNum) : null;
+        const title = raid ? raid.title : (selectedRaidNum !== null ? `Raid #${selectedRaidNum} Event Notes` : 'Compiled Event Writeups');
+        const allTags = [...new Set(writeups.flatMap(w => Array.isArray(w.tags) ? w.tags : []).filter(Boolean))];
+        const authors = [...new Set(writeups.map(w => w.author_name || 'Contributor').filter(Boolean))];
+
+        const lines = [
+            '---',
+            `title: "Event Note: ${title.replace(/"/g, '\\"')}"`,
+            `category: "${raid && raid.Type ? raid.Type : 'Event Notes'}"`,
+            ...(selectedRaidNum !== null ? [`raid: ${selectedRaidNum}`] : []),
+            ...(raid && raid.startDate ? [`date: "${raid.startDate}"`] : []),
+            ...(raid && raid.venue ? [`venue: "${raid.venue.replace(/"/g, '\\"')}"`] : []),
+            `authors: [${authors.join(', ')}]`,
+            `tags: [${allTags.join(', ')}]`,
+            '---',
+            '',
+            `# ${title}`,
+            '',
+            `*Compiled from ${writeups.length} contributor writeup(s) by ${authors.join(', ')}.*`,
+            ''
+        ];
+
+        writeups.forEach(w => {
+            const author = w.author_name || w.author_email || 'Contributor';
+            const dept = w.author_department ? ` (${w.author_department})` : '';
+            lines.push('---', '');
+            lines.push(`## ${w.title}`);
+            lines.push(`*Author: **${author}**${dept} • Raid #${w.raid_num}*`);
+            lines.push('');
+            lines.push((w.content || '').trim());
+            lines.push('');
+        });
+
+        return lines.join('\n');
+    }
+
+    if (copyMdBtn) {
+        copyMdBtn.addEventListener('click', () => {
+            const filtered = getFilteredWriteups();
+            if (filtered.length === 0) return;
+            const md = buildCompiledMarkdownDraft(filtered);
+            navigator.clipboard.writeText(md).then(() => {
+                const orig = copyMdBtn.innerHTML;
+                copyMdBtn.innerHTML = '<span>Copied Markdown!</span>';
+                setTimeout(() => { copyMdBtn.innerHTML = orig; }, 2000);
+            }).catch(err => console.error('Copy failed:', err));
+        });
+    }
+
+    if (downloadMdBtn) {
+        downloadMdBtn.addEventListener('click', () => {
+            const filtered = getFilteredWriteups();
+            if (filtered.length === 0) return;
+            const md = buildCompiledMarkdownDraft(filtered);
+            const filename = selectedRaidNum !== null
+                ? `raid-${selectedRaidNum}-writeups-draft.md`
+                : 'event-writeups-draft.md';
+            const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        });
+    }
+
+    /* ==========================================================================
+       Edit & Delete Handlers (Author or Staff)
+       ========================================================================== */
+    const editModal = document.getElementById('writeup-edit-modal');
+    const editForm = document.getElementById('writeup-edit-form');
+    const editAlert = document.getElementById('writeup-edit-alert');
+
+    function closeEditModal() {
+        if (!editModal) return;
+        editModal.classList.remove('open');
+        editModal.setAttribute('aria-hidden', 'true');
+        document.body.style.overflow = '';
+    }
+
+    function openEditModal(writeup) {
+        if (!editModal) return;
+        document.getElementById('edit-writeup-id').value = writeup.id;
+        document.getElementById('edit-writeup-title').value = writeup.title || '';
+        document.getElementById('edit-writeup-tags').value = Array.isArray(writeup.tags) ? writeup.tags.join(', ') : '';
+        document.getElementById('edit-writeup-content').value = writeup.content || '';
+        if (editAlert) editAlert.style.display = 'none';
+        editModal.classList.add('open');
+        editModal.setAttribute('aria-hidden', 'false');
+        document.body.style.overflow = 'hidden';
+    }
+
+    document.getElementById('writeup-edit-close-btn')?.addEventListener('click', closeEditModal);
+    document.getElementById('writeup-edit-cancel-btn')?.addEventListener('click', closeEditModal);
+    document.getElementById('writeup-edit-backdrop')?.addEventListener('click', closeEditModal);
+
+    if (editForm) {
+        editForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (!supabaseClient) return;
+            const id = document.getElementById('edit-writeup-id').value;
+            const title = document.getElementById('edit-writeup-title').value.trim();
+            const rawTags = document.getElementById('edit-writeup-tags').value.trim();
+            const content = document.getElementById('edit-writeup-content').value.trim();
+            const tags = rawTags ? rawTags.split(',').map(t => t.trim()).filter(Boolean) : [];
+            const saveBtn = document.getElementById('writeup-edit-save-btn');
+            saveBtn.disabled = true;
+
+            try {
+                const { error } = await supabaseClient
+                    .from('event_writeups')
+                    .update({ title, content, tags, updated_at: new Date().toISOString() })
+                    .eq('id', id);
+
+                if (error) throw error;
+                closeEditModal();
+                await loadWriteups();
+            } catch (err) {
+                if (editAlert) {
+                    editAlert.className = 'modal-alert error';
+                    editAlert.textContent = err.message || 'Failed to update writeup.';
+                    editAlert.style.display = 'block';
+                }
+            } finally {
+                saveBtn.disabled = false;
+            }
+        });
+    }
+
+    async function deleteWriteup(writeup) {
+        if (!supabaseClient || !confirm(`Delete writeup "${writeup.title}"?`)) return;
+        try {
+            const { error } = await supabaseClient
+                .from('event_writeups')
+                .delete()
+                .eq('id', writeup.id);
+            if (error) throw error;
+            await loadWriteups();
+        } catch (err) {
+            alert('Could not delete writeup: ' + (err.message || err));
+        }
+    }
+
+    /* ==========================================================================
+       Filter Dropdown Listeners & Boot
+       ========================================================================== */
+    if (raidFilterSelect) {
+        raidFilterSelect.addEventListener('change', () => {
+            const val = raidFilterSelect.value;
+            selectedRaidNum = val === 'all' ? null : parseInt(val, 10);
+            selectedAuthorKey = 'all';
+            const nextUrl = selectedRaidNum !== null
+                ? `writeups.html?raid=${encodeURIComponent(selectedRaidNum)}`
+                : 'writeups.html';
+            window.history.replaceState(null, '', nextUrl);
+            renderPage();
+        });
+    }
+
+    if (authorFilterSelect) {
+        authorFilterSelect.addEventListener('change', () => {
+            selectedAuthorKey = authorFilterSelect.value || 'all';
+            renderPage();
+        });
+    }
+
+    initTheme();
+    initSupabase();
+    await Promise.all([loadSessionAndRole(), loadStaticCatalogs()]);
+    await loadWriteups();
+});

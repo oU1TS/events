@@ -114,6 +114,57 @@ CREATE POLICY "Staff can review submissions" ON public.event_submissions
     WITH CHECK (public.is_event_staff(auth.uid()));
 
 -- ============================================================================
+-- 3. Temporary Event Writeups CMS Table (Public Read, Authenticated Author Write)
+-- ============================================================================
+
+CREATE TABLE IF NOT EXISTS public.event_writeups (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    raid_num INT NOT NULL,
+    raid_title TEXT,
+    user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE NOT NULL,
+    author_name TEXT NOT NULL,
+    author_email TEXT,
+    author_student_id TEXT,
+    author_department TEXT,
+    title TEXT NOT NULL,
+    content TEXT NOT NULL,
+    tags TEXT[] DEFAULT '{}',
+    created_at TIMESTAMPTZ DEFAULT NOW(),
+    updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_event_writeups_raid_num ON public.event_writeups(raid_num);
+CREATE INDEX IF NOT EXISTS idx_event_writeups_user_id ON public.event_writeups(user_id);
+CREATE INDEX IF NOT EXISTS idx_event_writeups_created_at ON public.event_writeups(created_at DESC);
+
+ALTER TABLE public.event_writeups ENABLE ROW LEVEL SECURITY;
+
+-- Anyone (including anonymous visitors) can read temporary event writeups
+DROP POLICY IF EXISTS "Public can view event writeups" ON public.event_writeups;
+CREATE POLICY "Public can view event writeups" ON public.event_writeups
+    FOR SELECT
+    USING (true);
+
+-- Authenticated users can insert their own writeups
+DROP POLICY IF EXISTS "Authenticated users can insert own writeups" ON public.event_writeups;
+CREATE POLICY "Authenticated users can insert own writeups" ON public.event_writeups
+    FOR INSERT TO authenticated
+    WITH CHECK (auth.uid() = user_id);
+
+-- Authors can update their own writeups; Admins and Mods can update any writeup
+DROP POLICY IF EXISTS "Authors and staff can update writeups" ON public.event_writeups;
+CREATE POLICY "Authors and staff can update writeups" ON public.event_writeups
+    FOR UPDATE TO authenticated
+    USING (auth.uid() = user_id OR public.is_event_staff(auth.uid()))
+    WITH CHECK (auth.uid() = user_id OR public.is_event_staff(auth.uid()));
+
+-- Authors can delete their own writeups; Admins and Mods can delete any writeup
+DROP POLICY IF EXISTS "Authors and staff can delete writeups" ON public.event_writeups;
+CREATE POLICY "Authors and staff can delete writeups" ON public.event_writeups
+    FOR DELETE TO authenticated
+    USING (auth.uid() = user_id OR public.is_event_staff(auth.uid()));
+
+-- ============================================================================
 -- How to Designate Initial Admin (Direct Database Modification)
 -- ============================================================================
 -- In Supabase SQL Editor or Table View:
