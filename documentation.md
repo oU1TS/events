@@ -144,6 +144,7 @@ events/
 * **Event Writeup CMS (`#writeup-cms-modal`):**
   * Added an authenticated CMS modal accessible from the `#notes` section toolbar (`#open-writeup-cms-btn`), Guild Dashboard (`#dash-add-writeup-btn`), and Raid Details Modal (`#raid-modal-add-writeup-btn`).
   * Enforced listed-event eligibility (`isRaidEligibleForWriteup()`): logged-in users can only publish writeups for raids listed in `raids.json` or approved in Supabase `event_submissions`.
+  * Added debounced `localStorage` draft auto-saving (`ev_writeup_drafts_<uid>` in `app.js` and `ev_writeup_edit_draft_<id>` in `writeups.js`) scoped per raid/edit target, with automatic restoration on reopen, live status badge (`#writeup-draft-status`), `beforeunload`/modal-close flushing, **Discard Draft** controls, and automatic cleanup upon publishing.
   * Stored temporary writeups in a new `public.event_writeups` Supabase table (`doc/db/event_raids_schema.sql`) with public read access, authenticated author inserts, and author/staff edit & delete RLS policies.
 * **Event Notes Card Integration (`#notes`):**
   * Updated `renderEventNotes()` in `pages.js` to cross-reference `public.event_writeups` by `raid_num`.
@@ -156,6 +157,7 @@ events/
   * Extracted a reusable `createToastNotification()` helper shared by deadline alerts and the first-time visitor prompt.
 * **Dedicated Writeups & Author Compilation Page (`writeups.html`, `writeups.js`, `css/writeups.css`):**
   * Created a standalone page (distinct from `render.html`) displaying all contributing authors and their temporary writeups together, filterable by event (`?raid=<N>`) and author.
+  * Writeup cards render **minimized by default** (showing author, timestamp, title, and raid tag) and operate as a **single-open accordion**—expanding one writeup automatically collapses any previously expanded entry to keep long lists compact and fast to scan.
   * Added **Copy Markdown Draft** and **Download Draft `.md`** tools to compile all author writeups for an event into a YAML-front-mattered Markdown draft ready for `doc/notes/`.
 
 ### 🚀 v1.17.1 — Separated Page-Specific JS Logic (`pages.js`)

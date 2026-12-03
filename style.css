@@ -4462,6 +4462,63 @@ body.light-theme .raid-link.raid-writeups-link:hover {
     max-width: 720px;
 }
 
+.writeup-draft-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    margin-bottom: 0.4rem;
+}
+
+.writeup-draft-bar label {
+    margin-bottom: 0;
+}
+
+.writeup-draft-controls {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.writeup-draft-badge {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    background: var(--bg-tertiary);
+    border: 1px solid var(--border-color);
+    padding: 0.2rem 0.55rem;
+    border-radius: 999px;
+}
+
+.writeup-draft-badge.saved {
+    color: var(--success-color);
+    background: var(--success-bg);
+    border-color: rgba(16, 185, 129, 0.3);
+}
+
+.writeup-draft-badge.restored {
+    color: var(--accent);
+    background: rgba(var(--accent-rgb), 0.12);
+    border-color: rgba(var(--accent-rgb), 0.35);
+}
+
+.writeup-discard-draft-btn {
+    background: none;
+    border: none;
+    color: #ef4444;
+    font-size: 0.75rem;
+    font-weight: 600;
+    cursor: pointer;
+    padding: 0.15rem 0.35rem;
+    border-radius: 6px;
+    transition: background-color 0.2s ease;
+}
+
+.writeup-discard-draft-btn:hover {
+    background: rgba(239, 68, 68, 0.12);
+}
+
 .my-writeups-section {
     margin-top: 1.5rem;
     padding-top: 1.25rem;

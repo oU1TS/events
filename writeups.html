@@ -174,7 +174,14 @@
                     </div>
                 </div>
                 <div class="form-group">
-                    <label for="edit-writeup-content">Writeup Content *</label>
+                    <div class="writeup-draft-bar">
+                        <label for="edit-writeup-content">Writeup Content *</label>
+                        <div class="writeup-draft-controls">
+                            <span id="edit-writeup-draft-status" class="writeup-draft-badge">Auto-save ready</span>
+                            <button type="button" id="discard-edit-writeup-draft-btn" class="writeup-discard-draft-btn"
+                                style="display: none;">Discard Draft</button>
+                        </div>
+                    </div>
                     <textarea id="edit-writeup-content" class="form-input form-textarea" rows="8" required></textarea>
                 </div>
                 <div class="form-actions modal-footer-actions">

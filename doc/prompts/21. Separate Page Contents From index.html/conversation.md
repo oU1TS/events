@@ -776,10 +776,7 @@ Documentation and learning logs require updates covering the first-time visitor 
 
 </details>
 
-
-### 🤖 Assistant Response (Pre-Commit)
-
-> Note: This pre-commit entry mirrors the final response and will be replaced verbatim from `transcript_full.jsonl` on the next session sync.
+### 🤖 Assistant Response
 
 Added a one-time, dismissable login prompt for first-time unauthenticated visitors inviting them to log in if they want to propose events or add writeups.
 
@@ -810,4 +807,199 @@ feat: add one-time dismissable login prompt for first-time visitors
 - Extract shared createToastNotification() helper and safeStorage adapter in app.js
 - Show #first-visit-login-prompt after initial session check for unauthenticated first-time visitors, persisting dismissal via ev_first_visit_login_prompt_dismissed
 - Add light-theme contrast rules for toast action buttons in style.css and update documentation
+```
+
+## Turn 6
+
+### 👤 User
+
+<USER_REQUEST>
+can you add auto save features to local storage so the writeups donot get lost by get saved as drafts
+</USER_REQUEST>
+<ADDITIONAL_METADATA>
+The current local time is: 2026-12-03T20:33:07+06:00.
+
+The user's current state is as follows:
+Active Document: c:\Users\gsmur\OneDrive\Documents\GitHub\events\doc\db\event_raids_schema.sql (LANGUAGE_UNSPECIFIED)
+Cursor is on line: 15
+Other open documents:
+- c:\Users\gsmur\OneDrive\Documents\GitHub\events\index.html (LANGUAGE_UNSPECIFIED)
+- c:\Users\gsmur\OneDrive\Documents\GitHub\events\app.js (LANGUAGE_UNSPECIFIED)
+- c:\Users\gsmur\OneDrive\Documents\GitHub\events\doc\notes\touchGrass26.md (LANGUAGE_UNSPECIFIED)
+- c:\Users\gsmur\OneDrive\Documents\GitHub\events\learning.md (LANGUAGE_UNSPECIFIED)
+- c:\Users\gsmur\OneDrive\Documents\GitHub\events\documentation.md (LANGUAGE_UNSPECIFIED)
+</ADDITIONAL_METADATA>
+
+### 🧠 AI Thinking
+
+<details>
+<summary>Click to expand internal reasoning</summary>
+
+Draft persistence requires scoping by user account to prevent data collisions in shared browser environments. Initial design relied on a single global storage key, but separating state per user ensures safety during multi-account workflows.
+
+Expanding the storage key structure to isolate edit drafts per writeup identifier prevents collisions during concurrent edits. Adding debounced input listeners tied to a dynamic status indicator and discard controls provides immediate feedback without disrupting the editing flow.
+
+Single-key draft recovery introduces conflicts when switching between different raid contexts. Keying storage dynamically by writeup context or raid identifier maintains isolated persistence, ensuring unsaved inputs for one raid do not overwrite another during concurrent workflows.
+
+Incorporating a last-active pointer alongside scoped storage keys ensures seamless draft recovery when opening general views without a context. Extending this persistence architecture to quick-edit modals prevents data loss during concurrent administrative workflows while maintaining clean deletion upon successful submission.
+
+</details>
+
+### 🧠 AI Thinking
+
+<details>
+<summary>Click to expand internal reasoning</summary>
+
+Draft storage helper requires user-session scoping to isolate anonymous versus authenticated entries. Initial assumption was a single global bucket, but multi-user environments risk cross-contamination of uncommitted content. Structuring keys around session identifiers ensures proper data partitioning.
+
+Structuring persistent storage around granular scope keys isolates specific raid IDs and existing edit contexts within a single user bucket. Initially considered maintaining flat drafts, but context switching between multiple active writeups required segmented keys (`edit:<id>`, `raid:<num>`, and `general`). Implementing a debounced persistence watcher tied to form inputs preserves state across switches while automatically restoring the most relevant context upon modal activation.
+
+Immediate cleanup triggers on window unloading or modal closure remove empty records and reset status indicators, whereas populated payloads serialize timestamps and trigger dirty states. Discard actions target specific storage scopes while resetting form inputs to original server values. Edit-modal initialization sequences check for matching draft keys to restore interrupted work before falling back to baseline entity data.
+
+</details>
+
+### 🧠 AI Thinking
+
+<details>
+<summary>Click to expand internal reasoning</summary>
+
+Targeting concurrent edits across application files to implement a draft persistence layer. Introducing scoped constants, timer logic, and bucket storage functions to manage writeup states dynamically. Event listeners require wiring to trigger these draft saving and restoration routines continuously.
+
+</details>
+
+### 🧠 AI Thinking
+
+<details>
+<summary>Click to expand internal reasoning</summary>
+
+Target files lack documentation regarding the newly introduced draft persistence feature. Planning to update relevant guides and execute syntax verification along with a headless runtime check to ensure automatic state preservation and UI status updates function correctly under local storage isolation.
+
+</details>
+
+### 🤖 Assistant Response
+
+Added `localStorage` auto-save draft persistence for Event Writeups across both the main Writeup CMS modal (`#writeup-cms-modal`) and the dedicated Writeups page quick-edit modal (`#writeup-edit-modal`).
+
+### Changes Made
+- **Draft Status & Discard UI ([index.html](file:///c:/Users/gsmur/OneDrive/Documents/GitHub/events/index.html#L1469-L1480), [writeups.html](file:///c:/Users/gsmur/OneDrive/Documents/GitHub/events/writeups.html#L176-L185), [style.css](file:///c:/Users/gsmur/OneDrive/Documents/GitHub/events/style.css#L4461-L4516)):**
+  - Added `#writeup-draft-status` / `#edit-writeup-draft-status` badges (`Auto-save ready`, `✓ Draft saved locally (HH:MM)`, `✓ Restored local draft`) and **Discard Draft** buttons above the writeup textarea.
+- **Per-User & Per-Raid Draft Auto-Save ([app.js](file:///c:/Users/gsmur/OneDrive/Documents/GitHub/events/app.js#L2605-L2765)):**
+  - Auto-saves in-progress writeups (raid selection, title, tags, content) to `localStorage` under `ev_writeup_drafts_<userId>` (via `safeStorage`) with a 300ms debounce, plus immediate flushing on modal close and `beforeunload`.
+  - Scopes drafts per raid (`raid:<num>`), per edited writeup (`edit:<id>`), or `general`, and automatically restores the matching raid draft (or most recent draft when opened without a preselected raid) upon reopening `#writeup-cms-modal` or clicking **Edit**.
+  - Clears the saved draft automatically on successful publish/update or when clicking **Discard Draft** / **Cancel Edit**.
+- **Dedicated Writeups Quick-Edit Drafts ([writeups.js](file:///c:/Users/gsmur/OneDrive/Documents/GitHub/events/writeups.js#L546-L675)):**
+  - Auto-saves unsaved edits on [writeups.html](file:///c:/Users/gsmur/OneDrive/Documents/GitHub/events/writeups.html) under `ev_writeup_edit_draft_<id>`, restores them if reopened before saving, and clears them on **Save Changes** or **Discard Draft**.
+- **Documentation & Archive:** Updated [documentation.md](file:///c:/Users/gsmur/OneDrive/Documents/GitHub/events/documentation.md), [learning.md](file:///c:/Users/gsmur/OneDrive/Documents/GitHub/events/learning.md), and [doc/prompts/21. Separate Page Contents From index.html/](file:///c:/Users/gsmur/OneDrive/Documents/GitHub/events/doc/prompts/21.%20Separate%20Page%20Contents%20From%20index.html/).
+
+### Verification
+- `node --check` passed on `app.js` and `writeups.js`.
+- Node VM test (`verify_draft_autosave.js`) verified all 4 draft lifecycle steps:
+  1. Typing in `#writeup-cms-modal` persists `ev_writeup_drafts_u-42` (`drafts['raid:25']`) and updates `#writeup-draft-status` to `✓ Draft saved locally`.
+  2. Reopening the CMS modal restores the saved title/content and shows `✓ Restored local draft`.
+  3. Submitting the writeup clears the draft from `localStorage`.
+  4. Clicking **Discard Draft** clears both `localStorage` and the form fields.
+
+---
+
+### Suggested Git Commit Message
+
+```text
+feat: add localStorage auto-save drafts for event writeups
+
+- Add draft status badges and Discard Draft controls to #writeup-cms-modal (index.html) and #writeup-edit-modal (writeups.html)
+- Implement debounced localStorage draft auto-saving, beforeunload/close flushing, per-raid/per-edit restoration, and post-publish cleanup in app.js and writeups.js
+- Add draft badge styles in style.css and update documentation
+```
+
+## Turn 7
+
+### 👤 User
+
+<USER_REQUEST>
+writeups should be minimized initially in @[c:\Users\gsmur\OneDrive\Documents\GitHub\events\writeups.html] so multiple writeups do not take long to scroll down. Only one writeup should be expanded at one time.
+</USER_REQUEST>
+<ADDITIONAL_METADATA>
+The current local time is: 2026-12-03T21:28:00+06:00.
+
+The user's current state is as follows:
+Active Document: c:\Users\gsmur\OneDrive\Documents\GitHub\events\doc\db\event_raids_schema.sql (LANGUAGE_UNSPECIFIED)
+Cursor is on line: 15
+Other open documents:
+- c:\Users\gsmur\OneDrive\Documents\GitHub\events\index.html (LANGUAGE_UNSPECIFIED)
+- c:\Users\gsmur\OneDrive\Documents\GitHub\events\app.js (LANGUAGE_UNSPECIFIED)
+- c:\Users\gsmur\OneDrive\Documents\GitHub\events\doc\notes\touchGrass26.md (LANGUAGE_UNSPECIFIED)
+- c:\Users\gsmur\OneDrive\Documents\GitHub\events\learning.md (LANGUAGE_UNSPECIFIED)
+- c:\Users\gsmur\OneDrive\Documents\GitHub\events\documentation.md (LANGUAGE_UNSPECIFIED)
+
+The user has mentioned some items in the form @[ITEM]. Here is extra information about the items that were mentioned by the user, in the order that they appear:
+
+@[c:\Users\gsmur\OneDrive\Documents\GitHub\events\writeups.html] is a [File]:
+c:\Users\gsmur\OneDrive\Documents\GitHub\events\writeups.html
+</ADDITIONAL_METADATA>
+
+### 🧠 AI Thinking
+
+<details>
+<summary>Click to expand internal reasoning</summary>
+
+Default collapsed state requires verifying that content containers hide appropriately without breaking layout flow. Initial assumption was that simple CSS toggle suffices, but edge cases in flexbox children might cause sudden reflows during expansion.
+
+Keeping author names and titles visible in the minimized state preserves fast scannability, but single-expansion accordion logic requires tracking state explicitly. Event propagation checks must shield nested interactive elements like action buttons and raid pills from triggering unintended toggles.
+
+</details>
+
+### 🧠 AI Thinking
+
+<details>
+<summary>Click to expand internal reasoning</summary>
+
+Nesting an interactive anchor element directly within a button violates accessibility guidelines, mirroring previous navigation bugs documented in the codebase. Testing whether restructuring the element hierarchy eliminates this violation.
+
+Evaluating container refactoring options to isolate the nested anchor element. Converting the parent container into an accessible role-based element with explicit keyboard handlers resolves HTML5 invalidity, though a sibling element layout avoids interactive nesting entirely. Testing whether isolating the anchor as an independent sibling preserves the expected interactive zones without accessibility regressions.
+
+</details>
+
+### 🧠 AI Thinking
+
+<details>
+<summary>Click to expand internal reasoning</summary>
+
+Documentation files require updates to reflect the single-expand accordion behavior implemented on the interface. Syntax validation checks and test routines must verify that all content sections initialize in a collapsed state and that expanding one section correctly toggles the visibility state of others.
+
+</details>
+
+
+### 🤖 Assistant Response (Pre-Commit)
+
+> Note: This pre-commit entry mirrors the final response and will be replaced verbatim from `transcript_full.jsonl` on the next session sync.
+
+Updated [writeups.html](file:///c:/Users/gsmur/OneDrive/Documents/GitHub/events/writeups.html) so writeup cards start **minimized by default** and behave as a **single-open accordion** (only one writeup expanded at a time).
+
+### Changes Made
+- **Single-Open Accordion Logic ([writeups.js](file:///c:/Users/gsmur/OneDrive/Documents/GitHub/events/writeups.js#L400-L505)):**
+  - Each writeup card renders minimized initially (`aria-expanded="false"`, without `.expanded`), showing the author avatar/name/timestamp, writeup title, chevron indicator, and raid filter pill.
+  - Clicking `.writeup-entry-summary` collapses any currently expanded card before expanding the clicked one (and clicking an already-expanded summary collapses it), keeping `expandedWriteupId` synced across re-renders.
+  - Kept the `<a class="writeup-raid-pill">` sibling outside the `<button class="writeup-entry-summary">` for valid HTML5 accessibility.
+- **Compact Minimized & Grid-Collapse Styling ([css/writeups.css](file:///c:/Users/gsmur/OneDrive/Documents/GitHub/events/css/writeups.css#L221-L320)):**
+  - Reduced minimized card padding and feed gap (`0.75rem`) for fast scanning, and added smooth `grid-template-rows: 0fr` to `1fr` expand/collapse transitions with rotating `.writeup-entry-chevron`.
+- **Documentation & Archive:** Updated [documentation.md](file:///c:/Users/gsmur/OneDrive/Documents/GitHub/events/documentation.md), [learning.md](file:///c:/Users/gsmur/OneDrive/Documents/GitHub/events/learning.md), and [doc/prompts/21. Separate Page Contents From index.html/](file:///c:/Users/gsmur/OneDrive/Documents/GitHub/events/doc/prompts/21.%20Separate%20Page%20Contents%20From%20index.html/).
+
+### Verification
+- `node --check writeups.js` passed.
+- Node VM test (`verify_writeups_accordion.js`) verified:
+  1. All 3 writeup cards start minimized.
+  2. Clicking card 1 expands only card 1.
+  3. Clicking card 2 automatically collapses card 1 and expands only card 2.
+  4. Clicking card 2 again collapses all cards.
+
+---
+
+### Suggested Git Commit Message
+
+```text
+feat: make writeups minimized by default with single-open accordion in writeups.html
+
+- Render writeup cards collapsed initially in writeups.js and collapse any previously open card when expanding another
+- Add smooth CSS grid-row collapse/expand transitions and compact card spacing in css/writeups.css
+- Update documentation.md and learning.md
 ```

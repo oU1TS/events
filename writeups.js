@@ -32,6 +32,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     let selectedRaidNum = initialRaidParam ? parseInt(initialRaidParam, 10) : null;
     if (isNaN(selectedRaidNum)) selectedRaidNum = null;
     let selectedAuthorKey = 'all';
+    let expandedWriteupId = null;
 
     /* ==========================================================================
        Theme Sync (Consistent with index.html & render.html)
@@ -84,6 +85,13 @@ document.addEventListener('DOMContentLoaded', async () => {
             .toUpperCase() || 'U';
     }
 
+    const memoryStorage = {};
+    const safeStorage = {
+        getItem: (k) => { try { return window.localStorage.getItem(k); } catch (e) { return memoryStorage[k] || null; } },
+        setItem: (k, v) => { try { window.localStorage.setItem(k, v); } catch (e) { memoryStorage[k] = v; } },
+        removeItem: (k) => { try { window.localStorage.removeItem(k); } catch (e) { delete memoryStorage[k]; } }
+    };
+
     /* ==========================================================================
        Supabase Initialization & Data Loading
        ========================================================================== */
@@ -91,13 +99,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         const env = window.__ENV || {};
         const supabaseUrl = env.SUPABASE_URL || 'https://bennnocwssmcpiqradvc.supabase.co';
         const supabaseKey = env.SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJlbm5ub2N3c3NtY3BpcXJhZHZjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODk3Mjk0MjAsImV4cCI6MjEwNTMwNTQyMH0.fOi4e7zdQDkPGA94a9__MgN_Q4u57Pj4-fBl4zz56Bc';
-
-        const memoryStorage = {};
-        const safeStorage = {
-            getItem: (k) => { try { return window.localStorage.getItem(k); } catch (e) { return memoryStorage[k] || null; } },
-            setItem: (k, v) => { try { window.localStorage.setItem(k, v); } catch (e) { memoryStorage[k] = v; } },
-            removeItem: (k) => { try { window.localStorage.removeItem(k); } catch (e) { delete memoryStorage[k]; } }
-        };
 
         if (window.supabase && window.supabase.createClient) {
             supabaseClient = window.supabase.createClient(supabaseUrl, supabaseKey, {
@@ -397,9 +398,26 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         const isStaff = currentUserRole === 'admin' || currentUserRole === 'mod';
 
+        const collapseAllCards = (exceptCard = null) => {
+            feedContainer.querySelectorAll('.writeup-entry-card.expanded').forEach(openCard => {
+                if (openCard !== exceptCard) {
+                    openCard.classList.remove('expanded');
+                    const btn = openCard.querySelector('.writeup-entry-summary');
+                    if (btn) btn.setAttribute('aria-expanded', 'false');
+                }
+            });
+        };
+
+        // Preserve expanded state only if the same writeup remains in the filtered list
+        if (expandedWriteupId && !writeups.some(w => String(w.id) === String(expandedWriteupId))) {
+            expandedWriteupId = null;
+        }
+
         writeups.forEach(w => {
             const card = document.createElement('article');
-            card.className = 'writeup-entry-card';
+            const isInitiallyExpanded = expandedWriteupId !== null && String(w.id) === String(expandedWriteupId);
+            card.className = `writeup-entry-card${isInitiallyExpanded ? ' expanded' : ''}`;
+            card.setAttribute('data-writeup-id', String(w.id));
 
             const authorName = w.author_name || w.author_email || 'Raider Contributor';
             const metaParts = [];
@@ -420,14 +438,26 @@ document.addEventListener('DOMContentLoaded', async () => {
                 : '';
 
             card.innerHTML = `
-                <div class="writeup-entry-header">
-                    <div class="writeup-author-block">
-                        <div class="writeup-author-avatar">${escapeHTML(getInitials(authorName))}</div>
-                        <div>
-                            <div class="writeup-author-name">${escapeHTML(authorName)}</div>
-                            <div class="writeup-author-meta">${escapeHTML(metaParts.join(' • '))}</div>
+                <div class="writeup-entry-top">
+                    <button type="button" class="writeup-entry-summary" aria-expanded="${isInitiallyExpanded ? 'true' : 'false'}"
+                        aria-controls="writeup-collapse-${escapeHTML(w.id)}">
+                        <div class="writeup-entry-header">
+                            <div class="writeup-author-block">
+                                <div class="writeup-author-avatar">${escapeHTML(getInitials(authorName))}</div>
+                                <div>
+                                    <div class="writeup-author-name">${escapeHTML(authorName)}</div>
+                                    <div class="writeup-author-meta">${escapeHTML(metaParts.join(' • '))}</div>
+                                </div>
+                            </div>
+                            <span class="writeup-entry-chevron" aria-hidden="true">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                    <polyline points="6 9 12 15 18 9"></polyline>
+                                </svg>
+                            </span>
                         </div>
-                    </div>
+                        <h2 class="writeup-entry-title">${escapeHTML(w.title)}</h2>
+                    </button>
                     <div class="writeup-entry-badges">
                         <a href="writeups.html?raid=${encodeURIComponent(w.raid_num)}" class="writeup-raid-pill"
                            title="Filter to Raid #${escapeHTML(String(w.raid_num))}">
@@ -435,26 +465,52 @@ document.addEventListener('DOMContentLoaded', async () => {
                         </a>
                     </div>
                 </div>
-                <h2 class="writeup-entry-title">${escapeHTML(w.title)}</h2>
-                <div class="writeup-entry-body">${formatBodyWithSafeLinks(w.content)}</div>
-                <div class="writeup-entry-footer">
-                    <div class="writeup-tags-row">${tagsHtml}</div>
-                    ${canManage ? `
-                        <div class="writeup-entry-actions">
-                            <button type="button" class="btn btn-secondary btn-xs" data-edit-id="${escapeHTML(w.id)}">Edit</button>
-                            <button type="button" class="btn-danger-outline" data-delete-id="${escapeHTML(w.id)}">Delete</button>
+                <div class="writeup-entry-collapse" id="writeup-collapse-${escapeHTML(w.id)}">
+                    <div class="writeup-entry-collapse-inner">
+                        <div class="writeup-entry-body">${formatBodyWithSafeLinks(w.content)}</div>
+                        <div class="writeup-entry-footer">
+                            <div class="writeup-tags-row">${tagsHtml}</div>
+                            ${canManage ? `
+                                <div class="writeup-entry-actions">
+                                    <button type="button" class="btn btn-secondary btn-xs" data-edit-id="${escapeHTML(w.id)}">Edit</button>
+                                    <button type="button" class="btn-danger-outline" data-delete-id="${escapeHTML(w.id)}">Delete</button>
+                                </div>
+                            ` : ''}
                         </div>
-                    ` : ''}
+                    </div>
                 </div>
             `;
 
+            const summaryBtn = card.querySelector('.writeup-entry-summary');
+            if (summaryBtn) {
+                summaryBtn.addEventListener('click', () => {
+                    const willExpand = !card.classList.contains('expanded');
+                    collapseAllCards(willExpand ? card : null);
+                    if (willExpand) {
+                        card.classList.add('expanded');
+                        summaryBtn.setAttribute('aria-expanded', 'true');
+                        expandedWriteupId = w.id;
+                    } else {
+                        card.classList.remove('expanded');
+                        summaryBtn.setAttribute('aria-expanded', 'false');
+                        expandedWriteupId = null;
+                    }
+                });
+            }
+
             const editBtn = card.querySelector('[data-edit-id]');
             if (editBtn) {
-                editBtn.addEventListener('click', () => openEditModal(w));
+                editBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    openEditModal(w);
+                });
             }
             const delBtn = card.querySelector('[data-delete-id]');
             if (delBtn) {
-                delBtn.addEventListener('click', () => deleteWriteup(w));
+                delBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    deleteWriteup(w);
+                });
             }
 
             feedContainer.appendChild(card);
@@ -549,8 +605,87 @@ document.addEventListener('DOMContentLoaded', async () => {
     const editModal = document.getElementById('writeup-edit-modal');
     const editForm = document.getElementById('writeup-edit-form');
     const editAlert = document.getElementById('writeup-edit-alert');
+    const editTitleEl = document.getElementById('edit-writeup-title');
+    const editTagsEl = document.getElementById('edit-writeup-tags');
+    const editContentEl = document.getElementById('edit-writeup-content');
+    const editDraftBadge = document.getElementById('edit-writeup-draft-status');
+    const discardEditDraftBtn = document.getElementById('discard-edit-writeup-draft-btn');
+    let activeEditWriteup = null;
+    let editDraftTimer = null;
+
+    function getEditDraftKey(id) {
+        return `ev_writeup_edit_draft_${id}`;
+    }
+
+    function setEditDraftStatus(mode = 'idle', label = 'Auto-save ready') {
+        if (editDraftBadge) {
+            editDraftBadge.className = mode === 'saved'
+                ? 'writeup-draft-badge saved'
+                : (mode === 'restored' ? 'writeup-draft-badge restored' : 'writeup-draft-badge');
+            editDraftBadge.textContent = label;
+        }
+        if (discardEditDraftBtn) {
+            discardEditDraftBtn.style.display = (mode === 'saved' || mode === 'restored') ? 'inline-block' : 'none';
+        }
+    }
+
+    function persistEditDraftNow() {
+        if (!activeEditWriteup) return;
+        const id = activeEditWriteup.id;
+        const title = editTitleEl ? editTitleEl.value : '';
+        const tags = editTagsEl ? editTagsEl.value : '';
+        const content = editContentEl ? editContentEl.value : '';
+
+        if (!title.trim() && !tags.trim() && !content.trim()) {
+            safeStorage.removeItem(getEditDraftKey(id));
+            setEditDraftStatus('idle', 'Auto-save ready');
+            return;
+        }
+
+        try {
+            safeStorage.setItem(getEditDraftKey(id), JSON.stringify({
+                title,
+                tags,
+                content,
+                updatedAt: new Date().toISOString()
+            }));
+            const timeLabel = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            setEditDraftStatus('saved', `✓ Draft saved locally (${timeLabel})`);
+        } catch (e) {
+            console.warn('Could not save edit draft:', e);
+        }
+    }
+
+    function scheduleEditDraftSave() {
+        if (editDraftTimer) clearTimeout(editDraftTimer);
+        editDraftTimer = setTimeout(() => {
+            editDraftTimer = null;
+            persistEditDraftNow();
+        }, 300);
+    }
+
+    function flushEditDraftSave() {
+        if (editDraftTimer) {
+            clearTimeout(editDraftTimer);
+            editDraftTimer = null;
+            persistEditDraftNow();
+        }
+    }
+
+    function clearEditDraft(id) {
+        if (editDraftTimer) {
+            clearTimeout(editDraftTimer);
+            editDraftTimer = null;
+        }
+        if (id) {
+            safeStorage.removeItem(getEditDraftKey(id));
+        }
+        setEditDraftStatus('idle', 'Auto-save ready');
+    }
 
     function closeEditModal() {
+        flushEditDraftSave();
+        activeEditWriteup = null;
         if (!editModal) return;
         editModal.classList.remove('open');
         editModal.setAttribute('aria-hidden', 'true');
@@ -559,15 +694,51 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     function openEditModal(writeup) {
         if (!editModal) return;
+        activeEditWriteup = writeup;
         document.getElementById('edit-writeup-id').value = writeup.id;
-        document.getElementById('edit-writeup-title').value = writeup.title || '';
-        document.getElementById('edit-writeup-tags').value = Array.isArray(writeup.tags) ? writeup.tags.join(', ') : '';
-        document.getElementById('edit-writeup-content').value = writeup.content || '';
+
+        let restored = false;
+        try {
+            const raw = safeStorage.getItem(getEditDraftKey(writeup.id));
+            if (raw) {
+                const draft = JSON.parse(raw);
+                if (draft && (draft.title || draft.tags || draft.content)) {
+                    if (editTitleEl) editTitleEl.value = draft.title || '';
+                    if (editTagsEl) editTagsEl.value = draft.tags || '';
+                    if (editContentEl) editContentEl.value = draft.content || '';
+                    setEditDraftStatus('restored', '✓ Restored local draft');
+                    restored = true;
+                }
+            }
+        } catch (e) { }
+
+        if (!restored) {
+            if (editTitleEl) editTitleEl.value = writeup.title || '';
+            if (editTagsEl) editTagsEl.value = Array.isArray(writeup.tags) ? writeup.tags.join(', ') : '';
+            if (editContentEl) editContentEl.value = writeup.content || '';
+            setEditDraftStatus('idle', 'Auto-save ready');
+        }
+
         if (editAlert) editAlert.style.display = 'none';
         editModal.classList.add('open');
         editModal.setAttribute('aria-hidden', 'false');
         document.body.style.overflow = 'hidden';
     }
+
+    if (discardEditDraftBtn) {
+        discardEditDraftBtn.addEventListener('click', () => {
+            if (!activeEditWriteup) return;
+            clearEditDraft(activeEditWriteup.id);
+            if (editTitleEl) editTitleEl.value = activeEditWriteup.title || '';
+            if (editTagsEl) editTagsEl.value = Array.isArray(activeEditWriteup.tags) ? activeEditWriteup.tags.join(', ') : '';
+            if (editContentEl) editContentEl.value = activeEditWriteup.content || '';
+        });
+    }
+
+    [editTitleEl, editTagsEl, editContentEl].forEach(el => {
+        if (el) el.addEventListener('input', scheduleEditDraftSave);
+    });
+    window.addEventListener('beforeunload', flushEditDraftSave);
 
     document.getElementById('writeup-edit-close-btn')?.addEventListener('click', closeEditModal);
     document.getElementById('writeup-edit-cancel-btn')?.addEventListener('click', closeEditModal);
@@ -592,6 +763,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                     .eq('id', id);
 
                 if (error) throw error;
+                clearEditDraft(id);
                 closeEditModal();
                 await loadWriteups();
             } catch (err) {

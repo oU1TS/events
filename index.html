@@ -1467,7 +1467,14 @@
                 </div>
 
                 <div class="form-group">
-                    <label for="writeup-content">Your Event Writeup / Field Notes *</label>
+                    <div class="writeup-draft-bar">
+                        <label for="writeup-content">Your Event Writeup / Field Notes *</label>
+                        <div class="writeup-draft-controls">
+                            <span id="writeup-draft-status" class="writeup-draft-badge">Auto-save ready</span>
+                            <button type="button" id="discard-writeup-draft-btn" class="writeup-discard-draft-btn"
+                                style="display: none;">Discard Draft</button>
+                        </div>
+                    </div>
                     <textarea id="writeup-content" class="form-input form-textarea" rows="7"
                         placeholder="Share what happened, key speakers, problems faced, takeaways, links, or tips for future raiders..."
                         required></textarea>

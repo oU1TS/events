@@ -566,6 +566,9 @@ document.addEventListener('DOMContentLoaded', () => {
             pages.closeRaidDetailsModal();
             return;
         }
+        if (modalId === 'writeup-cms-modal' && typeof flushWriteupDraftSave === 'function') {
+            flushWriteupDraftSave();
+        }
         const modal = document.getElementById(modalId);
         if (!modal) return;
         modal.classList.remove('open');
@@ -2605,6 +2608,179 @@ document.addEventListener('DOMContentLoaded', () => {
     /* ==========================================================================
        8b. Event Writeups CMS (Temporary Writeups for Listed Raids)
        ========================================================================== */
+    let writeupDraftSaveTimer = null;
+    let activeWriteupDraftScope = 'general';
+
+    function getWriteupDraftBucketKey() {
+        const uid = currentSessionUser && currentSessionUser.id ? currentSessionUser.id : 'anon';
+        return `ev_writeup_drafts_${uid}`;
+    }
+
+    function getWriteupDraftScope(editId, raidNum) {
+        if (editId) return `edit:${editId}`;
+        const parsed = parseInt(raidNum, 10);
+        return !isNaN(parsed) ? `raid:${parsed}` : 'general';
+    }
+
+    function readWriteupDraftBucket() {
+        try {
+            const raw = safeStorage.getItem(getWriteupDraftBucketKey());
+            if (!raw) return { lastScopeKey: null, drafts: {} };
+            const parsed = JSON.parse(raw);
+            if (!parsed || typeof parsed !== 'object') return { lastScopeKey: null, drafts: {} };
+            return {
+                lastScopeKey: parsed.lastScopeKey || null,
+                drafts: (parsed.drafts && typeof parsed.drafts === 'object') ? parsed.drafts : {}
+            };
+        } catch (e) {
+            return { lastScopeKey: null, drafts: {} };
+        }
+    }
+
+    function writeWriteupDraftBucket(bucket) {
+        try {
+            const remainingKeys = Object.keys(bucket.drafts || {});
+            if (remainingKeys.length === 0) {
+                safeStorage.removeItem(getWriteupDraftBucketKey());
+                return;
+            }
+            safeStorage.setItem(getWriteupDraftBucketKey(), JSON.stringify(bucket));
+        } catch (e) {
+            console.warn('Could not persist writeup draft:', e);
+        }
+    }
+
+    function setWriteupDraftStatus(mode = 'idle', label = 'Auto-save ready') {
+        const badge = document.getElementById('writeup-draft-status');
+        const discardBtn = document.getElementById('discard-writeup-draft-btn');
+        if (badge) {
+            badge.className = mode === 'saved'
+                ? 'writeup-draft-badge saved'
+                : (mode === 'restored' ? 'writeup-draft-badge restored' : 'writeup-draft-badge');
+            badge.textContent = label;
+        }
+        if (discardBtn) {
+            discardBtn.style.display = (mode === 'saved' || mode === 'restored') ? 'inline-block' : 'none';
+        }
+    }
+
+    function collectCurrentWriteupFields() {
+        const editId = (document.getElementById('writeup-edit-id')?.value || '').trim();
+        const raidVal = (document.getElementById('writeup-raid-select')?.value || '').trim();
+        const title = document.getElementById('writeup-title')?.value || '';
+        const tags = document.getElementById('writeup-tags')?.value || '';
+        const content = document.getElementById('writeup-content')?.value || '';
+        return { editId, raidNum: raidVal, title, tags, content };
+    }
+
+    function hasDraftText(fields) {
+        return Boolean(
+            (fields.title && fields.title.trim()) ||
+            (fields.tags && fields.tags.trim()) ||
+            (fields.content && fields.content.trim())
+        );
+    }
+
+    function persistWriteupDraftNow() {
+        if (!currentSessionUser) return;
+        const fields = collectCurrentWriteupFields();
+        const scopeKey = getWriteupDraftScope(fields.editId, fields.raidNum);
+        const bucket = readWriteupDraftBucket();
+
+        // If user started typing before picking a raid and then picked a raid, migrate 'general' draft
+        if (activeWriteupDraftScope === 'general' && scopeKey !== 'general' && bucket.drafts.general) {
+            delete bucket.drafts.general;
+        }
+        activeWriteupDraftScope = scopeKey;
+
+        if (!hasDraftText(fields)) {
+            if (bucket.drafts[scopeKey]) {
+                delete bucket.drafts[scopeKey];
+                if (bucket.lastScopeKey === scopeKey) {
+                    bucket.lastScopeKey = Object.keys(bucket.drafts)[0] || null;
+                }
+                writeWriteupDraftBucket(bucket);
+            }
+            setWriteupDraftStatus('idle', 'Auto-save ready');
+            return;
+        }
+
+        bucket.drafts[scopeKey] = {
+            editId: fields.editId,
+            raidNum: fields.raidNum,
+            title: fields.title,
+            tags: fields.tags,
+            content: fields.content,
+            updatedAt: new Date().toISOString()
+        };
+        bucket.lastScopeKey = scopeKey;
+        writeWriteupDraftBucket(bucket);
+
+        const timeLabel = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        setWriteupDraftStatus('saved', `✓ Draft saved locally (${timeLabel})`);
+    }
+
+    function scheduleWriteupDraftSave() {
+        if (writeupDraftSaveTimer) clearTimeout(writeupDraftSaveTimer);
+        writeupDraftSaveTimer = setTimeout(() => {
+            writeupDraftSaveTimer = null;
+            persistWriteupDraftNow();
+        }, 300);
+    }
+
+    function flushWriteupDraftSave() {
+        if (writeupDraftSaveTimer) {
+            clearTimeout(writeupDraftSaveTimer);
+            writeupDraftSaveTimer = null;
+            persistWriteupDraftNow();
+        }
+    }
+
+    function clearWriteupDraft(scopeKey) {
+        if (writeupDraftSaveTimer) {
+            clearTimeout(writeupDraftSaveTimer);
+            writeupDraftSaveTimer = null;
+        }
+        const bucket = readWriteupDraftBucket();
+        if (scopeKey && bucket.drafts[scopeKey]) {
+            delete bucket.drafts[scopeKey];
+        }
+        if (bucket.drafts.general) {
+            delete bucket.drafts.general;
+        }
+        if (bucket.lastScopeKey === scopeKey || !bucket.drafts[bucket.lastScopeKey]) {
+            bucket.lastScopeKey = Object.keys(bucket.drafts)[0] || null;
+        }
+        writeWriteupDraftBucket(bucket);
+        setWriteupDraftStatus('idle', 'Auto-save ready');
+    }
+
+    function applyWriteupDraftToForm(draft, scopeKey) {
+        if (!draft) return false;
+        const editIdEl = document.getElementById('writeup-edit-id');
+        const raidSelectEl = document.getElementById('writeup-raid-select');
+        const titleEl = document.getElementById('writeup-title');
+        const tagsEl = document.getElementById('writeup-tags');
+        const contentEl = document.getElementById('writeup-content');
+        const submitBtn = document.getElementById('submit-writeup-btn');
+        const cancelEditBtn = document.getElementById('cancel-writeup-edit-btn');
+
+        if (editIdEl) editIdEl.value = draft.editId || '';
+        if (raidSelectEl && draft.raidNum) {
+            const hasOpt = Array.from(raidSelectEl.options).some(o => o.value === String(draft.raidNum));
+            if (hasOpt) raidSelectEl.value = String(draft.raidNum);
+        }
+        if (titleEl) titleEl.value = draft.title || '';
+        if (tagsEl) tagsEl.value = draft.tags || '';
+        if (contentEl) contentEl.value = draft.content || '';
+        if (submitBtn) submitBtn.innerHTML = draft.editId ? '<span>Save Changes</span>' : '<span>Publish Writeup</span>';
+        if (cancelEditBtn) cancelEditBtn.style.display = draft.editId ? 'inline-flex' : 'none';
+
+        activeWriteupDraftScope = scopeKey;
+        setWriteupDraftStatus('restored', '✓ Restored local draft');
+        return true;
+    }
+
     async function ensureListedRaidsLoaded() {
         await pages.loadPastRaids();
         await syncApprovedSubmissionsFromDatabase();
@@ -2652,6 +2828,8 @@ document.addEventListener('DOMContentLoaded', () => {
         if (contentEl) contentEl.value = '';
         if (submitBtn) submitBtn.innerHTML = '<span>Publish Writeup</span>';
         if (cancelEditBtn) cancelEditBtn.style.display = 'none';
+        activeWriteupDraftScope = 'general';
+        setWriteupDraftStatus('idle', 'Auto-save ready');
     }
 
     function renderMyWriteupsList() {
@@ -2699,13 +2877,23 @@ document.addEventListener('DOMContentLoaded', () => {
                     const submitBtn = document.getElementById('submit-writeup-btn');
                     const cancelEditBtn = document.getElementById('cancel-writeup-edit-btn');
 
-                    if (editIdEl) editIdEl.value = w.id;
-                    if (raidSelectEl) raidSelectEl.value = String(w.raid_num);
-                    if (titleEl) titleEl.value = w.title || '';
-                    if (tagsEl) tagsEl.value = Array.isArray(w.tags) ? w.tags.join(', ') : '';
-                    if (contentEl) contentEl.value = w.content || '';
-                    if (submitBtn) submitBtn.innerHTML = '<span>Save Changes</span>';
-                    if (cancelEditBtn) cancelEditBtn.style.display = 'inline-flex';
+                    const editScope = getWriteupDraftScope(w.id, w.raid_num);
+                    const bucket = readWriteupDraftBucket();
+                    const savedDraft = bucket.drafts[editScope];
+
+                    if (savedDraft && hasDraftText(savedDraft)) {
+                        applyWriteupDraftToForm(savedDraft, editScope);
+                    } else {
+                        if (editIdEl) editIdEl.value = w.id;
+                        if (raidSelectEl) raidSelectEl.value = String(w.raid_num);
+                        if (titleEl) titleEl.value = w.title || '';
+                        if (tagsEl) tagsEl.value = Array.isArray(w.tags) ? w.tags.join(', ') : '';
+                        if (contentEl) contentEl.value = w.content || '';
+                        if (submitBtn) submitBtn.innerHTML = '<span>Save Changes</span>';
+                        if (cancelEditBtn) cancelEditBtn.style.display = 'inline-flex';
+                        activeWriteupDraftScope = editScope;
+                        setWriteupDraftStatus('idle', 'Auto-save ready');
+                    }
                     clearModalAlert('writeup-cms-alert');
                 });
             }
@@ -2765,13 +2953,69 @@ document.addEventListener('DOMContentLoaded', () => {
     function initWriteupCmsForm() {
         const cmsForm = document.getElementById('writeup-cms-form');
         const cancelEditBtn = document.getElementById('cancel-writeup-edit-btn');
+        const discardDraftBtn = document.getElementById('discard-writeup-draft-btn');
+        const raidSelectEl = document.getElementById('writeup-raid-select');
+        const titleEl = document.getElementById('writeup-title');
+        const tagsEl = document.getElementById('writeup-tags');
+        const contentEl = document.getElementById('writeup-content');
 
         if (cancelEditBtn) {
             cancelEditBtn.addEventListener('click', () => {
+                clearWriteupDraft(activeWriteupDraftScope);
                 resetWriteupCmsForm();
                 clearModalAlert('writeup-cms-alert');
             });
         }
+
+        if (discardDraftBtn) {
+            discardDraftBtn.addEventListener('click', () => {
+                const currentRaid = raidSelectEl ? raidSelectEl.value : '';
+                const currentEditId = (document.getElementById('writeup-edit-id')?.value || '').trim();
+                clearWriteupDraft(activeWriteupDraftScope);
+                if (currentEditId) {
+                    const original = (pages.getWriteupsData() || []).find(w => w.id === currentEditId);
+                    if (original) {
+                        if (raidSelectEl) raidSelectEl.value = String(original.raid_num);
+                        if (titleEl) titleEl.value = original.title || '';
+                        if (tagsEl) tagsEl.value = Array.isArray(original.tags) ? original.tags.join(', ') : '';
+                        if (contentEl) contentEl.value = original.content || '';
+                        setWriteupDraftStatus('idle', 'Auto-save ready');
+                        return;
+                    }
+                }
+                resetWriteupCmsForm();
+                if (raidSelectEl && currentRaid) {
+                    raidSelectEl.value = currentRaid;
+                    activeWriteupDraftScope = getWriteupDraftScope('', currentRaid);
+                }
+            });
+        }
+
+        if (raidSelectEl) {
+            raidSelectEl.addEventListener('change', () => {
+                const fields = collectCurrentWriteupFields();
+                const nextScope = getWriteupDraftScope(fields.editId, fields.raidNum);
+                if (!hasDraftText(fields)) {
+                    const bucket = readWriteupDraftBucket();
+                    if (bucket.drafts[nextScope] && hasDraftText(bucket.drafts[nextScope])) {
+                        applyWriteupDraftToForm(bucket.drafts[nextScope], nextScope);
+                        return;
+                    }
+                    activeWriteupDraftScope = nextScope;
+                    setWriteupDraftStatus('idle', 'Auto-save ready');
+                    return;
+                }
+                persistWriteupDraftNow();
+            });
+        }
+
+        [titleEl, tagsEl, contentEl].forEach(el => {
+            if (el) {
+                el.addEventListener('input', scheduleWriteupDraftSave);
+            }
+        });
+
+        window.addEventListener('beforeunload', flushWriteupDraftSave);
 
         if (!cmsForm) return;
 
@@ -2859,6 +3103,8 @@ document.addEventListener('DOMContentLoaded', () => {
                     showModalAlert('writeup-cms-alert', 'Writeup published! View Writeups is now available on the Event Notes card.', 'success');
                 }
 
+                const publishedScope = getWriteupDraftScope(editId, raidNum);
+                clearWriteupDraft(publishedScope);
                 resetWriteupCmsForm();
                 await pages.loadEventWriteups({ forceFresh: true });
                 renderMyWriteupsList();
@@ -2885,6 +3131,18 @@ document.addEventListener('DOMContentLoaded', () => {
 
         await ensureListedRaidsLoaded();
         populateWriteupRaidSelect(preselectedRaidNum);
+
+        const bucket = readWriteupDraftBucket();
+        if (preselectedRaidNum !== null && preselectedRaidNum !== undefined) {
+            const raidScope = getWriteupDraftScope('', preselectedRaidNum);
+            activeWriteupDraftScope = raidScope;
+            if (bucket.drafts[raidScope] && hasDraftText(bucket.drafts[raidScope])) {
+                applyWriteupDraftToForm(bucket.drafts[raidScope], raidScope);
+            }
+        } else if (bucket.lastScopeKey && bucket.drafts[bucket.lastScopeKey] && hasDraftText(bucket.drafts[bucket.lastScopeKey])) {
+            applyWriteupDraftToForm(bucket.drafts[bucket.lastScopeKey], bucket.lastScopeKey);
+        }
+
         await pages.loadEventWriteups({ forceFresh: true });
         renderMyWriteupsList();
     }
