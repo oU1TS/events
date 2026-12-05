@@ -35,11 +35,13 @@ events/
 │   │   ├── generate-rss.js          # Automated RSS 2.0 feed generator script
 │   │   ├── send-push.js             # OneSignal REST API automated Node.js dispatch script
 │   │   ├── sync-git-to-supabase.js  # Seeds Git raids.json updates into Supabase submissions table
-│   │   └── sync-supabase-to-git.js  # Fetches approved Supabase proposals & merges into raids.json
+│   │   ├── sync-supabase-to-git.js  # Fetches approved Supabase proposals & merges into raids.json
+│   │   └── sync-writeups-to-git.js  # Saves Supabase event_writeups as YAML-front-mattered Markdown in doc/writeups/
 │   └── workflows/
 │       ├── deploy-pages.yml         # Automated GitHub Pages build & deployment pipeline
 │       ├── notify.yml               # GHA event notification, RSS compilation & deadline alert pipeline
-│       └── sync-database-raids.yml  # Bidirectional GitOps sync pipeline (cron, dispatch, manual)
+│       ├── sync-database-raids.yml  # Bidirectional GitOps sync pipeline (cron, dispatch, manual)
+│       └── sync-writeups.yml        # Automated Supabase event_writeups -> doc/writeups/ sync pipeline
 ├── .nojekyll                     # Disables Jekyll processing on GitHub Pages
 ├── 404.html                     # Fallback SPA redirector for unsynced /raids/<N>.html paths
 ├── env-config.js                # Central Supabase project URL & public anon key configuration
@@ -186,6 +188,14 @@ events/
   * Added responsive breakpoints (`@media (max-width: 768px)`, `640px`, `440px`) in `css/writeups.css` for header navigation wrapping, full-width filter selects (`min-width: 0`), flexible action buttons, text wrapping on raid pills/URLs, and natural sticky-header top spacing.
   * Added automatic minimizing of the top overview banner (`#writeups-hero-banner.minimized`) after 3.5 seconds via `scheduleBannerAutoMinimize()` (pausing if focused inside the banner, with a manual `#toggle-banner-btn` expand/collapse toggle).
   * Removed the redundant separate `#authors-panel` ("Contributing Authors" chip strip), keeping `#writeups-author-filter` as the single author filter control.
+  * Scoped **Copy Markdown Draft** and **Download Draft .md** actions strictly to event-filtered views (`selectedRaidNum !== null`), hiding `.writeups-compile-actions` when no event filter is selected.
+  * Added a **Copy Text** button (`[data-copy-id]`) to every writeup card footer in `writeups.js` for copying individual writeup text with 2-second confirmation feedback.
+  * Added `profiles.project_tags` admin/mod role fallback in `writeups.js` (`loadSessionAndRole()`) and `doc/db/event_raids_schema.sql` (`is_event_admin()`, `is_event_staff()`) so admins can edit any contributor's writeup.
+* **Automated Writeups-to-Git Sync (`.github/scripts/sync-writeups-to-git.js`, `.github/workflows/sync-writeups.yml`):**
+  * Added a GitHub Actions workflow (`sync-writeups.yml`, running every 6 hours, on `repository_dispatch`, or manually via `workflow_dispatch`) and Node script (`sync-writeups-to-git.js`) that fetches `public.event_writeups` from Supabase, groups entries by `raid_num`, and saves compiled YAML-front-mattered Markdown files under `doc/writeups/raid-<N>.md` (matching the `doc/notes/` structure).
+* **Moderator Management User Directory & Scrollable Guild Dashboard (`doc/db/event_raids_schema.sql`, `app.js`, `index.html`, `style.css`):**
+  * Added `public.get_event_community_users()` (`SECURITY DEFINER` RPC) in `doc/db/event_raids_schema.sql` and wired `fetchCommunityUsers()` in `app.js` to use it (with contributor merge fallback from `event_submissions`/`event_writeups`) so Admins see all registered students instead of only their own `profiles` RLS row.
+  * Wrapped `#dashboard-modal` body sections in `.dashboard-scroll-body` (`flex: 1; min-height: 0; overflow-y: auto;`) and removed the 160px `max-height` cap on `.user-submissions-list` so the Guild Dashboard scrolls vertically as a whole.
 
 ### 🚀 v1.18.0 — Temporary Event Writeups CMS & Author Compilation Hub
 * **Event Writeup CMS (`#writeup-cms-modal`):**

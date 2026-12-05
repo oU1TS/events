@@ -54,6 +54,10 @@ BEGIN
   RETURN EXISTS (
     SELECT 1 FROM public.event_roles
     WHERE user_id = lookup_user_id AND role = 'admin'
+  ) OR EXISTS (
+    SELECT 1 FROM public.profiles
+    WHERE id = lookup_user_id
+      AND (project_tags @> ARRAY['events_admin'] OR project_tags @> ARRAY['admin'])
   );
 END;
 $$ LANGUAGE plpgsql SECURITY DEFINER;
@@ -64,9 +68,46 @@ BEGIN
   RETURN EXISTS (
     SELECT 1 FROM public.event_roles
     WHERE user_id = lookup_user_id AND role IN ('admin', 'mod')
+  ) OR EXISTS (
+    SELECT 1 FROM public.profiles
+    WHERE id = lookup_user_id
+      AND (project_tags && ARRAY['events_admin', 'admin', 'events_mod', 'mod'])
   );
 END;
 $$ LANGUAGE plpgsql SECURITY DEFINER;
+
+-- Securely list all community users for Event Raiders Admins in Moderator Management
+CREATE OR REPLACE FUNCTION public.get_event_community_users()
+RETURNS TABLE (
+  id UUID,
+  full_name TEXT,
+  email TEXT,
+  student_id TEXT,
+  department TEXT,
+  project_tags TEXT[],
+  created_at TIMESTAMPTZ
+) AS $$
+BEGIN
+  IF NOT public.is_event_admin(auth.uid()) THEN
+    RAISE EXCEPTION 'Access denied: Event Raiders admin role required';
+  END IF;
+
+  RETURN QUERY
+  SELECT
+    p.id,
+    p.full_name,
+    p.email,
+    p.student_id,
+    p.department,
+    p.project_tags,
+    p.created_at
+  FROM public.profiles p
+  ORDER BY p.created_at DESC NULLS LAST
+  LIMIT 200;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
+
+GRANT EXECUTE ON FUNCTION public.get_event_community_users() TO authenticated;
 
 -- ============================================================================
 -- RLS Policies for event_roles

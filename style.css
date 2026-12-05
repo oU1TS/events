@@ -2973,6 +2973,14 @@ body.light-theme .custom-modal-backdrop {
     max-width: 560px;
 }
 
+.dashboard-scroll-body {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding-right: 0.25rem;
+}
+
 .event-form-modal-content {
     max-width: 780px;
 }
@@ -3456,8 +3464,6 @@ body.light-theme .oauth-btn:hover {
 }
 
 .user-submissions-list {
-    max-height: 160px;
-    overflow-y: auto;
     display: flex;
     flex-direction: column;
     gap: 0.6rem;

@@ -16,6 +16,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const pageSubtitleEl = document.getElementById('writeups-page-subtitle');
     const eventMetaEl = document.getElementById('writeups-event-meta');
     const bannerLinksEl = document.getElementById('writeups-banner-links');
+    const compileActionsEl = document.querySelector('.writeups-compile-actions');
     const copyMdBtn = document.getElementById('copy-compiled-md-btn');
     const downloadMdBtn = document.getElementById('download-compiled-md-btn');
 
@@ -159,6 +160,19 @@ document.addEventListener('DOMContentLoaded', async () => {
                     .maybeSingle();
                 if (roleData && roleData.role) {
                     currentUserRole = roleData.role;
+                } else {
+                    const { data: profData } = await supabaseClient
+                        .from('profiles')
+                        .select('project_tags')
+                        .eq('id', currentUser.id)
+                        .maybeSingle();
+                    if (profData && Array.isArray(profData.project_tags)) {
+                        if (profData.project_tags.includes('events_admin') || profData.project_tags.includes('admin')) {
+                            currentUserRole = 'admin';
+                        } else if (profData.project_tags.includes('events_mod') || profData.project_tags.includes('mod')) {
+                            currentUserRole = 'mod';
+                        }
+                    }
                 }
             }
         } catch (err) {
@@ -306,6 +320,10 @@ document.addEventListener('DOMContentLoaded', async () => {
     function renderContextBanner() {
         eventMetaEl.innerHTML = '';
         bannerLinksEl.innerHTML = '';
+
+        if (compileActionsEl) {
+            compileActionsEl.style.display = selectedRaidNum !== null ? 'flex' : 'none';
+        }
 
         if (selectedRaidNum === null) {
             scopeTagEl.textContent = 'All Temporary Field Notes';
@@ -471,12 +489,19 @@ document.addEventListener('DOMContentLoaded', async () => {
                         <div class="writeup-entry-body">${formatBodyWithSafeLinks(w.content)}</div>
                         <div class="writeup-entry-footer">
                             <div class="writeup-tags-row">${tagsHtml}</div>
-                            ${canManage ? `
-                                <div class="writeup-entry-actions">
+                            <div class="writeup-entry-actions">
+                                <button type="button" class="btn btn-secondary btn-xs writeup-copy-btn" data-copy-id="${escapeHTML(w.id)}" title="Copy writeup text">
+                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                                        <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                                    </svg>
+                                    <span>Copy Text</span>
+                                </button>
+                                ${canManage ? `
                                     <button type="button" class="btn btn-secondary btn-xs" data-edit-id="${escapeHTML(w.id)}">Edit</button>
                                     <button type="button" class="btn-danger-outline" data-delete-id="${escapeHTML(w.id)}">Delete</button>
-                                </div>
-                            ` : ''}
+                                ` : ''}
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -496,6 +521,20 @@ document.addEventListener('DOMContentLoaded', async () => {
                         summaryBtn.setAttribute('aria-expanded', 'false');
                         expandedWriteupId = null;
                     }
+                });
+            }
+
+            const copyBtn = card.querySelector('[data-copy-id]');
+            if (copyBtn) {
+                copyBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const textToCopy = (w.content || '').trim();
+                    if (!textToCopy) return;
+                    navigator.clipboard.writeText(textToCopy).then(() => {
+                        const origHtml = copyBtn.innerHTML;
+                        copyBtn.innerHTML = '<span>Copied!</span>';
+                        setTimeout(() => { copyBtn.innerHTML = origHtml; }, 2000);
+                    }).catch(err => console.error('Copy writeup text failed:', err));
                 });
             }
 
@@ -530,7 +569,7 @@ document.addEventListener('DOMContentLoaded', async () => {
        Markdown Compilation Helper (for authoring doc/notes/*.md)
        ========================================================================== */
     function buildCompiledMarkdownDraft(writeups) {
-        if (!writeups || writeups.length === 0) return '';
+        if (selectedRaidNum === null || !writeups || writeups.length === 0) return '';
         const raid = selectedRaidNum !== null ? findRaidInfo(selectedRaidNum) : null;
         const title = raid ? raid.title : (selectedRaidNum !== null ? `Raid #${selectedRaidNum} Event Notes` : 'Compiled Event Writeups');
         const allTags = [...new Set(writeups.flatMap(w => Array.isArray(w.tags) ? w.tags : []).filter(Boolean))];
@@ -569,6 +608,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     if (copyMdBtn) {
         copyMdBtn.addEventListener('click', () => {
+            if (selectedRaidNum === null) return;
             const filtered = getFilteredWriteups();
             if (filtered.length === 0) return;
             const md = buildCompiledMarkdownDraft(filtered);
@@ -582,6 +622,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     if (downloadMdBtn) {
         downloadMdBtn.addEventListener('click', () => {
+            if (selectedRaidNum === null) return;
             const filtered = getFilteredWriteups();
             if (filtered.length === 0) return;
             const md = buildCompiledMarkdownDraft(filtered);

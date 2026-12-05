@@ -1,0 +1,51 @@
+name: Sync User Writeups to Git
+
+on:
+  repository_dispatch:
+    types: [sync_writeups_from_db]
+  workflow_dispatch:
+  schedule:
+    # Automated sync every 6 hours
+    - cron: '0 */6 * * *'
+
+permissions:
+  contents: write
+
+jobs:
+  sync-writeups-to-git:
+    name: Save Supabase Writeups to doc/writeups
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 18
+
+      - name: Sync Supabase Writeups to Markdown
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL || 'https://bennnocwssmcpiqradvc.supabase.co' }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJlbm5ub2N3c3NtY3BpcXJhZHZjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODk3Mjk0MjAsImV4cCI6MjEwNTMwNTQyMH0.fOi4e7zdQDkPGA94a9__MgN_Q4u57Pj4-fBl4zz56Bc' }}
+        run: node .github/scripts/sync-writeups-to-git.js
+
+      - name: Commit and Push Writeup Files
+        run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "github-actions[bot]@users.noreply.github.com"
+
+          git add doc/writeups || true
+          if [ -d "events/doc/writeups" ]; then
+            git add events/doc/writeups || true
+          fi
+
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(sync): save user writeups to doc/writeups [skip ci]"
+            git push
+            echo "Successfully committed and pushed user writeups to git."
+          else
+            echo "No writeup changes to commit."
+          fi

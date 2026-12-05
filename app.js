@@ -2536,14 +2536,24 @@ document.addEventListener('DOMContentLoaded', () => {
         clearModalAlert('mod-management-alert');
 
         try {
-            // 1. Fetch profiles
-            const { data: profiles, error: pError } = await supabaseClient
-                .from('profiles')
-                .select('id, full_name, email, student_id, department, project_tags')
-                .order('created_at', { ascending: false })
-                .limit(100);
+            // 1. Fetch registered profiles via Admin RPC (bypasses single-row profiles RLS) or fallback
+            let profiles = [];
+            let usedFallbackProfiles = false;
 
-            if (pError) throw pError;
+            const { data: rpcProfiles, error: rpcError } = await supabaseClient.rpc('get_event_community_users');
+            if (!rpcError && Array.isArray(rpcProfiles)) {
+                profiles = rpcProfiles;
+            } else {
+                usedFallbackProfiles = true;
+                const { data: directProfiles, error: pError } = await supabaseClient
+                    .from('profiles')
+                    .select('id, full_name, email, student_id, department, project_tags')
+                    .order('created_at', { ascending: false })
+                    .limit(100);
+
+                if (pError) throw pError;
+                profiles = directProfiles || [];
+            }
 
             // 2. Fetch existing roles
             let roleMap = {};
@@ -2559,22 +2569,70 @@ document.addEventListener('DOMContentLoaded', () => {
                 console.warn("Could not query event_roles:", re);
             }
 
-            communityUsersList = (profiles || []).map(p => {
+            const userMap = new Map();
+            (profiles || []).forEach(p => {
+                if (!p || !p.id) return;
                 let userRole = roleMap[p.id] || 'user';
-                // Tag check fallback
                 if (userRole === 'user' && Array.isArray(p.project_tags)) {
                     if (p.project_tags.includes('events_admin') || p.project_tags.includes('admin')) userRole = 'admin';
                     else if (p.project_tags.includes('events_mod') || p.project_tags.includes('mod')) userRole = 'mod';
                 }
-                return {
+                userMap.set(p.id, {
                     id: p.id,
                     name: p.full_name || 'Member',
-                    email: p.email,
+                    email: p.email || '',
                     student_id: p.student_id || 'N/A',
                     department: p.department || 'N/A',
                     role: userRole
-                };
+                });
             });
+
+            // 3. Fallback merge: also surface any contributors visible via submissions/writeups/roles
+            if (usedFallbackProfiles) {
+                try {
+                    const [subRes, writeupRes] = await Promise.allSettled([
+                        supabaseClient.from('event_submissions').select('user_id, user_name, user_email'),
+                        supabaseClient.from('event_writeups').select('user_id, author_name, author_email, author_student_id, author_department')
+                    ]);
+
+                    if (subRes.status === 'fulfilled' && Array.isArray(subRes.value.data)) {
+                        subRes.value.data.forEach(s => {
+                            if (s && s.user_id && !userMap.has(s.user_id)) {
+                                userMap.set(s.user_id, {
+                                    id: s.user_id,
+                                    name: s.user_name || 'Member',
+                                    email: s.user_email || '',
+                                    student_id: 'N/A',
+                                    department: 'N/A',
+                                    role: roleMap[s.user_id] || 'user'
+                                });
+                            }
+                        });
+                    }
+                    if (writeupRes.status === 'fulfilled' && Array.isArray(writeupRes.value.data)) {
+                        writeupRes.value.data.forEach(w => {
+                            if (w && w.user_id && !userMap.has(w.user_id)) {
+                                userMap.set(w.user_id, {
+                                    id: w.user_id,
+                                    name: w.author_name || 'Member',
+                                    email: w.author_email || '',
+                                    student_id: w.author_student_id || 'N/A',
+                                    department: w.author_department || 'N/A',
+                                    role: roleMap[w.user_id] || 'user'
+                                });
+                            }
+                        });
+                    }
+                } catch (mergeErr) {
+                    console.warn("Could not merge contributor users:", mergeErr);
+                }
+
+                if (userMap.size <= 1) {
+                    showModalAlert('mod-management-alert', 'Only your own profile is visible due to profiles RLS. Run the updated doc/db/event_raids_schema.sql (get_event_community_users RPC) in Supabase SQL Editor to list all registered students.', 'info');
+                }
+            }
+
+            communityUsersList = Array.from(userMap.values());
 
         } catch (err) {
             console.error("Fetch community users error:", err);

@@ -60,11 +60,13 @@ events/
 │   │   ├── generate-rss.js          # Automated RSS 2.0 feed generator script
 │   │   ├── send-push.js             # OneSignal REST API automated Node.js dispatch script
 │   │   ├── sync-supabase-to-git.js  # Fetches approved proposals from Supabase & updates raids.json
-│   │   └── sync-git-to-supabase.js  # Seeds git commits on raids.json into Supabase submissions table
+│   │   ├── sync-git-to-supabase.js  # Seeds git commits on raids.json into Supabase submissions table
+│   │   └── sync-writeups-to-git.js  # Saves Supabase event_writeups as Markdown files in doc/writeups/
 │   └── workflows/
 │       ├── deploy-pages.yml         # Automated GitHub Pages build & deployment pipeline
 │       ├── notify.yml               # GHA event notification and alerting pipeline
-│       └── sync-database-raids.yml  # Bidirectional GitOps sync pipeline (cron, dispatch, manual)
+│       ├── sync-database-raids.yml  # Bidirectional GitOps sync pipeline (cron, dispatch, manual)
+│       └── sync-writeups.yml        # Automated Supabase event_writeups -> doc/writeups/ sync pipeline
 ├── .nojekyll                     # Disables Jekyll processing on GitHub Pages
 ├── 404.html                     # Fallback redirector for unsynced /raids/<N>.html paths
 ├── env-config.js                # Central Supabase project URL & public anon key configuration
