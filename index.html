@@ -977,6 +977,23 @@
                         <p class="empty-list-text">No submissions yet. Propose an event to get started!</p>
                     </div>
                 </div>
+
+                <!-- Admin Only: Automated Repository Updates Log -->
+                <div id="dash-repo-updates-section" class="dashboard-user-submissions admin-only"
+                    style="display: none; flex-direction: column;">
+                    <div class="dash-section-header-row">
+                        <h5 class="sub-heading">Automated Repository Updates</h5>
+                        <div class="dash-section-actions">
+                            <a href="render.html?file=doc/automation-updates.md" class="dash-log-link"
+                                title="Open full Markdown audit log">Full Log ↗</a>
+                            <button type="button" id="refresh-repo-updates-btn" class="dash-refresh-btn"
+                                title="Refresh update log" aria-label="Refresh automated repository updates">↻</button>
+                        </div>
+                    </div>
+                    <div id="dash-repo-updates-list" class="dash-repo-updates-list">
+                        <p class="empty-list-text">Loading automated repository updates...</p>
+                    </div>
+                </div>
             </div>
 
             <!-- Dashboard Footer with Logout -->

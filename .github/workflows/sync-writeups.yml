@@ -45,6 +45,12 @@ jobs:
 
           if ! git diff --cached --quiet; then
             git commit -m "chore(sync): save user writeups to doc/writeups [skip ci]"
+            DATA_SHA=$(git rev-parse HEAD)
+            COMMIT_SHA="$DATA_SHA" WORKFLOW_NAME="Sync User Writeups" node .github/scripts/record-action-update.js
+            git add doc/automation-updates.md || true
+            if ! git diff --cached --quiet; then
+              git commit -m "docs(audit): log automated writeups sync [skip ci]"
+            fi
             git push
             echo "Successfully committed and pushed user writeups to git."
           else

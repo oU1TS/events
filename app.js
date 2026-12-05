@@ -646,6 +646,9 @@ document.addEventListener('DOMContentLoaded', () => {
                     if (currentUserRole === 'admin' || currentUserRole === 'mod') {
                         updateStaffBadgeCount();
                     }
+                    if (currentUserRole === 'admin') {
+                        loadAdminRepoUpdates();
+                    }
                 }
                 return;
             }
@@ -1031,6 +1034,13 @@ document.addEventListener('DOMContentLoaded', () => {
         if (dashModsBtn) {
             dashModsBtn.addEventListener('click', () => {
                 openModManagementModal();
+            });
+        }
+
+        const refreshRepoUpdatesBtn = document.getElementById('refresh-repo-updates-btn');
+        if (refreshRepoUpdatesBtn) {
+            refreshRepoUpdatesBtn.addEventListener('click', () => {
+                loadAdminRepoUpdates();
             });
         }
 
@@ -1443,6 +1453,9 @@ document.addEventListener('DOMContentLoaded', () => {
         if (currentUserRole === 'admin' || currentUserRole === 'mod') {
             updateStaffBadgeCount();
         }
+        if (currentUserRole === 'admin') {
+            loadAdminRepoUpdates();
+        }
 
         // Sync approved submissions from database with active credentials
         syncApprovedSubmissionsFromDatabase();
@@ -1530,6 +1543,91 @@ document.addEventListener('DOMContentLoaded', () => {
 
             staffButtons.forEach(b => b.style.display = 'none');
             adminButtons.forEach(b => b.style.display = 'none');
+        }
+    }
+
+    // Load Admin-Only Automated Repository Updates from doc/automation-updates.md
+    function parseAutomationUpdatesMarkdown(markdownText) {
+        if (!markdownText) return [];
+        const lines = markdownText.split(/\r?\n/);
+        const sepIdx = lines.findIndex(line => /^\|\s*:?---/.test(line.trim()));
+        if (sepIdx === -1) return [];
+
+        const rows = [];
+        for (let i = sepIdx + 1; i < lines.length; i++) {
+            const line = lines[i].trim();
+            if (!line.startsWith('|')) continue;
+            const cells = line
+                .slice(1, line.endsWith('|') ? -1 : line.length)
+                .split(/(?<!\\)\|/)
+                .map(c => c.replace(/\\\|/g, '|').trim());
+
+            if (cells.length < 5) continue;
+            const [timestamp, triggeredBy, workflow, filesRaw, commitRaw] = cells;
+            const commitMatch = commitRaw.match(/\[`?([^`\]]+)`?\]\(([^)]+)\)/);
+            const files = filesRaw
+                .split(',')
+                .map(f => f.replace(/`/g, '').trim())
+                .filter(Boolean);
+
+            rows.push({
+                timestamp,
+                triggeredBy,
+                workflow,
+                files,
+                commitLabel: commitMatch ? commitMatch[1] : commitRaw.replace(/`/g, ''),
+                commitUrl: commitMatch ? sanitizeUrl(commitMatch[2], { allowRelative: false }) : '#'
+            });
+        }
+        return rows;
+    }
+
+    async function loadAdminRepoUpdates() {
+        const listContainer = document.getElementById('dash-repo-updates-list');
+        if (!listContainer || currentUserRole !== 'admin') return;
+
+        listContainer.innerHTML = '<p class="empty-list-text">Loading automated repository updates...</p>';
+        try {
+            const res = await fetch(`doc/automation-updates.md?t=${Date.now()}`, { cache: 'no-store' });
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            const markdown = await res.text();
+            const entries = parseAutomationUpdatesMarkdown(markdown);
+
+            if (entries.length === 0) {
+                listContainer.innerHTML = '<p class="empty-list-text">No automated repository updates recorded yet.</p>';
+                return;
+            }
+
+            listContainer.innerHTML = '';
+            entries.slice(0, 12).forEach(entry => {
+                const item = document.createElement('div');
+                item.className = 'repo-update-item';
+
+                const filePills = entry.files.map(f => {
+                    const isTracked = f === 'raids.json' || f.startsWith('doc/writeups/') || f.startsWith('doc/notes/');
+                    return `<code class="repo-file-pill ${isTracked ? 'is-tracked' : ''}">${escapeHTML(f)}</code>`;
+                }).join('');
+
+                const commitHtml = entry.commitUrl && entry.commitUrl !== '#'
+                    ? `<a href="${escapeHTML(entry.commitUrl)}" target="_blank" rel="noopener noreferrer" class="repo-commit-link">${escapeHTML(entry.commitLabel)} ↗</a>`
+                    : `<span class="repo-commit-muted">${escapeHTML(entry.commitLabel || 'N/A')}</span>`;
+
+                item.innerHTML = `
+                    <div class="repo-update-top">
+                        <span class="repo-update-workflow">${escapeHTML(entry.workflow)}</span>
+                        <span class="repo-update-time">${escapeHTML(entry.timestamp)}</span>
+                    </div>
+                    <div class="repo-update-actor-row">
+                        <span class="repo-update-actor">Triggered by: <strong>${escapeHTML(entry.triggeredBy)}</strong></span>
+                        ${commitHtml}
+                    </div>
+                    <div class="repo-update-files">${filePills}</div>
+                `;
+                listContainer.appendChild(item);
+            });
+        } catch (err) {
+            console.warn('Could not load automated repository updates:', err);
+            listContainer.innerHTML = '<p class="empty-list-text">Unable to load automated update log.</p>';
         }
     }
 
@@ -2678,6 +2776,14 @@ document.addEventListener('DOMContentLoaded', () => {
                 (u.student_id && String(u.student_id).toLowerCase().includes(searchQuery))
             );
         }
+
+        const getRolePriority = (u) => {
+            if (u.role === 'admin' || (currentSessionUser && currentSessionUser.id === u.id)) return 0;
+            if (u.role === 'mod') return 1;
+            return 2;
+        };
+
+        filtered = [...filtered].sort((a, b) => getRolePriority(a) - getRolePriority(b));
 
         if (filtered.length === 0) {
             listContainer.innerHTML = '<p class="empty-list-text">No community members matched your search.</p>';

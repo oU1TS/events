@@ -3481,6 +3481,139 @@ body.light-theme .oauth-btn:hover {
     gap: 0.6rem;
 }
 
+/* Admin-Only Automated Repository Updates Log */
+.dash-section-header-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-bottom: 0.75rem;
+}
+
+.dash-section-header-row .sub-heading {
+    margin: 0;
+}
+
+.dash-section-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.dash-log-link {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--accent);
+    text-decoration: none;
+    padding: 0.25rem 0.55rem;
+    border-radius: 6px;
+    border: 1px solid var(--border-color);
+    background: var(--bg-tertiary);
+    transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.dash-log-link:hover {
+    border-color: var(--accent);
+}
+
+.dash-refresh-btn {
+    background: var(--bg-tertiary);
+    border: 1px solid var(--border-color);
+    color: var(--text-secondary);
+    border-radius: 6px;
+    padding: 0.2rem 0.5rem;
+    font-size: 0.85rem;
+    cursor: pointer;
+    transition: color 0.2s ease, border-color 0.2s ease;
+}
+
+.dash-refresh-btn:hover {
+    color: var(--accent);
+    border-color: var(--accent);
+}
+
+.dash-repo-updates-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+}
+
+.repo-update-item {
+    padding: 0.75rem 0.9rem;
+    background: var(--bg-tertiary);
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+}
+
+.repo-update-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+}
+
+.repo-update-workflow {
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.repo-update-time {
+    font-size: 0.74rem;
+    color: var(--text-muted);
+}
+
+.repo-update-actor-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+    font-size: 0.78rem;
+    color: var(--text-secondary);
+}
+
+.repo-commit-link {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--accent);
+    text-decoration: none;
+    padding: 0.15rem 0.45rem;
+    border-radius: 5px;
+    border: 1px solid var(--border-color);
+    background: var(--bg-secondary);
+}
+
+.repo-commit-link:hover {
+    border-color: var(--accent);
+    text-decoration: underline;
+}
+
+.repo-update-files {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+}
+
+.repo-file-pill {
+    font-size: 0.72rem;
+    padding: 0.12rem 0.45rem;
+    border-radius: 5px;
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-color);
+    color: var(--text-secondary);
+}
+
+.repo-file-pill.is-tracked {
+    border-color: rgba(16, 185, 129, 0.45);
+    color: var(--text-primary);
+}
+
 .empty-list-text {
     text-align: center;
     font-size: 0.85rem;

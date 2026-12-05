@@ -5,6 +5,7 @@
 
 const fs = require('fs');
 const path = require('path');
+const { resolveStaffActors, writeAuditMeta } = require('./resolve-staff-actors');
 
 // Determine file paths relative to script location
 const repoRoot = path.resolve(__dirname, '..', '..');
@@ -89,29 +90,50 @@ async function main() {
   }
 
   let hasChanges = false;
+  const changedActorEntries = [];
 
   approvedSubmissions.forEach(sub => {
     if (!sub || !sub.data) return;
     const raidPayload = sub.data;
     const targetRaidNum = sub.raid_num || raidPayload.Raid_Num;
+    let subChanged = false;
 
     if (sub.submission_type === 'update') {
       const idx = localRaids.findIndex(r => r.Raid_Num === targetRaidNum);
       if (idx !== -1) {
-        localRaids[idx] = Object.assign({}, localRaids[idx], raidPayload);
-        hasChanges = true;
-        console.log(`[Sync DB -> Git] Merged update to Raid #${targetRaidNum}`);
+        const beforeStr = JSON.stringify(normalizeRaidKeyOrder(localRaids[idx]));
+        const merged = Object.assign({}, localRaids[idx], raidPayload);
+        const afterStr = JSON.stringify(normalizeRaidKeyOrder(merged));
+        localRaids[idx] = merged;
+        if (beforeStr !== afterStr) {
+          subChanged = true;
+          hasChanges = true;
+          console.log(`[Sync DB -> Git] Merged update to Raid #${targetRaidNum}`);
+        }
       }
     } else {
       // New raid
       const idx = localRaids.findIndex(r => r.Raid_Num === raidPayload.Raid_Num);
       if (idx !== -1) {
-        localRaids[idx] = Object.assign({}, localRaids[idx], raidPayload);
+        const beforeStr = JSON.stringify(normalizeRaidKeyOrder(localRaids[idx]));
+        const merged = Object.assign({}, localRaids[idx], raidPayload);
+        const afterStr = JSON.stringify(normalizeRaidKeyOrder(merged));
+        localRaids[idx] = merged;
+        if (beforeStr !== afterStr) subChanged = true;
       } else {
         localRaids.unshift(raidPayload);
+        subChanged = true;
         console.log(`[Sync DB -> Git] Added new Raid #${raidPayload.Raid_Num}: "${raidPayload.title}"`);
       }
-      hasChanges = true;
+      if (subChanged) hasChanges = true;
+    }
+
+    if (subChanged && (sub.reviewer_id || sub.reviewer_email)) {
+      changedActorEntries.push({
+        userId: sub.reviewer_id || null,
+        fallbackEmail: sub.reviewer_email || '',
+        defaultRole: 'mod'
+      });
     }
   });
 
@@ -136,6 +158,13 @@ async function main() {
       console.warn('[Sync DB -> Git] Could not update tracker.json:', te);
     }
   }
+
+  const actors = await resolveStaffActors(supabaseUrl, supabaseKey, changedActorEntries);
+  writeAuditMeta({
+    workflow: 'Sync Approved Raids',
+    trigger: process.env.GITHUB_EVENT_NAME || 'sync_raids_from_db',
+    actors
+  });
 
   console.log('[Sync DB -> Git] Completed synchronization successfully.');
 }

@@ -7,6 +7,7 @@
 
 const fs = require('fs');
 const path = require('path');
+const { resolveStaffActors, writeAuditMeta } = require('./resolve-staff-actors');
 
 const repoRoot = path.resolve(__dirname, '..', '..');
 const raidsPath = fs.existsSync(path.join(repoRoot, 'raids.json'))
@@ -132,11 +133,24 @@ async function main() {
 
     const activeFiles = new Set();
     let writtenCount = 0;
+    const changedActorEntries = [];
 
     for (const [raidNum, entries] of grouped.entries()) {
         const fileName = `raid-${raidNum}.md`;
         const filePath = path.join(writeupsDir, fileName);
         const markdown = buildWriteupMarkdown(raidNum, entries, raidMap.get(raidNum));
+        const existingContent = fs.existsSync(filePath) ? fs.readFileSync(filePath, 'utf8') : null;
+        if (existingContent !== markdown) {
+            entries.forEach(w => {
+                if (w) {
+                    changedActorEntries.push({
+                        userId: w.user_id || null,
+                        fallbackName: w.author_name || 'Contributor',
+                        defaultRole: 'user'
+                    });
+                }
+            });
+        }
         fs.writeFileSync(filePath, markdown, 'utf8');
         activeFiles.add(fileName);
         writtenCount++;
@@ -147,6 +161,13 @@ async function main() {
         if (/^raid-\d+\.md$/.test(file) && !activeFiles.has(file)) {
             fs.unlinkSync(path.join(writeupsDir, file));
         }
+    });
+
+    const actors = await resolveStaffActors(supabaseUrl, supabaseKey, changedActorEntries);
+    writeAuditMeta({
+        workflow: 'Sync User Writeups',
+        trigger: process.env.GITHUB_EVENT_NAME || 'sync_writeups_from_db',
+        actors
     });
 
     console.log(`[Sync Writeups -> Git] Saved ${writtenCount} event writeup file(s) in ${writeupsDir}.`);

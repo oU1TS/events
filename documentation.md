@@ -172,7 +172,15 @@ events/
 
 ## 4. Version History & Changelog
 
-### 🔒 v1.19.1 — Repository Security Hardening & Credential Redaction (Current)
+### 🛡️ v1.19.2 — Moderator Management Role Sorting & Automated Repo Update Audit Log (Current)
+* **Admin & Moderator Prioritization (`app.js`):**
+  * Updated `renderCommunityUsersList()` to sort the `#mod-users-list` directory in `#mod-management-modal` by role priority (`admin` / current admin user first, `mod` second, regular `user` members third) before rendering, preserving relative order within each role group across both initial load and search filtering.
+* **Automated Repository Update Documentation & Admin Dashboard Log (`.github/scripts/record-action-update.js`, `.github/scripts/resolve-staff-actors.js`, `.github/scripts/sync-supabase-to-git.js`, `.github/scripts/sync-writeups-to-git.js`, `.github/workflows/*.yml`, `doc/automation-updates.md`, `index.html`, `app.js`, `style.css`):**
+  * Added `.github/scripts/record-action-update.js` and `doc/automation-updates.md` to maintain a Markdown table of automated and tracked-path repository updates (`raids.json`, `doc/writeups/`, `doc/notes/`, and generated assets) with UTC timestamps, triggering Admin/Mod/source attribution, modified file lists, and direct GitHub commit links.
+  * Added `.github/scripts/resolve-staff-actors.js` so `sync-supabase-to-git.js` and `sync-writeups-to-git.js` resolve the reviewing Admin/Mod (or author) from Supabase `profiles` & `event_roles` for commits that modify files, and wired `.github/workflows/sync-database-raids.yml`, `.github/workflows/sync-writeups.yml`, and `.github/workflows/document-repo-updates.yml` to append rows to `doc/automation-updates.md`.
+  * Added the admin-only `#dash-repo-updates-section` in `#dashboard-modal` (`index.html`, `app.js`, `style.css`) to fetch and render `doc/automation-updates.md` with tracked-file pills, staff attribution, and clickable GitHub commit links.
+
+### 🔒 v1.19.1 — Repository Security Hardening & Credential Redaction
 * **Supabase RLS & PII Isolation (`doc/db/event_raids_schema.sql`, `uits-poets-society/schema.sql`, `app.js`, `pages.js`, `writeups.js`, `uits-poets-society/app.js`):**
   * Fixed an `event_submissions` `INSERT` RLS bypass by requiring `status = 'pending'`, `reviewer_id IS NULL`, `reviewer_email IS NULL`, and `reviewed_at IS NULL`.
   * Restricted raw `SELECT` access on `event_submissions`, `event_writeups`, and `poets_bulletin_entries` to owners/staff and introduced sanitized public views (`public_approved_submissions`, `public_event_writeups`, `public_poets_bulletin_entries`) that omit `user_email`, `reviewer_email`, `author_email`, and `author_student_id`.
