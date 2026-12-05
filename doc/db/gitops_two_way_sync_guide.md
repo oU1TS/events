@@ -47,21 +47,20 @@ This guide details the architecture, setup instructions, and database queries re
 
 ## 2. Setup Prerequisites
 
-### Step 1: Generate a GitHub Personal Access Token (PAT)
-To allow Supabase to trigger GitHub Actions via `repository_dispatch`, you need a GitHub Personal Access Token.
+### Step 1: Generate a Fine-Grained GitHub Personal Access Token (PAT)
+To allow Supabase to trigger GitHub Actions via `repository_dispatch`, you need a tightly scoped GitHub Personal Access Token stored securely in **Supabase Vault**.
 
 > [!NOTE]
-> Personal Access Tokens belong to your **personal GitHub user account**, not an organization dashboard.
+> Personal Access Tokens belong to your **personal GitHub user account** (or a dedicated bot account), not an organization dashboard. Prefer **Fine-Grained Tokens** with an expiration date over classic tokens with broad `repo` access.
 
-1. Go to your personal GitHub settings: **[github.com/settings/tokens](https://github.com/settings/tokens)**.
-2. Select **Tokens (classic)** ➔ **Generate new token (classic)**:
-   - **Note**: `Supabase Webhook Event Raiders Dispatch`
-   - **Expiration**: 90 days, 1 year, or No expiration.
-   - **Scopes**:
-     - Check `repo` (if repository is private) OR `public_repo` (if repository is public).
-3. Click **Generate token** and copy the token starting with `ghp_...` (or `github_pat_...`).
-
-*(If using Fine-Grained Tokens, select **Resource owner: oU1TS**, choose the **events** repository, and set **Repository permissions ➔ Contents: Read and write**).*
+1. Go to your personal GitHub settings: **[github.com/settings/tokens?type=beta](https://github.com/settings/tokens?type=beta)**.
+2. Select **Generate new token**:
+   - **Token name**: `Supabase Webhook Event Raiders Dispatch`
+   - **Expiration**: 90 days (rotate before expiry).
+   - **Repository access**: **Only select repositories** ➔ select `oU1TS/events`.
+   - **Repository permissions**: **Contents: Read and write** (required to emit `repository_dispatch`).
+3. Click **Generate token** and copy the token (`github_pat_...`).
+4. Store the token in **Supabase Dashboard ➔ Project Settings ➔ Vault** (or via SQL below) under the secret name `github_dispatch_pat` so it is never hardcoded in `pg_proc` function source code.
 
 ---
 
@@ -69,40 +68,56 @@ To allow Supabase to trigger GitHub Actions via `repository_dispatch`, you need 
 
 Navigate to your [Supabase Dashboard](https://supabase.com/dashboard) ➔ **SQL Editor**, and run the following queries:
 
-### Query 1: Grant Public/Anonymous Read Access to Approved Submissions (RLS)
-This ensures the GitHub Actions sync script can query approved submissions without needing a privileged service role key:
+### Query 1: Configure Least-Privilege Public View & CI Service Role Access
+To prevent leaking submitter or reviewer emails (`user_email`, `reviewer_email`) on `public.event_submissions`:
+- Frontend public visitors read from the sanitized `public.public_approved_submissions` view (created in `doc/db/event_raids_schema.sql`).
+- GitHub Actions sync workflows (`sync-database-raids.yml`, `sync-writeups.yml`, `notify.yml`) authenticate using `SUPABASE_SERVICE_ROLE_KEY` stored in **GitHub Repository Secrets** (never fall back to `SUPABASE_ANON_KEY` for privileged sync).
 
 ```sql
--- Allow anonymous visitors and GitHub Actions to read approved event proposals
-DROP POLICY IF EXISTS "Public can view approved submissions" ON public.event_submissions;
-CREATE POLICY "Public can view approved submissions" ON public.event_submissions
-    FOR SELECT
-    USING (status = 'approved');
+-- Verify the sanitized public view is granted to anon/authenticated
+GRANT SELECT ON public.public_approved_submissions TO anon, authenticated;
 ```
 
 ---
 
-### Query 2: Create the Real-Time GitHub Actions Dispatch Trigger
-This sets up a PostgreSQL trigger utilizing the `pg_net` extension. Whenever a staff member approves a submission (`status = 'approved'`), Supabase automatically makes an HTTP `POST` to GitHub's dispatch API:
+### Query 2: Store PAT in Supabase Vault & Create the GitHub Actions Dispatch Trigger
+This sets up a PostgreSQL trigger utilizing the `pg_net` extension and **Supabase Vault**. Whenever a staff member approves a submission (`status = 'approved'`), Supabase reads the PAT from `vault.decrypted_secrets` at runtime and makes an HTTP `POST` to GitHub's dispatch API:
 
 ```sql
--- 1. Ensure pg_net extension is active
+-- 1. Ensure pg_net and supabase_vault extensions are active
 CREATE EXTENSION IF NOT EXISTS pg_net;
+CREATE EXTENSION IF NOT EXISTS supabase_vault;
 
--- 2. Create the dispatch function
+-- 2. Store your Fine-Grained PAT in Supabase Vault (run once; replace placeholder before executing)
+SELECT vault.create_secret('<YOUR_GITHUB_PAT>', 'github_dispatch_pat', 'GitHub repository_dispatch PAT for Event Raiders');
+
+-- 3. Create the hardened dispatch function (explicit search_path + Vault lookup)
 CREATE OR REPLACE FUNCTION public.dispatch_github_sync()
 RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
+SET search_path = public, net, vault, pg_temp
 AS $$
+DECLARE
+  github_pat TEXT;
 BEGIN
   -- Trigger dispatch ONLY when a submission transitions to 'approved'
   IF (NEW.status = 'approved' AND (OLD.status IS NULL OR OLD.status != 'approved')) THEN
+    SELECT decrypted_secret INTO github_pat
+    FROM vault.decrypted_secrets
+    WHERE name = 'github_dispatch_pat'
+    LIMIT 1;
+
+    IF github_pat IS NULL OR github_pat = '' THEN
+      RAISE WARNING 'Missing vault secret github_dispatch_pat; skipping GitHub dispatch.';
+      RETURN NEW;
+    END IF;
+
     PERFORM
       net.http_post(
         url := 'https://api.github.com/repos/oU1TS/events/dispatches',
         headers := jsonb_build_object(
-          'Authorization', 'Bearer <YOUR_GITHUB_PAT>',
+          'Authorization', 'Bearer ' || github_pat,
           'Accept', 'application/vnd.github+json',
           'User-Agent', 'Supabase-Webhook',
           'Content-Type', 'application/json'
@@ -114,7 +129,7 @@ BEGIN
 END;
 $$;
 
--- 3. Attach trigger to public.event_submissions
+-- 4. Attach trigger to public.event_submissions
 DROP TRIGGER IF EXISTS trigger_dispatch_github_sync ON public.event_submissions;
 CREATE TRIGGER trigger_dispatch_github_sync
 AFTER UPDATE ON public.event_submissions
@@ -123,7 +138,7 @@ EXECUTE FUNCTION public.dispatch_github_sync();
 ```
 
 > [!IMPORTANT]
-> Replace `<YOUR_GITHUB_PAT>` with your actual token from Step 1 before executing the query.
+> Never embed a raw PAT directly inside `CREATE FUNCTION` SQL (where it would be stored in plaintext inside `pg_proc`). Always read it from `vault.decrypted_secrets` and rotate the token before expiration.
 
 ---
 

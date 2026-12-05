@@ -4,6 +4,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="referrer" content="strict-origin-when-cross-origin">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; script-src 'self' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; font-src 'self' https://fonts.gstatic.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com data:; img-src 'self' https: data: blob:; connect-src 'self' https://raw.githubusercontent.com;">
     <title>Markdown Viewer</title>
 
     <!-- Meta Tags for SEO -->
@@ -36,7 +38,7 @@
 <body>
     <header>
         <div class="header-left">
-            <a href="javascript:history.back()" class="back-btn" id="breadcrumb-back" title="Go Back">
+            <a href="index.html" class="back-btn" id="breadcrumb-back" title="Go Back">
                 <i class="fa-solid fa-arrow-left"></i>
             </a>
             <div class="file-info">

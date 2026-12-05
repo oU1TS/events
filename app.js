@@ -7,6 +7,7 @@
 document.addEventListener('DOMContentLoaded', () => {
     const pages = window.EventRaidersPages;
     const escapeHTML = pages.escapeHTML;
+    const sanitizeUrl = pages.sanitizeUrl;
 
     // Cache UI Selectors
     const appThemeToggle = document.getElementById('theme-toggle');
@@ -674,10 +675,10 @@ document.addEventListener('DOMContentLoaded', () => {
     // Initialize Supabase Client & Setup Event Listeners
     function initSupabaseAuth() {
         const env = window.__ENV || {};
-        const supabaseUrl = env.SUPABASE_URL || 'https://bennnocwssmcpiqradvc.supabase.co';
-        const supabaseKey = env.SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJlbm5ub2N3c3NtY3BpcXJhZHZjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODk3Mjk0MjAsImV4cCI6MjEwNTMwNTQyMH0.fOi4e7zdQDkPGA94a9__MgN_Q4u57Pj4-fBl4zz56Bc';
+        const supabaseUrl = env.SUPABASE_URL || '';
+        const supabaseKey = env.SUPABASE_ANON_KEY || '';
 
-        if (window.supabase && window.supabase.createClient) {
+        if (window.supabase && window.supabase.createClient && supabaseUrl && supabaseKey) {
             try {
                 supabaseClient = window.supabase.createClient(supabaseUrl, supabaseKey, {
                     auth: {
@@ -1480,8 +1481,21 @@ document.addEventListener('DOMContentLoaded', () => {
             const initials = nameParts.map(n => n[0]).join('').substring(0, 2).toUpperCase() || 'U';
 
             if (dashAvatar) {
-                if (currentSessionUser.avatar_url) {
-                    dashAvatar.innerHTML = `<img src="${currentSessionUser.avatar_url}" alt="${currentSessionUser.full_name}" style="width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block;" onerror="this.parentElement.innerText='${initials}'">`;
+                dashAvatar.textContent = '';
+                const safeAvatarUrl = sanitizeUrl(currentSessionUser.avatar_url, { allowRelative: false });
+                if (safeAvatarUrl && safeAvatarUrl !== '#') {
+                    const img = document.createElement('img');
+                    img.src = safeAvatarUrl;
+                    img.alt = currentSessionUser.full_name || 'User avatar';
+                    img.style.width = '100%';
+                    img.style.height = '100%';
+                    img.style.borderRadius = '50%';
+                    img.style.objectFit = 'cover';
+                    img.style.display = 'block';
+                    img.addEventListener('error', () => {
+                        dashAvatar.textContent = initials;
+                    });
+                    dashAvatar.appendChild(img);
                 } else {
                     dashAvatar.innerText = initials;
                 }
@@ -2267,7 +2281,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     <tr><th>Fee</th><td>${escapeHTML(newRaid.fee || 'Free')}</td></tr>
                     <tr><th>Details</th><td>${escapeHTML(newRaid.details || '-')}</td></tr>
                     <tr><th>Sub-Events</th><td>${Array.isArray(newRaid.subEvents) ? newRaid.subEvents.map(s => `<strong>${escapeHTML(s.title)}</strong>`).join(', ') : 'None'}</td></tr>
-                    <tr><th>Links & Documents</th><td>${newRaid.links && Object.keys(newRaid.links).length > 0 ? Object.entries(newRaid.links).map(([k, v]) => `<strong>${escapeHTML(k)}:</strong> <a href="${escapeHTML(v)}" target="_blank" rel="noopener noreferrer" style="color: var(--accent); text-decoration: underline;">${escapeHTML(v)}</a>`).join('<br>') : 'None'}</td></tr>
+                    <tr><th>Links & Documents</th><td>${newRaid.links && Object.keys(newRaid.links).length > 0 ? Object.entries(newRaid.links).map(([k, v]) => `<strong>${escapeHTML(k)}:</strong> <a href="${escapeHTML(sanitizeUrl(v, { allowRelative: true }))}" target="_blank" rel="noopener noreferrer" style="color: var(--accent); text-decoration: underline;">${escapeHTML(v)}</a>`).join('<br>') : 'None'}</td></tr>
                 </tbody>
             </table>
         `;
@@ -2419,12 +2433,22 @@ document.addEventListener('DOMContentLoaded', () => {
     // Sync approved submissions from Supabase and cache them
     async function syncApprovedSubmissionsFromDatabase() {
         if (!supabaseClient) return;
+        const publicCols = 'id, submission_type, raid_num, data, created_at, reviewed_at';
         try {
-            const { data, error } = await supabaseClient
-                .from('event_submissions')
-                .select('*')
-                .eq('status', 'approved')
+            let { data, error } = await supabaseClient
+                .from('public_approved_submissions')
+                .select(publicCols)
                 .order('created_at', { ascending: true });
+
+            if (error && (error.code === '42P01' || (error.message && error.message.includes('does not exist')))) {
+                const fallback = await supabaseClient
+                    .from('event_submissions')
+                    .select(publicCols)
+                    .eq('status', 'approved')
+                    .order('created_at', { ascending: true });
+                data = fallback.data;
+                error = fallback.error;
+            }
 
             if (error) {
                 return;
@@ -3069,12 +3093,22 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // Fallback verification against Supabase approved submissions
         if (supabaseClient) {
-            const { data, error } = await supabaseClient
-                .from('event_submissions')
+            let { data, error } = await supabaseClient
+                .from('public_approved_submissions')
                 .select('raid_num, data')
-                .eq('status', 'approved')
                 .eq('raid_num', raidNum)
                 .limit(1);
+
+            if (error && (error.code === '42P01' || (error.message && error.message.includes('does not exist')))) {
+                const fallback = await supabaseClient
+                    .from('event_submissions')
+                    .select('raid_num, data')
+                    .eq('status', 'approved')
+                    .eq('raid_num', raidNum)
+                    .limit(1);
+                data = fallback.data;
+                error = fallback.error;
+            }
 
             if (!error && data && data.length > 0) {
                 return (data[0].data) || { Raid_Num: raidNum, title: `Raid #${raidNum}` };

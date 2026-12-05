@@ -16,8 +16,8 @@ const trackerPath = fs.existsSync(path.join(repoRoot, 'tracker.json'))
   ? path.join(repoRoot, 'tracker.json')
   : path.join(repoRoot, 'events', 'tracker.json');
 
-const supabaseUrl = process.env.SUPABASE_URL || 'https://bennnocwssmcpiqradvc.supabase.co';
-const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJlbm5ub2N3c3NtY3BpcXJhZHZjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODk3Mjk0MjAsImV4cCI6MjEwNTMwNTQyMH0.fOi4e7zdQDkPGA94a9__MgN_Q4u57Pj4-fBl4zz56Bc';
+const supabaseUrl = process.env.SUPABASE_URL;
+const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
 const canonicalKeys = [
   'Raid_Num',
@@ -68,6 +68,10 @@ async function fetchApprovedSubmissions() {
 }
 
 async function main() {
+  if (!supabaseUrl || !supabaseKey) {
+    console.warn('[Sync DB -> Git] SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY is not set; skipping database sync.');
+    return;
+  }
   console.log('[Sync DB -> Git] Starting sync from Supabase to raids.json...');
   if (!fs.existsSync(raidsPath)) {
     throw new Error(`raids.json not found at: ${raidsPath}`);

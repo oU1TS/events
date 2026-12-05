@@ -33,7 +33,7 @@
                 mermaid.initialize({
                     startOnLoad: false,
                     theme: currentTheme === 'light' ? 'default' : 'dark',
-                    securityLevel: 'loose'
+                    securityLevel: 'strict'
                 });
             }
         }
@@ -112,9 +112,22 @@
                 filePathEl.textContent = 'Local File';
                 document.title = `${fileNameEl.textContent} | Reader`;
             } else {
-                let fetchUrl = filePath;
-                if (filePath.startsWith('http://') || filePath.startsWith('https://')) {
-                    fetchUrl = convertGitHubUrl(filePath);
+                let fetchUrl = filePath.trim();
+                const isExplicitUrl = /^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(fetchUrl) || fetchUrl.startsWith('//');
+                if (isExplicitUrl) {
+                    let parsed;
+                    try {
+                        parsed = new URL(fetchUrl, window.location.origin);
+                    } catch (e) {
+                        showError("Invalid file URL.", "The requested markdown URL could not be parsed.");
+                        return;
+                    }
+                    const allowedHosts = new Set([window.location.hostname, 'github.com', 'raw.githubusercontent.com']);
+                    if ((parsed.protocol !== 'https:' && parsed.protocol !== 'http:') || !allowedHosts.has(parsed.hostname)) {
+                        showError("Blocked untrusted remote file.", "Only local repository markdown files or GitHub URLs are permitted.");
+                        return;
+                    }
+                    fetchUrl = convertGitHubUrl(parsed.href);
                 }
 
                 filename = fetchUrl.split('/').pop().split('#')[0].split('?')[0];
@@ -997,6 +1010,16 @@
         // Initial Load
         syncTheme();
         setupEventListeners();
+
+        const breadcrumbBack = document.getElementById('breadcrumb-back');
+        if (breadcrumbBack) {
+            breadcrumbBack.addEventListener('click', (e) => {
+                if (window.history.length > 1) {
+                    e.preventDefault();
+                    window.history.back();
+                }
+            });
+        }
 
         window.addEventListener('popstate', () => {
             const urlParams = new URLSearchParams(window.location.search);

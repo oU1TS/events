@@ -111,7 +111,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     function getAuthorKey(w) {
-        return w.user_id || w.author_email || w.author_name || 'unknown';
+        return w.user_id || w.author_name || 'unknown';
     }
 
     function getInitials(name) {
@@ -137,10 +137,10 @@ document.addEventListener('DOMContentLoaded', async () => {
        ========================================================================== */
     function initSupabase() {
         const env = window.__ENV || {};
-        const supabaseUrl = env.SUPABASE_URL || 'https://bennnocwssmcpiqradvc.supabase.co';
-        const supabaseKey = env.SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJlbm5ub2N3c3NtY3BpcXJhZHZjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODk3Mjk0MjAsImV4cCI6MjEwNTMwNTQyMH0.fOi4e7zdQDkPGA94a9__MgN_Q4u57Pj4-fBl4zz56Bc';
+        const supabaseUrl = env.SUPABASE_URL || '';
+        const supabaseKey = env.SUPABASE_ANON_KEY || '';
 
-        if (window.supabase && window.supabase.createClient) {
+        if (window.supabase && window.supabase.createClient && supabaseUrl && supabaseKey) {
             supabaseClient = window.supabase.createClient(supabaseUrl, supabaseKey, {
                 auth: { storage: safeStorage, persistSession: true, autoRefreshToken: true }
             });
@@ -193,14 +193,22 @@ document.addEventListener('DOMContentLoaded', async () => {
             allNotes = await notesRes.value.json();
         }
 
-        // Merge approved raids from Supabase event_submissions
+        // Merge approved raids from Supabase public view (with non-PII fallback)
         if (supabaseClient) {
             try {
-                const { data } = await supabaseClient
-                    .from('event_submissions')
-                    .select('*')
-                    .eq('status', 'approved')
+                let { data, error } = await supabaseClient
+                    .from('public_approved_submissions')
+                    .select('id, submission_type, raid_num, data, created_at')
                     .order('created_at', { ascending: true });
+
+                if (error && (error.code === '42P01' || (error.message && error.message.includes('does not exist')))) {
+                    const fallback = await supabaseClient
+                        .from('event_submissions')
+                        .select('id, submission_type, raid_num, data, created_at')
+                        .eq('status', 'approved')
+                        .order('created_at', { ascending: true });
+                    data = fallback.data;
+                }
 
                 if (Array.isArray(data)) {
                     data.forEach(sub => {
@@ -227,11 +235,21 @@ document.addEventListener('DOMContentLoaded', async () => {
             return;
         }
 
+        const writeupCols = 'id, raid_num, raid_title, user_id, author_name, author_department, title, content, tags, created_at, updated_at';
         try {
-            const { data, error } = await supabaseClient
-                .from('event_writeups')
-                .select('*')
+            let { data, error } = await supabaseClient
+                .from('public_event_writeups')
+                .select(writeupCols)
                 .order('created_at', { ascending: false });
+
+            if (error && (error.code === '42P01' || (error.message && error.message.includes('does not exist')))) {
+                const fallback = await supabaseClient
+                    .from('event_writeups')
+                    .select(writeupCols)
+                    .order('created_at', { ascending: false });
+                data = fallback.data;
+                error = fallback.error;
+            }
 
             if (error) {
                 if (error.code === '42P01' || (error.message && error.message.includes('does not exist'))) {
@@ -379,7 +397,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             if (!authorMap.has(key)) {
                 authorMap.set(key, {
                     key,
-                    name: w.author_name || w.author_email || 'Contributor',
+                    name: w.author_name || 'Contributor',
                     count: 0
                 });
             }
@@ -438,10 +456,9 @@ document.addEventListener('DOMContentLoaded', async () => {
             card.className = `writeup-entry-card${isInitiallyExpanded ? ' expanded' : ''}`;
             card.setAttribute('data-writeup-id', String(w.id));
 
-            const authorName = w.author_name || w.author_email || 'Raider Contributor';
+            const authorName = w.author_name || 'Raider Contributor';
             const metaParts = [];
             if (w.author_department) metaParts.push(`Dept: ${w.author_department}`);
-            if (w.author_student_id && w.author_student_id !== 'OAUTH_USER') metaParts.push(`ID: ${w.author_student_id}`);
             if (w.created_at) {
                 metaParts.push(new Date(w.created_at).toLocaleString(undefined, {
                     year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'
@@ -593,7 +610,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         ];
 
         writeups.forEach(w => {
-            const author = w.author_name || w.author_email || 'Contributor';
+            const author = w.author_name || 'Contributor';
             const dept = w.author_department ? ` (${w.author_department})` : '';
             lines.push('---', '');
             lines.push(`## ${w.title}`);

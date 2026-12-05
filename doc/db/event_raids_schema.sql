@@ -51,6 +51,23 @@ ALTER TABLE public.event_submissions ENABLE ROW LEVEL SECURITY;
 CREATE OR REPLACE FUNCTION public.is_event_admin(lookup_user_id UUID DEFAULT auth.uid())
 RETURNS BOOLEAN AS $$
 BEGIN
+  -- Prevent non-admin callers from probing arbitrary user_id admin status via RPC
+  IF lookup_user_id IS NULL THEN
+    RETURN false;
+  END IF;
+  IF auth.uid() IS NOT NULL AND lookup_user_id <> auth.uid() THEN
+    IF NOT (
+      EXISTS (SELECT 1 FROM public.event_roles WHERE user_id = auth.uid() AND role = 'admin')
+      OR EXISTS (
+        SELECT 1 FROM public.profiles
+        WHERE id = auth.uid()
+          AND (project_tags @> ARRAY['events_admin'] OR project_tags @> ARRAY['admin'])
+      )
+    ) THEN
+      RETURN false;
+    END IF;
+  END IF;
+
   RETURN EXISTS (
     SELECT 1 FROM public.event_roles
     WHERE user_id = lookup_user_id AND role = 'admin'
@@ -60,11 +77,31 @@ BEGIN
       AND (project_tags @> ARRAY['events_admin'] OR project_tags @> ARRAY['admin'])
   );
 END;
-$$ LANGUAGE plpgsql SECURITY DEFINER;
+$$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp;
+
+REVOKE ALL ON FUNCTION public.is_event_admin(UUID) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.is_event_admin(UUID) TO authenticated;
 
 CREATE OR REPLACE FUNCTION public.is_event_staff(lookup_user_id UUID DEFAULT auth.uid())
 RETURNS BOOLEAN AS $$
 BEGIN
+  -- Prevent non-staff callers from probing arbitrary user_id staff status via RPC
+  IF lookup_user_id IS NULL THEN
+    RETURN false;
+  END IF;
+  IF auth.uid() IS NOT NULL AND lookup_user_id <> auth.uid() THEN
+    IF NOT (
+      EXISTS (SELECT 1 FROM public.event_roles WHERE user_id = auth.uid() AND role IN ('admin', 'mod'))
+      OR EXISTS (
+        SELECT 1 FROM public.profiles
+        WHERE id = auth.uid()
+          AND (project_tags && ARRAY['events_admin', 'admin', 'events_mod', 'mod'])
+      )
+    ) THEN
+      RETURN false;
+    END IF;
+  END IF;
+
   RETURN EXISTS (
     SELECT 1 FROM public.event_roles
     WHERE user_id = lookup_user_id AND role IN ('admin', 'mod')
@@ -74,7 +111,10 @@ BEGIN
       AND (project_tags && ARRAY['events_admin', 'admin', 'events_mod', 'mod'])
   );
 END;
-$$ LANGUAGE plpgsql SECURITY DEFINER;
+$$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp;
+
+REVOKE ALL ON FUNCTION public.is_event_staff(UUID) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.is_event_staff(UUID) TO authenticated;
 
 -- Securely list all community users for Event Raiders Admins in Moderator Management
 CREATE OR REPLACE FUNCTION public.get_event_community_users()
@@ -105,18 +145,20 @@ BEGIN
   ORDER BY p.created_at DESC NULLS LAST
   LIMIT 200;
 END;
-$$ LANGUAGE plpgsql SECURITY DEFINER;
+$$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp;
 
+REVOKE ALL ON FUNCTION public.get_event_community_users() FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.get_event_community_users() TO authenticated;
 
 -- ============================================================================
 -- RLS Policies for event_roles
 -- ============================================================================
 
--- Anyone authenticated can view roles (so users know their own role and staff can be identified)
+-- Users can view their own role; Admins can view all assigned roles
 DROP POLICY IF EXISTS "Authenticated users can view event roles" ON public.event_roles;
 CREATE POLICY "Authenticated users can view event roles" ON public.event_roles
-    FOR SELECT TO authenticated USING (true);
+    FOR SELECT TO authenticated
+    USING (auth.uid() = user_id OR public.is_event_admin(auth.uid()));
 
 -- Only Admins can insert/update/delete moderator roles
 DROP POLICY IF EXISTS "Admins can manage event roles" ON public.event_roles;
@@ -129,17 +171,35 @@ CREATE POLICY "Admins can manage event roles" ON public.event_roles
 -- RLS Policies for event_submissions
 -- ============================================================================
 
--- Anyone (including public / anonymous visitors) can view approved event submissions
+-- Remove raw public table access so submitter/reviewer emails are never exposed anonymously
 DROP POLICY IF EXISTS "Public can view approved submissions" ON public.event_submissions;
-CREATE POLICY "Public can view approved submissions" ON public.event_submissions
-    FOR SELECT
-    USING (status = 'approved');
 
--- Authenticated users can insert their own submissions
+-- Safe public read-only view for approved submissions (excludes user_id, user_email, reviewer_id, reviewer_email, review_notes)
+CREATE OR REPLACE VIEW public.public_approved_submissions AS
+SELECT
+    id,
+    submission_type,
+    raid_num,
+    data,
+    created_at,
+    reviewed_at
+FROM public.event_submissions
+WHERE status = 'approved';
+
+REVOKE ALL ON public.public_approved_submissions FROM PUBLIC;
+GRANT SELECT ON public.public_approved_submissions TO anon, authenticated;
+
+-- Authenticated users can only insert their own PENDING submissions (prevents moderation bypass)
 DROP POLICY IF EXISTS "Users can insert own submissions" ON public.event_submissions;
 CREATE POLICY "Users can insert own submissions" ON public.event_submissions
     FOR INSERT TO authenticated
-    WITH CHECK (auth.uid() = user_id);
+    WITH CHECK (
+        auth.uid() = user_id
+        AND status = 'pending'
+        AND reviewer_id IS NULL
+        AND reviewer_email IS NULL
+        AND reviewed_at IS NULL
+    );
 
 -- Regular users can view their own submissions; Admins and Mods can view ALL submissions
 DROP POLICY IF EXISTS "Users can view submissions" ON public.event_submissions;
@@ -155,7 +215,7 @@ CREATE POLICY "Staff can review submissions" ON public.event_submissions
     WITH CHECK (public.is_event_staff(auth.uid()));
 
 -- ============================================================================
--- 3. Temporary Event Writeups CMS Table (Public Read, Authenticated Author Write)
+-- 3. Temporary Event Writeups CMS Table (Public View Read, Author/Staff Base Access)
 -- ============================================================================
 
 CREATE TABLE IF NOT EXISTS public.event_writeups (
@@ -180,11 +240,31 @@ CREATE INDEX IF NOT EXISTS idx_event_writeups_created_at ON public.event_writeup
 
 ALTER TABLE public.event_writeups ENABLE ROW LEVEL SECURITY;
 
--- Anyone (including anonymous visitors) can read temporary event writeups
+-- Restrict base-table SELECT to the author or staff so author_email / author_student_id PII is never exposed publicly
 DROP POLICY IF EXISTS "Public can view event writeups" ON public.event_writeups;
-CREATE POLICY "Public can view event writeups" ON public.event_writeups
-    FOR SELECT
-    USING (true);
+DROP POLICY IF EXISTS "Authors and staff can view writeups" ON public.event_writeups;
+CREATE POLICY "Authors and staff can view writeups" ON public.event_writeups
+    FOR SELECT TO authenticated
+    USING (auth.uid() = user_id OR public.is_event_staff(auth.uid()));
+
+-- Safe public read-only view for event writeups (omits author_email and author_student_id)
+CREATE OR REPLACE VIEW public.public_event_writeups AS
+SELECT
+    id,
+    raid_num,
+    raid_title,
+    user_id,
+    author_name,
+    author_department,
+    title,
+    content,
+    tags,
+    created_at,
+    updated_at
+FROM public.event_writeups;
+
+REVOKE ALL ON public.public_event_writeups FROM PUBLIC;
+GRANT SELECT ON public.public_event_writeups TO anon, authenticated;
 
 -- Authenticated users can insert their own writeups
 DROP POLICY IF EXISTS "Authenticated users can insert own writeups" ON public.event_writeups;

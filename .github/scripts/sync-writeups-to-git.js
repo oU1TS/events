@@ -15,8 +15,8 @@ const raidsPath = fs.existsSync(path.join(repoRoot, 'raids.json'))
 
 const writeupsDir = path.join(path.dirname(raidsPath), 'doc', 'writeups');
 
-const supabaseUrl = process.env.SUPABASE_URL || 'https://bennnocwssmcpiqradvc.supabase.co';
-const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJlbm5ub2N3c3NtY3BpcXJhZHZjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODk3Mjk0MjAsImV4cCI6MjEwNTMwNTQyMH0.fOi4e7zdQDkPGA94a9__MgN_Q4u57Pj4-fBl4zz56Bc';
+const supabaseUrl = process.env.SUPABASE_URL;
+const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
 function escapeYamlString(val) {
     return String(val || '').replace(/\\/g, '\\\\').replace(/"/g, '\\"');
@@ -43,7 +43,7 @@ function buildWriteupMarkdown(raidNum, writeups, raidInfo) {
     const fallbackTitle = (writeups[0] && writeups[0].raid_title) || `Raid #${raidNum}`;
     const eventTitle = (raidInfo && raidInfo.title) || fallbackTitle;
     const category = (raidInfo && raidInfo.Type) || 'Community Writeups';
-    const authors = [...new Set(writeups.map(w => w.author_name || w.author_email || 'Contributor').filter(Boolean))];
+    const authors = [...new Set(writeups.map(w => w.author_name || 'Contributor').filter(Boolean))];
     const tags = [...new Set(writeups.flatMap(w => (Array.isArray(w.tags) ? w.tags : [])).filter(Boolean))];
 
     const frontMatter = [
@@ -68,7 +68,7 @@ function buildWriteupMarkdown(raidNum, writeups, raidInfo) {
     ];
 
     writeups.forEach(w => {
-        const author = w.author_name || w.author_email || 'Contributor';
+        const author = w.author_name || 'Contributor';
         const dept = w.author_department ? ` (${w.author_department})` : '';
         const timestamp = w.created_at ? new Date(w.created_at).toISOString().split('T')[0] : '';
         const metaParts = [`Author: **${author}**${dept}`];
@@ -87,6 +87,10 @@ function buildWriteupMarkdown(raidNum, writeups, raidInfo) {
 }
 
 async function main() {
+    if (!supabaseUrl || !supabaseKey) {
+        console.warn('[Sync Writeups -> Git] SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY is not set; skipping writeups sync.');
+        return;
+    }
     console.log('[Sync Writeups -> Git] Starting sync from Supabase event_writeups to doc/writeups/...');
 
     let raids = [];

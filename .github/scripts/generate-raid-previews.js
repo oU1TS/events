@@ -126,7 +126,10 @@ function buildMetaDescription(raid, statusText) {
 function resolvePreviewLinkUrl(label, rawUrl) {
     if (!rawUrl) return '#';
     const url = String(rawUrl).trim();
+    if (!url || /[\u0000-\u001F\u007F]/.test(url)) return '#';
+
     if (label.toLowerCase() === 'notes') {
+        if (/^(javascript|data|vbscript):/i.test(url)) return '#';
         return `../render.html?file=${encodeURIComponent(url)}`;
     }
     if (/^(https?:\/\/|mailto:)/i.test(url)) {
@@ -135,10 +138,10 @@ function resolvePreviewLinkUrl(label, rawUrl) {
     if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(url)) {
         return `mailto:${url}`;
     }
-    if (url.startsWith('doc/')) {
+    if (url.startsWith('doc/') && !url.includes('..')) {
         return `../${url}`;
     }
-    return url;
+    return '#';
 }
 
 function buildPreviewHtml(raid) {

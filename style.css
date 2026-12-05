@@ -1108,6 +1108,17 @@ body.light-theme .gh-btn {
     border-color: #0f172a;
 }
 
+.wa-btn {
+    background-color: #128c7e;
+    color: #ffffff;
+    border-color: #128c7e;
+}
+
+.wa-btn:hover {
+    background-color: #0e7468;
+    box-shadow: 0 4px 15px rgba(18, 140, 126, 0.35);
+}
+
 .social-icon {
     width: 20px;
     height: 20px;

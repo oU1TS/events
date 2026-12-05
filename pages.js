@@ -45,12 +45,37 @@ window.EventRaidersPages = (() => {
        ========================================================================== */
     function escapeHTML(str) {
         if (!str) return '';
-        return str
+        return String(str)
             .replace(/&/g, '&amp;')
             .replace(/</g, '&lt;')
             .replace(/>/g, '&gt;')
             .replace(/"/g, '&quot;')
             .replace(/'/g, '&#039;');
+    }
+
+    /**
+     * Validates a URL to block javascript:, data:, vbscript:, or protocol-relative injection.
+     * Allows only http(s) URLs and, when allowRelative is true, safe relative/hash paths.
+     */
+    function sanitizeUrl(rawUrl, options = {}) {
+        const allowRelative = options.allowRelative !== false;
+        if (!rawUrl || typeof rawUrl !== 'string') return '#';
+        const trimmed = rawUrl.trim();
+        if (!trimmed || /[\u0000-\u001F\u007F]/.test(trimmed)) return '#';
+
+        if (allowRelative && (trimmed.startsWith('#') || (!trimmed.startsWith('//') && !/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(trimmed)))) {
+            return trimmed;
+        }
+
+        try {
+            const parsed = new URL(trimmed, window.location.origin);
+            if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+                return parsed.href;
+            }
+        } catch (e) {
+            return '#';
+        }
+        return '#';
     }
 
     function getShortTitle(title) {
@@ -377,11 +402,21 @@ window.EventRaidersPages = (() => {
         if (!supabase) return eventWriteupsData;
 
         isWriteupsLoading = true;
+        const writeupCols = 'id, raid_num, raid_title, user_id, author_name, author_department, title, content, tags, created_at, updated_at';
         try {
-            const { data, error } = await supabase
-                .from('event_writeups')
-                .select('*')
+            let { data, error } = await supabase
+                .from('public_event_writeups')
+                .select(writeupCols)
                 .order('created_at', { ascending: false });
+
+            if (error && (error.code === '42P01' || (error.message && error.message.includes('does not exist')))) {
+                const fallback = await supabase
+                    .from('event_writeups')
+                    .select(writeupCols)
+                    .order('created_at', { ascending: false });
+                data = fallback.data;
+                error = fallback.error;
+            }
 
             if (error) {
                 if (error.code === '42P01' || (error.message && error.message.includes('does not exist'))) {
@@ -1003,7 +1038,8 @@ window.EventRaidersPages = (() => {
                     anchor.className = 'raid-link';
 
                     if (linkName.toLowerCase() === 'notes') {
-                        anchor.href = `render.html?file=${encodeURIComponent(url)}`;
+                        const safeNotesPath = sanitizeUrl(url, { allowRelative: true });
+                        anchor.href = safeNotesPath === '#' ? '#' : `render.html?file=${encodeURIComponent(safeNotesPath)}`;
                         anchor.innerHTML = `
                             <span>View Notes</span>
                             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
@@ -1015,7 +1051,8 @@ window.EventRaidersPages = (() => {
                             </svg>
                         `;
                     } else {
-                        anchor.href = url;
+                        const safeHref = sanitizeUrl(url, { allowRelative: false });
+                        anchor.href = safeHref;
                         anchor.target = '_blank';
                         anchor.rel = 'noopener noreferrer';
                         anchor.innerHTML = `
@@ -1946,6 +1983,7 @@ window.EventRaidersPages = (() => {
     return {
         init,
         escapeHTML,
+        sanitizeUrl,
         getShortTitle,
         formatLocalDate,
         isPastRaid,

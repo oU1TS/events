@@ -160,7 +160,8 @@ events/
 * **Sequential Dashboard Modal Stack (`app.js`):** Dashboard navigation uses `modalHistoryStack` (`openModal()`, `closeModal()`, `closeAllModals()`) so only one modal is shown at a time: opening Proposal (`#event-form-modal`), Writeup CMS (`#writeup-cms-modal`), Review (`#review-dashboard-modal`), or Moderator Management (`#mod-management-modal`) from `#dashboard-modal` pushes `#dashboard-modal` onto the stack and hides it; closing the child modal via `&times;`, `Cancel`, `Close`, or post-submission restores `#dashboard-modal` (refreshing submissions), while closing `#dashboard-modal`, clicking the backdrop outside, or pressing `Escape` closes all modals.
 * **Event Proposals & Gemini JSON Mode (`#event-form-modal`):** Logged-in members can propose new raids or edit existing ones using either **Form Mode** (with sub-events and custom links repeaters) or **Paste JSON Block** mode (with live syntax validation and bidirectional form sync), persisted to `public.event_submissions`.
 * **Review Dashboard & Live Persistence (`#review-dashboard-modal`):** Staff view pending/approved/rejected submissions with side-by-side diffs, approve/reject with notes, and export canonical-key-ordered `raids.json`. Approved submissions are cached in `localStorage` (`event_raids_approved_cache`) and synced from Supabase on load.
-* **GitOps Two-Way Sync:** Database approvals trigger `sync-database-raids.yml` (`sync-supabase-to-git.js`) via `pg_net` webhooks (`doc/db/gitops_two_way_sync_guide.md`), while Git pushes trigger `sync-git-to-supabase.js` in `notify.yml`.
+* **Database & RLS Hardening (`doc/db/event_raids_schema.sql`, `doc/db/gitops_two_way_sync_guide.md`):**
+  * Public read traffic queries sanitized PostgreSQL views (`public_approved_submissions`, `public_event_writeups`) that strip PII (`user_email`, `reviewer_email`, `author_email`, `author_student_id`), while base-table `INSERT` enforces `status = 'pending'`, `SECURITY DEFINER` helpers pin `SET search_path = public, pg_temp`, and the `pg_net` GitOps dispatch trigger fetches its GitHub PAT from **Supabase Vault**.
 
 ### N. Event Notes Hub & Temporary Writeups CMS (`#notes` & `writeups.html`)
 * **Catalog & Cross-Referencing (`pages.js`):** `renderEventNotes()` combines `notes.json`, custom `links.notes` paths from raids, and `public.event_writeups` records from Supabase—adding **`View Writeups (N)`** buttons beside **`View Notes`** or synthesizing **Community Writeups** cards for raids without canonical Markdown notes yet.
@@ -171,7 +172,22 @@ events/
 
 ## 4. Version History & Changelog
 
-### 🚀 v1.19.0 — Raid Card Link Previews & Sequential Dashboard Modals (Current)
+### 🔒 v1.19.1 — Repository Security Hardening & Credential Redaction (Current)
+* **Supabase RLS & PII Isolation (`doc/db/event_raids_schema.sql`, `uits-poets-society/schema.sql`, `app.js`, `pages.js`, `writeups.js`, `uits-poets-society/app.js`):**
+  * Fixed an `event_submissions` `INSERT` RLS bypass by requiring `status = 'pending'`, `reviewer_id IS NULL`, `reviewer_email IS NULL`, and `reviewed_at IS NULL`.
+  * Restricted raw `SELECT` access on `event_submissions`, `event_writeups`, and `poets_bulletin_entries` to owners/staff and introduced sanitized public views (`public_approved_submissions`, `public_event_writeups`, `public_poets_bulletin_entries`) that omit `user_email`, `reviewer_email`, `author_email`, and `author_student_id`.
+  * Scoped `event_roles` `SELECT` to `auth.uid() = user_id OR public.is_event_admin(auth.uid())`, pinned `SET search_path = public, pg_temp` on all `SECURITY DEFINER` RPCs/helpers, revoked `PUBLIC`/`anon` execution, and prevented non-admin/non-staff UUID enumeration via `lookup_user_id`.
+* **GitOps & CI/CD Hardening (`doc/db/gitops_two_way_sync_guide.md`, `.github/workflows/*.yml`, `.github/scripts/*.js`):**
+  * Updated `dispatch_github_sync()` to pin `SET search_path = public, net, vault, pg_temp` and load the Fine-Grained GitHub PAT from `vault.decrypted_secrets` instead of embedding tokens in SQL source code.
+  * Removed hardcoded `anon` JWT fallbacks from CI sync scripts (`sync-git-to-supabase.js`, `sync-supabase-to-git.js`, `sync-writeups-to-git.js`) and workflows (`notify.yml`, `sync-database-raids.yml`, `sync-writeups.yml`), stopped `sync-writeups-to-git.js` from writing `author_email` into `doc/writeups/*.md`, and scoped `contents: write` permissions strictly to the job level.
+* **Client XSS, URL Sanitization, CSP, Onboarding & Prompt Redaction (`pages.js`, `app.js`, `render.js`, `render.html`, `index.html`, `style.css`, `writeups.html`, `.github/scripts/generate-raid-previews.js`):**
+  * Added the direct [WhatsApp](https://chat.whatsapp.com/GWtWidJqEkA8Ak8k8q7JkL) group invite button (`.wa-btn`) to `#join` Step 3 in `index.html` / `style.css` and removed the obsolete "Save Contact" critical note box.
+  * Replaced unsafe `dashAvatar.innerHTML` + inline `onerror` interpolation in `app.js` with `document.createElement('img')` + `addEventListener('error', ...)`.
+  * Added `sanitizeUrl()` in `pages.js` (and `resolvePreviewLinkUrl()` hardening in `generate-raid-previews.js`) to block `javascript:`, `data:`, and `vbscript:` links across raid cards, modal links, and the Staff Review Dashboard.
+  * Tightened `render.js` (`securityLevel: 'strict'` for Mermaid, allowlisted remote Markdown hosts) and replaced `javascript:history.back()` in `render.html` with a progressive-enhancement JS handler.
+  * Added `<meta http-equiv="Content-Security-Policy">` and `<meta name="referrer" content="strict-origin-when-cross-origin">` across `index.html`, `render.html`, `writeups.html`, and `uits-poets-society/index.html`, and redacted raw `anon` JWTs in `doc/prompts/19...` and `doc/prompts/23...` transcripts.
+
+### 🚀 v1.19.0 — Raid Card Link Previews & Sequential Dashboard Modals
 * **Static Raid Link Preview Pages (`.github/scripts/generate-raid-previews.js`, `raids/*.html`, `404.html`):**
   * Added `.github/scripts/generate-raid-previews.js` to generate static HTML preview pages (`raids/<Raid_Num>.html`) for every event in `raids.json` (and clean up stale numeric HTML files).
   * Embedded Open Graph (`og:type`, `og:site_name`, `og:title`, `og:description`, `og:url`) and Twitter Card (`twitter:card`, `twitter:title`, `twitter:description`) metadata summarizing `raids.json` fields (type, status, date range, venue, fee, registration deadline, and details) alongside a styled fallback card displaying sub-events and resource links, plus an immediate JS redirect (`window.location.replace("../#raid-<N>")`) for human visitors.
