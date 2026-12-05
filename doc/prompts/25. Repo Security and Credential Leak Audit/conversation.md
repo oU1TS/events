@@ -395,11 +395,108 @@ Stylesheet structure maps existing social buttons cleanly, suggesting a direct e
 
 </details>
 
+### 🤖 Assistant Response
+Updated Step 3 of the `#join` onboarding section in [index.html](file:///c:/Users/gsmur/OneDrive/Documents/GitHub/events/index.html#L502-L520) and [style.css](file:///c:/Users/gsmur/OneDrive/Documents/GitHub/events/style.css#L1106-L1120):
+
+* **Removed the obsolete contact note:** Removed the `.important-note-box` (`CRITICAL NOTE` about saving the maintainer's phone number to contacts before joining) and updated the heading/description to **Join the WhatsApp Group**.
+* **Added the WhatsApp group link button:** Added `<a href="https://chat.whatsapp.com/GWtWidJqEkA8Ak8k8q7JkL" class="social-link-btn wa-btn" target="_blank" rel="noopener noreferrer">` with a WhatsApp icon matching the Step 1 social buttons.
+* **Synced Documentation & Archive:** Updated [README.md](file:///c:/Users/gsmur/OneDrive/Documents/GitHub/events/README.md#L43), [documentation.md](file:///c:/Users/gsmur/OneDrive/Documents/GitHub/events/documentation.md#L183-L184), and [doc/prompts/25. Repo Security and Credential Leak Audit/](file:///c:/Users/gsmur/OneDrive/Documents/GitHub/events/doc/prompts/25.%20Repo%20Security%20and%20Credential%20Leak%20Audit/conversation.md).
+
+---
+
+### Session Summary & Suggested Git Commit
+All security hardening, credential redaction, and onboarding updates from this session are archived in [doc/prompts/25. Repo Security and Credential Leak Audit/](file:///c:/Users/gsmur/OneDrive/Documents/GitHub/events/doc/prompts/25.%20Repo%20Security%20and%20Credential%20Leak%20Audit/conversation.md).
+
+```text
+security: harden Supabase RLS, client XSS/URL checks, CI syncs, and update #join WhatsApp link
+
+- Enforce pending-only inserts on event_submissions to prevent moderation bypass
+- Restrict raw SELECT on event_submissions, event_writeups, and poets_bulletin_entries and expose sanitized public views omitting email/student_id PII
+- Pin search_path, revoke PUBLIC/anon execute, and guard UUID enumeration on SECURITY DEFINER helpers; scope event_roles SELECT to own user or admins
+- Update GitOps trigger guide to load Fine-Grained GitHub PATs from Supabase Vault
+- Add sanitizeUrl() across pages.js, app.js, and generate-raid-previews.js; replace unsafe avatar innerHTML/onerror with DOM APIs
+- Tighten render.js (Mermaid strict mode, GitHub/same-origin URL allowlist) and add CSP + referrer meta tags across HTML entry points
+- Remove hardcoded anon JWT fallbacks from CI scripts/workflows, scope job permissions, and redact JWTs in doc/prompts transcripts
+- Add direct WhatsApp group invite button (.wa-btn) to #join Step 3 in index.html/style.css, remove obsolete contact-saving note, and sync docs (v1.19.1)
+```
+
+## Turn 4
+
+### 👤 User
+<USER_REQUEST>
+Error with Permissions-Policy header: Unrecognized feature: 'attribution-reporting'.
+Error with Permissions-Policy header: Unrecognized feature: 'private-aggregation'.
+Error with Permissions-Policy header: Unrecognized feature: 'join-ad-interest-group'.
+Error with Permissions-Policy header: Unrecognized feature: 'run-ad-auction'.
+writeups.html:1 Tracking Prevention blocked access to storage for https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.
+writeups.html:1 Tracking Prevention blocked access to storage for https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.
+writeups.html:1 Tracking Prevention blocked access to storage for https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.
+writeups.html:1 Tracking Prevention blocked access to storage for https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.
+favicon.ico:1  GET https://ou1ts.github.io/favicon.ico 404 (Not Found)
+supabase-js@2:13  GET https://bennnocwssmcpiqradvc.supabase.co/rest/v1/public_approved_submissions?select=id%2Csubmission_type%2Craid_num%2Cdata%2Ccreated_at&order=created_at.asc 404 (Not Found)
+supabase-js@2:13  GET https://bennnocwssmcpiqradvc.supabase.co/rest/v1/public_event_writeups?select=id%2Craid_num%2Craid_title%2Cuser_id%2Cauthor_name%2Cauthor_department%2Ctitle%2Ccontent%2Ctags%2Ccreated_at%2Cupdated_at&order=created_at.desc 404 (Not Found)
+writeups.js:266 Error loading event writeups: {code: 'PGRST205', details: null, hint: "Perhaps you meant the table 'public.event_writeups'", message: "Could not find the table 'public.public_event_writeups' in the schema cache"}
+
+Failed to load resource: the server responded with a status of 404 ()
+bennnocwssmcpiqradvc…r=created_at.desc:1 
+ Failed to load resource: the server responded with a status of 404 ()
+writeups.js:266
+ Error loading event writeups: 
+Object
+code
+: 
+"PGRST205"
+details
+: 
+null
+hint
+: 
+"Perhaps you meant the table 'public.event_writeups'"
+message
+: 
+"Could not find the table 'public.public_event_writeups' in the schema cache"
+[[Prototype]]
+: 
+Object
+</USER_REQUEST>
+<ADDITIONAL_METADATA>
+The current local time is: 2026-12-05T14:11:56+06:00.
+
+The user's current state is as follows:
+Active Document: c:\Users\gsmur\OneDrive\Documents\GitHub\events\index.html (LANGUAGE_UNSPECIFIED)
+Cursor is on line: 1516
+Other open documents:
+- c:\Users\gsmur\OneDrive\Documents\GitHub\events\learning.md (LANGUAGE_UNSPECIFIED)
+- c:\Users\gsmur\OneDrive\Documents\GitHub\events\documentation.md (LANGUAGE_UNSPECIFIED)
+- c:\Users\gsmur\OneDrive\Documents\GitHub\events\app.js (LANGUAGE_UNSPECIFIED)
+- c:\Users\gsmur\AppData\Local\Temp\MicrosoftEdgeDownloads\eeb4bb0f-4fe3-4b08-a0cb-abadf5d9b523\event-writeups-draft.md (LANGUAGE_UNSPECIFIED)
+- c:\Users\gsmur\OneDrive\Documents\GitHub\events\doc\db\event_raids_schema.sql (LANGUAGE_UNSPECIFIED)
+</ADDITIONAL_METADATA>
+<USER_SETTINGS_CHANGE>
+The user changed setting `Model Selection` from Gemini 4 Hydrogen (High) to Gemini 4 Hydrogen (Medium). No need to comment on this change if the user doesn't ask about it. If reporting what model you are, please use a human readable name instead of the exact string.
+</USER_SETTINGS_CHANGE>
+
+### 🧠 AI Thinking
+<details>
+<summary>Click to expand internal reasoning</summary>
+
+PostgREST returns error code PGRST205 for missing relations rather than standard PostgreSQL codes. Fallback checks targeting table existence fail because they inspect mismatched error signatures. Updating schema validation logic to catch PostgREST-specific error codes correctly triggers recovery pathways.
+
+Initial assumptions about favicon failures pointed to missing link elements, but checking specific HTML pages reveals inconsistent fallback handling across auxiliary views. Browser console warnings regarding storage access on external script CDNs originate from strict tracking prevention settings rather than application code defects.
+
+
+
+Database error handling currently checks strictly for missing table codes, missing alternative error variants related to schema cache issues. Expanding error handlers across application modules to capture broader status codes ensures resilience. Adding an inline SVG favicon asset directly into the document head structure completes the presentation updates.
+
+
+
+</details>
+
 
 ### 🤖 Assistant Response (Pre-Commit)
 > *(Note: This pre-commit block will be replaced verbatim from `transcript_full.jsonl` on the next sync.)*
 
-Updated Step 3 in `#join` inside [index.html](file:///c:/Users/gsmur/OneDrive/Documents/GitHub/events/index.html#L502-L520) and [style.css](file:///c:/Users/gsmur/OneDrive/Documents/GitHub/events/style.css#L1106-L1120):
-- Replaced the "Save Contact & Join" copy and removed the `.important-note-box` ("CRITICAL NOTE" about adding the maintainer's phone number to contacts).
-- Added the direct **[WhatsApp](https://chat.whatsapp.com/GWtWidJqEkA8Ak8k8q7JkL)** group invite button (`class="social-link-btn wa-btn"`, `target="_blank" rel="noopener noreferrer"`) matching the Step 1 social link buttons.
-- Synchronized [README.md](file:///c:/Users/gsmur/OneDrive/Documents/GitHub/events/README.md#L43) and [documentation.md](file:///c:/Users/gsmur/OneDrive/Documents/GitHub/events/documentation.md#L183-L184).
+Fixed the Supabase `PGRST205` fallback and `writeups.html` favicon 404:
+- Added `isMissingRelationError(error)` across [pages.js](file:///c:/Users/gsmur/OneDrive/Documents/GitHub/events/pages.js), [app.js](file:///c:/Users/gsmur/OneDrive/Documents/GitHub/events/app.js), [writeups.js](file:///c:/Users/gsmur/OneDrive/Documents/GitHub/events/writeups.js), and [uits-poets-society/app.js](file:///c:/Users/gsmur/OneDrive/Documents/GitHub/events/uits-poets-society/app.js) to handle PostgREST `PGRST205` / `PGRST204` (`schema cache`) alongside PostgreSQL `42P01`, so clients cleanly fall back to `event_writeups` / `event_submissions` until [doc/db/event_raids_schema.sql](file:///c:/Users/gsmur/OneDrive/Documents/GitHub/events/doc/db/event_raids_schema.sql) is run in Supabase.
+- Added an inline SVG `<link rel="icon">` to [writeups.html](file:///c:/Users/gsmur/OneDrive/Documents/GitHub/events/writeups.html) to eliminate the `/favicon.ico` 404.
+- Note: `Permissions-Policy` (`attribution-reporting`, `private-aggregation`, etc.) and `Tracking Prevention blocked access to storage` are browser/GitHub Pages CDN messages outside application code.

@@ -8,6 +8,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const pages = window.EventRaidersPages;
     const escapeHTML = pages.escapeHTML;
     const sanitizeUrl = pages.sanitizeUrl;
+    const isMissingRelationError = pages.isMissingRelationError;
 
     // Cache UI Selectors
     const appThemeToggle = document.getElementById('theme-toggle');
@@ -2440,7 +2441,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 .select(publicCols)
                 .order('created_at', { ascending: true });
 
-            if (error && (error.code === '42P01' || (error.message && error.message.includes('does not exist')))) {
+            if (error && isMissingRelationError(error)) {
                 const fallback = await supabaseClient
                     .from('event_submissions')
                     .select(publicCols)
@@ -3099,7 +3100,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 .eq('raid_num', raidNum)
                 .limit(1);
 
-            if (error && (error.code === '42P01' || (error.message && error.message.includes('does not exist')))) {
+            if (error && isMissingRelationError(error)) {
                 const fallback = await supabaseClient
                     .from('event_submissions')
                     .select('raid_num, data')

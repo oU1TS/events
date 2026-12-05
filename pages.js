@@ -43,6 +43,14 @@ window.EventRaidersPages = (() => {
     /* ==========================================================================
        Shared Page Utilities
        ========================================================================== */
+    function isMissingRelationError(error) {
+        if (!error) return false;
+        return error.code === '42P01'
+            || error.code === 'PGRST205'
+            || error.code === 'PGRST204'
+            || /does not exist|schema cache/i.test(error.message || '');
+    }
+
     function escapeHTML(str) {
         if (!str) return '';
         return String(str)
@@ -409,7 +417,7 @@ window.EventRaidersPages = (() => {
                 .select(writeupCols)
                 .order('created_at', { ascending: false });
 
-            if (error && (error.code === '42P01' || (error.message && error.message.includes('does not exist')))) {
+            if (error && isMissingRelationError(error)) {
                 const fallback = await supabase
                     .from('event_writeups')
                     .select(writeupCols)
@@ -419,7 +427,7 @@ window.EventRaidersPages = (() => {
             }
 
             if (error) {
-                if (error.code === '42P01' || (error.message && error.message.includes('does not exist'))) {
+                if (isMissingRelationError(error)) {
                     eventWriteupsData = [];
                     hasLoadedWriteups = true;
                     return eventWriteupsData;
@@ -1984,6 +1992,7 @@ window.EventRaidersPages = (() => {
         init,
         escapeHTML,
         sanitizeUrl,
+        isMissingRelationError,
         getShortTitle,
         formatLocalDate,
         isPastRaid,

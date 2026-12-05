@@ -92,6 +92,14 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
     }
 
+    function isMissingRelationError(error) {
+        if (!error) return false;
+        return error.code === '42P01'
+            || error.code === 'PGRST205'
+            || error.code === 'PGRST204'
+            || /does not exist|schema cache/i.test(error.message || '');
+    }
+
     function escapeHTML(str) {
         if (!str) return '';
         return String(str)
@@ -201,7 +209,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                     .select('id, submission_type, raid_num, data, created_at')
                     .order('created_at', { ascending: true });
 
-                if (error && (error.code === '42P01' || (error.message && error.message.includes('does not exist')))) {
+                if (error && isMissingRelationError(error)) {
                     const fallback = await supabaseClient
                         .from('event_submissions')
                         .select('id, submission_type, raid_num, data, created_at')
@@ -242,7 +250,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 .select(writeupCols)
                 .order('created_at', { ascending: false });
 
-            if (error && (error.code === '42P01' || (error.message && error.message.includes('does not exist')))) {
+            if (error && isMissingRelationError(error)) {
                 const fallback = await supabaseClient
                     .from('event_writeups')
                     .select(writeupCols)
@@ -252,7 +260,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             }
 
             if (error) {
-                if (error.code === '42P01' || (error.message && error.message.includes('does not exist'))) {
+                if (isMissingRelationError(error)) {
                     renderErrorState("The 'event_writeups' table has not been initialized yet. Please run doc/db/event_raids_schema.sql in Supabase SQL Editor.");
                     return;
                 }
