@@ -68,7 +68,7 @@ function isPastRaid(raid) {
 const activeRaids = raids.filter(r => !isPastRaid(r));
 
 const rssItemsXml = activeRaids.map(raid => {
-    const raidUrl = `${SITE_URL}#raid-${raid.Raid_Num}`;
+    const raidUrl = `${SITE_URL}raids/${raid.Raid_Num}.html`;
     const pubDate = formatDateToRFC822(raid.startDate || raid.endDate);
     
     // Build subEvents list HTML

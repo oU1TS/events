@@ -8,9 +8,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     const themeToggle = document.getElementById('theme-toggle');
     const raidFilterSelect = document.getElementById('writeups-raid-filter');
     const authorFilterSelect = document.getElementById('writeups-author-filter');
-    const authorsPanel = document.getElementById('authors-panel');
-    const authorsStrip = document.getElementById('writeups-authors-strip');
-    const authorsCountLabel = document.getElementById('authors-count-label');
+    const heroBannerEl = document.getElementById('writeups-hero-banner');
+    const toggleBannerBtn = document.getElementById('toggle-banner-btn');
     const feedContainer = document.getElementById('writeups-feed');
     const scopeTagEl = document.getElementById('writeups-scope-tag');
     const pageHeadingEl = document.getElementById('writeups-page-heading');
@@ -33,6 +32,46 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (isNaN(selectedRaidNum)) selectedRaidNum = null;
     let selectedAuthorKey = 'all';
     let expandedWriteupId = null;
+    let bannerMinimizeTimer = null;
+    let hasUserToggledBanner = false;
+
+    function setBannerMinimized(minimized) {
+        if (!heroBannerEl) return;
+        heroBannerEl.classList.toggle('minimized', Boolean(minimized));
+        if (toggleBannerBtn) {
+            toggleBannerBtn.setAttribute('aria-expanded', minimized ? 'false' : 'true');
+            toggleBannerBtn.setAttribute('aria-label', minimized ? 'Expand overview' : 'Minimize overview');
+            toggleBannerBtn.title = minimized ? 'Expand overview' : 'Minimize overview';
+        }
+    }
+
+    function scheduleBannerAutoMinimize() {
+        if (bannerMinimizeTimer) {
+            clearTimeout(bannerMinimizeTimer);
+        }
+        if (hasUserToggledBanner || !heroBannerEl) return;
+        bannerMinimizeTimer = setTimeout(() => {
+            bannerMinimizeTimer = null;
+            if (hasUserToggledBanner || !heroBannerEl) return;
+            const activeEl = document.activeElement;
+            const isInteractingWithBanner = activeEl && heroBannerEl.contains(activeEl);
+            if (!isInteractingWithBanner) {
+                setBannerMinimized(true);
+            }
+        }, 3500);
+    }
+
+    if (toggleBannerBtn && heroBannerEl) {
+        toggleBannerBtn.addEventListener('click', () => {
+            hasUserToggledBanner = true;
+            if (bannerMinimizeTimer) {
+                clearTimeout(bannerMinimizeTimer);
+                bannerMinimizeTimer = null;
+            }
+            const nextState = !heroBannerEl.classList.contains('minimized');
+            setBannerMinimized(nextState);
+        });
+    }
 
     /* ==========================================================================
        Theme Sync (Consistent with index.html & render.html)
@@ -198,7 +237,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     function renderErrorState(message) {
-        if (authorsPanel) authorsPanel.style.display = 'none';
         if (feedContainer) {
             feedContainer.innerHTML = `
                 <div class="writeups-empty-state">
@@ -316,7 +354,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
     }
 
-    function renderAuthorsPanel(scopedWriteups) {
+    function populateAuthorFilter(scopedWriteups) {
         const authorMap = new Map();
         scopedWriteups.forEach(w => {
             const key = getAuthorKey(w);
@@ -324,7 +362,6 @@ document.addEventListener('DOMContentLoaded', async () => {
                 authorMap.set(key, {
                     key,
                     name: w.author_name || w.author_email || 'Contributor',
-                    department: w.author_department || '',
                     count: 0
                 });
             }
@@ -333,7 +370,6 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         const authors = [...authorMap.values()];
 
-        // Populate author dropdown
         if (authorFilterSelect) {
             const prevVal = selectedAuthorKey;
             authorFilterSelect.innerHTML = '<option value="all">All Contributing Authors</option>';
@@ -346,41 +382,6 @@ document.addEventListener('DOMContentLoaded', async () => {
             selectedAuthorKey = authorMap.has(prevVal) ? prevVal : 'all';
             authorFilterSelect.value = selectedAuthorKey;
         }
-
-        if (authors.length === 0) {
-            authorsPanel.style.display = 'none';
-            return;
-        }
-
-        authorsPanel.style.display = 'block';
-        authorsCountLabel.textContent = `${authors.length} author${authors.length === 1 ? '' : 's'} • ${scopedWriteups.length} writeup${scopedWriteups.length === 1 ? '' : 's'}`;
-        authorsStrip.innerHTML = '';
-
-        const allChip = document.createElement('button');
-        allChip.type = 'button';
-        allChip.className = `author-chip${selectedAuthorKey === 'all' ? ' active' : ''}`;
-        allChip.innerHTML = `<span>All Authors</span><span class="author-chip-count">${scopedWriteups.length}</span>`;
-        allChip.addEventListener('click', () => {
-            selectedAuthorKey = 'all';
-            renderPage();
-        });
-        authorsStrip.appendChild(allChip);
-
-        authors.forEach(a => {
-            const chip = document.createElement('button');
-            chip.type = 'button';
-            chip.className = `author-chip${selectedAuthorKey === a.key ? ' active' : ''}`;
-            chip.innerHTML = `
-                <span class="author-chip-avatar">${escapeHTML(getInitials(a.name))}</span>
-                <span>${escapeHTML(a.name)}${a.department ? ` (${escapeHTML(a.department)})` : ''}</span>
-                <span class="author-chip-count">${a.count}</span>
-            `;
-            chip.addEventListener('click', () => {
-                selectedAuthorKey = selectedAuthorKey === a.key ? 'all' : a.key;
-                renderPage();
-            });
-            authorsStrip.appendChild(chip);
-        });
     }
 
     function renderWriteupsFeed(writeups) {
@@ -520,7 +521,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     function renderPage() {
         renderContextBanner();
         const scoped = getScopedWriteupsByRaid();
-        renderAuthorsPanel(scoped);
+        populateAuthorFilter(scoped);
         const filtered = getFilteredWriteups();
         renderWriteupsFeed(filtered);
     }
@@ -817,6 +818,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     initTheme();
     initSupabase();
+    scheduleBannerAutoMinimize();
     await Promise.all([loadSessionAndRole(), loadStaticCatalogs()]);
     await loadWriteups();
 });

@@ -807,7 +807,6 @@ body.light-theme .copy-raid-content-btn.copied {
     transition: none !important;
     animation: highlightPulse 2.1s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     z-index: 10;
-    border-color: var(--accent) !important;
     will-change: box-shadow;
     backface-visibility: hidden;
     -webkit-backface-visibility: hidden;
@@ -2527,7 +2526,6 @@ body.light-theme .day-events-overlay {
     transition: none !important;
     animation: highlightPulse 2.1s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     z-index: 10;
-    border-color: var(--accent) !important;
     will-change: box-shadow;
     backface-visibility: hidden;
     -webkit-backface-visibility: hidden;

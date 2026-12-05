@@ -29,7 +29,7 @@ Then follow these steps:
 ## 🌟 Key Features
 
 1. **Single Page Application (SPA) & Modular Architecture:** Seamless navigation using URL hash routing (`#home`, `#raids`, `#notes`, `#join`, `#learn-more`, plus `#raid-<N>` and `#note-<id>` deep links) allowing full browser back/forward history and direct bookmarking. Page-specific `#raids` and `#notes` controllers live in [`pages.js`](pages.js), isolated from the core router, caching, and auth engine in [`app.js`](app.js).
-2. **Compact Raid Cards, Details Modal & FLIP Animation:** Event cards render as compact summary cards with selectable titles (`user-select: text` with drag/double-click guards), dates, category tags, status badges, venue corner badges, authenticated **Edit** shortcuts, and protruding top-right deep-link copy buttons. Clicking a card or its expand button opens `#raid-details-modal` with a smooth FLIP expand/minimize animation revealing the full description, venue, fees, registration deadline, collapsible multi-day schedule drawers, resource/`View Notes` links, **Add Writeup**, and a **Copy Details** formatter for instant sharing on WhatsApp or Discord.
+2. **Compact Raid Cards, Details Modal, Link Previews & FLIP Animation:** Event cards render as compact summary cards with selectable titles (`user-select: text` with drag/double-click guards), dates, category tags, status badges, venue corner badges, authenticated **Edit** shortcuts, and protruding top-right copy buttons generating shareable `raids/<N>.html` Open Graph preview links (redirecting visitors to `#raid-<N>`). Clicking a card or its expand button opens `#raid-details-modal` with a smooth FLIP expand/minimize animation revealing the full description, venue, fees, registration deadline, collapsible multi-day schedule drawers, resource/`View Notes` links, **Add Writeup**, and a **Copy Details** formatter for instant sharing on WhatsApp or Discord.
 3. **Past Raids Toggle & Auto-Unhide:** Past campaigns are hidden by default (`showPastRaids = false`) to emphasize active events. Features inline and stacked floating eye toggle buttons to reveal/hide past campaigns on demand. Direct navigation to past raid URLs (`#raid-<N>`) automatically unhides past campaigns and updates toggle states.
 4. **Dynamic Event Notes Hub & Temporary Writeups CMS:** The `#notes` tab loads curated reports from `notes.json` (`doc/notes/*.md`), cross-references `public.event_writeups` in Supabase to show **`View Writeups (N)`** buttons beside **`View Notes`** (or synthesized **Community Writeups** cards), and provides protruding **Copy Link** buttons (`#note-<id>`). Logged-in contributors can compose writeups for listed events in `#writeup-cms-modal` with debounced `localStorage` draft auto-saving, or browse/compile all author writeups into YAML-front-mattered Markdown drafts on the dedicated [`writeups.html`](writeups.html) page (featuring single-open accordion cards and author/event filters).
 5. **Interactive Campaign Calendar:** Visual month-by-month calendar modal opening dynamically to the current system month, with overlap count badges, day events overlay list, past-only date cell graying, and scroll viewport-tracking floating activation button.
@@ -39,7 +39,7 @@ Then follow these steps:
    * **Dark Mode (Default):** Tech-noir style featuring black/charcoal backgrounds and gold accents.
    * **Light Mode:** Fresh vibrant style featuring white, sky-blue, and emerald-green highlights.
    * Theme choices automatically persist via `localStorage` and synchronize across `index.html`, `render.html`, and `writeups.html`.
-9. **Central Supabase Auth, Event Proposals & Staff Review Dashboard:** Connects to the central oU1TS Supabase database (`env-config.js`) for email/password and Google OAuth login, Guild Dashboard (`#desktop-auth-btn` / `#mobile-auth-btn`), and a one-time dismissable first-time visitor login toast. Authenticated members can propose new raids or edit existing ones via **Form Mode** or **Paste JSON Block** mode (`#event-form-modal`), while Admins/Moderators review side-by-side diffs and manage roles in `#review-dashboard-modal` and `#mod-management-modal`.
+9. **Central Supabase Auth, Sequential Dashboard, Event Proposals & Staff Review Console:** Connects to the central oU1TS Supabase database (`env-config.js`) for email/password and Google OAuth login, sequential single-modal Guild Dashboard navigation (`#desktop-auth-btn` / `#mobile-auth-btn` where closing Proposal/Writeup/Review/Mod modals returns to the User Dashboard, and Escape/backdrop/Dashboard close exits all), and a one-time dismissable first-time visitor login toast. Authenticated members can propose new raids or edit existing ones via **Form Mode** or **Paste JSON Block** mode (`#event-form-modal`), while Admins/Moderators review side-by-side diffs and manage roles in `#review-dashboard-modal` and `#mod-management-modal`.
 10. **Step-by-Step Onboarding:** Clear onboarding checklist inside `#join` to help students link up with maintainers, submit their Student ID verification, and synchronize their WhatsApp chat histories.
 11. **Markdown Notes Integration:** A built-in local Markdown reader (`render.html` + `render.js`) to view delegation guidelines, preparation lists, and checklists directly on the website with theme sync, code highlighting, KaTeX math support, slide-out TOC, and YAML front matter tag search.
 12. **Local Cache-First Sync:** Aggressively fetches `tracker.json` using `{ cache: 'no-cache' }` on page load to compare remote counts/timestamps against `localStorage` (`ev_tracker`), flushing local caches and reloading `raids.json`, `notes.json`, and writeups when updates exist.
@@ -56,6 +56,7 @@ Then follow these steps:
 events/
 ├── .github/
 │   ├── scripts/
+│   │   ├── generate-raid-previews.js # Static Open Graph & Twitter link preview page generator (raids/*.html)
 │   │   ├── generate-rss.js          # Automated RSS 2.0 feed generator script
 │   │   ├── send-push.js             # OneSignal REST API automated Node.js dispatch script
 │   │   ├── sync-supabase-to-git.js  # Fetches approved proposals from Supabase & updates raids.json
@@ -65,6 +66,7 @@ events/
 │       ├── notify.yml               # GHA event notification and alerting pipeline
 │       └── sync-database-raids.yml  # Bidirectional GitOps sync pipeline (cron, dispatch, manual)
 ├── .nojekyll                     # Disables Jekyll processing on GitHub Pages
+├── 404.html                     # Fallback redirector for unsynced /raids/<N>.html paths
 ├── env-config.js                # Central Supabase project URL & public anon key configuration
 ├── feed.xml                     # Live RSS 2.0 XML syndication feed
 ├── index.html                   # Main SPA layout skeleton (with OneSignal SDK integration & RSS discovery)
@@ -78,6 +80,7 @@ events/
 ├── learning.md                  # Comprehensive JS code architecture & learning guide
 ├── notes.json                   # Dynamic data file cataloging event delegation notes & guides
 ├── raids.json                   # Dynamic data file containing past and upcoming raid campaigns
+├── raids/                       # Auto-generated static Open Graph preview & redirect pages (raids/<N>.html)
 ├── render.html                  # Local Markdown document rendering viewer
 ├── render.js                    # Markdown viewer controller, tag search, and theme synchronization
 ├── documentation.md             # Detailed project documentation and architecture specs

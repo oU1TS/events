@@ -9,6 +9,8 @@ window.EventRaidersPages = (() => {
     // Module State
     let raidsContainer = null;
     let pastRaidsData = null;
+    let rawRaidsJsonSnapshot = null;
+    let staticRaidNums = new Set();
     let isDataLoading = false;
     let pendingRaidScroll = null;
     let pendingNoteScroll = null;
@@ -22,6 +24,7 @@ window.EventRaidersPages = (() => {
 
     let activeRaidScrollTimeout = null;
     let activeHighlightTimeout = null;
+    let activeHighlightState = { raidNum: null, startedAt: 0, durationMs: 2100 };
     let activeNoteScrollTimeout = null;
     let activeNoteHighlightTimeout = null;
     let activeRaidModalNum = null;
@@ -188,12 +191,15 @@ window.EventRaidersPages = (() => {
        #raids Page: Highlighting, Scrolling & Data Loading
        ========================================================================== */
     function stopHighlightAnimation(card) {
-        if (!card) return;
-        card.classList.remove('highlighted');
+        if (card) {
+            card.classList.remove('highlighted');
+            card.style.animationDelay = '';
+        }
         if (activeHighlightTimeout) {
             clearTimeout(activeHighlightTimeout);
             activeHighlightTimeout = null;
         }
+        activeHighlightState = { raidNum: null, startedAt: 0, durationMs: 2100 };
     }
 
     function scrollToRaid(raidNum) {
@@ -207,18 +213,27 @@ window.EventRaidersPages = (() => {
                 card.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
                 // If this card is already highlighted and actively running its pulse, do not restart
-                if (card.classList.contains('highlighted') && activeHighlightTimeout) {
+                if (activeHighlightState.raidNum === raidNum && card.classList.contains('highlighted') && activeHighlightTimeout) {
                     return;
                 }
 
-                // If another card had a highlight, remove it
+                // If another card had a highlight, remove it cleanly
                 document.querySelectorAll('.raid-card.highlighted').forEach(el => {
-                    if (el !== card) el.classList.remove('highlighted');
+                    if (el !== card) {
+                        el.classList.remove('highlighted');
+                        el.style.animationDelay = '';
+                    }
                 });
 
-                // Reset and re-apply highlight smoothly with forced reflow
+                // Reset and apply highlight smoothly with forced reflow
                 card.classList.remove('highlighted');
+                card.style.animationDelay = '';
                 void card.offsetWidth;
+                activeHighlightState = {
+                    raidNum: raidNum,
+                    startedAt: Date.now(),
+                    durationMs: 2100
+                };
                 card.classList.add('highlighted');
 
                 if (activeHighlightTimeout) {
@@ -255,13 +270,20 @@ window.EventRaidersPages = (() => {
             }
 
             const freshData = await response.json();
+            const freshSnapshot = JSON.stringify(freshData);
 
-            // If forced fresh but data is identical to what is already rendered, avoid re-rendering to prevent UI flicker
-            if (pastRaidsData && options.forceFresh && JSON.stringify(freshData) === JSON.stringify(pastRaidsData)) {
+            // Compare against raw snapshot before in-memory mutations (isPastRaid / approved cache) to avoid redundant re-renders
+            if (pastRaidsData && options.forceFresh && freshSnapshot === rawRaidsJsonSnapshot) {
                 return;
             }
 
+            rawRaidsJsonSnapshot = freshSnapshot;
             pastRaidsData = freshData;
+            staticRaidNums = new Set(
+                Array.isArray(freshData)
+                    ? freshData.map(r => r && r.Raid_Num).filter(n => n !== undefined && n !== null)
+                    : []
+            );
 
             // 1. Immediately apply cached approved submissions from localStorage
             if (appContext.applyCachedApprovedSubmissions) {
@@ -623,6 +645,32 @@ window.EventRaidersPages = (() => {
     /* ==========================================================================
        #raids Page: Raid Card Formatting, Badges, Modal & Grid Rendering
        ========================================================================== */
+    function getPortalBaseUrl() {
+        const cleanHref = window.location.href.split('#')[0].split('?')[0];
+        if (window.location.protocol === 'file:') {
+            return cleanHref.replace(/[^/]*$/, '');
+        }
+        let pathname = window.location.pathname || '/';
+        if (/\/index\.html$/i.test(pathname)) {
+            pathname = pathname.replace(/index\.html$/i, '');
+        } else if (!pathname.endsWith('/')) {
+            pathname = `${pathname}/`;
+        }
+        return `${window.location.origin}${pathname}`;
+    }
+
+    function getRaidShareUrl(raidOrNum) {
+        const raidNum = (raidOrNum && typeof raidOrNum === 'object') ? raidOrNum.Raid_Num : raidOrNum;
+        const baseUrl = getPortalBaseUrl();
+        if (raidNum === undefined || raidNum === null) {
+            return baseUrl;
+        }
+        if (window.location.protocol !== 'file:' && staticRaidNums.has(raidNum)) {
+            return `${baseUrl}raids/${encodeURIComponent(raidNum)}.html`;
+        }
+        return `${baseUrl}#raid-${encodeURIComponent(raidNum)}`;
+    }
+
     function formatRaidCardText(raid) {
         if (!raid) return '';
         const lines = [];
@@ -695,7 +743,7 @@ window.EventRaidersPages = (() => {
 
         // Deep Link back to this card on Event Raiders
         if (raid.Raid_Num !== undefined && raid.Raid_Num !== null) {
-            const raidUrl = window.location.origin + window.location.pathname.replace(/[^/]*$/, '') + '#raid-' + raid.Raid_Num;
+            const raidUrl = getRaidShareUrl(raid);
             lines.push('');
             lines.push(`🌐 Event Raiders: ${raidUrl}`);
         }
@@ -833,7 +881,7 @@ window.EventRaidersPages = (() => {
             copyLinkBtn.classList.remove('copied');
             copyLinkBtn.innerHTML = copyIconSvg;
             copyLinkBtn.onclick = () => {
-                const raidUrl = window.location.href.split('#')[0] + '#raid-' + raid.Raid_Num;
+                const raidUrl = getRaidShareUrl(raid);
                 navigator.clipboard.writeText(raidUrl).then(() => {
                     copyLinkBtn.classList.add('copied');
                     copyLinkBtn.innerHTML = checkIconSvg;
@@ -1158,15 +1206,23 @@ window.EventRaidersPages = (() => {
             card.className = 'raid-card parent-raid-card';
             card.id = `raid-card-${raid.Raid_Num}`;
 
-            // Restore active highlight if re-rendered during pulse animation
-            if (highlightedCardId === card.id) {
-                card.classList.add('highlighted');
-                const onRestoreAnimationEnd = (e) => {
-                    if (e.target !== card || e.animationName !== 'highlightPulse') return;
-                    card.removeEventListener('animationend', onRestoreAnimationEnd);
-                    card.classList.remove('highlighted');
-                };
-                card.addEventListener('animationend', onRestoreAnimationEnd);
+            // Restore active highlight seamlessly at current elapsed frame if re-rendered mid-pulse
+            if (highlightedCardId === card.id && activeHighlightState.raidNum === raid.Raid_Num && activeHighlightTimeout) {
+                const elapsed = Math.max(0, Date.now() - activeHighlightState.startedAt);
+                if (elapsed < activeHighlightState.durationMs) {
+                    card.style.animationDelay = `-${elapsed}ms`;
+                    card.classList.add('highlighted');
+                    const onRestoreAnimationEnd = (e) => {
+                        if (e.target !== card || e.animationName !== 'highlightPulse') return;
+                        card.removeEventListener('animationend', onRestoreAnimationEnd);
+                        stopHighlightAnimation(card);
+                    };
+                    card.addEventListener('animationend', onRestoreAnimationEnd);
+                    clearTimeout(activeHighlightTimeout);
+                    activeHighlightTimeout = setTimeout(() => {
+                        stopHighlightAnimation(card);
+                    }, Math.max(50, 2200 - elapsed));
+                }
             }
 
             // Create Summary Header Element
@@ -1240,7 +1296,7 @@ window.EventRaidersPages = (() => {
 
             // Protruding Copy Link Button at top-right corner of card
             const copyBtn = createCopyLinkButton(
-                () => window.location.href.split('#')[0] + '#raid-' + raid.Raid_Num,
+                () => getRaidShareUrl(raid),
                 'Copy link to this raid'
             );
 

@@ -33,15 +33,16 @@ jobs:
         run: |
           node .github/scripts/sync-supabase-to-git.js
           node .github/scripts/generate-rss.js
+          node .github/scripts/generate-raid-previews.js
 
       - name: Commit and Push Synchronization Updates
         run: |
           git config --global user.name "github-actions[bot]"
           git config --global user.email "github-actions[bot]@users.noreply.github.com"
           
-          git add raids.json tracker.json feed.xml || true
+          git add raids.json tracker.json feed.xml raids || true
           if [ -d "events" ]; then
-            git add events/raids.json events/tracker.json events/feed.xml || true
+            git add events/raids.json events/tracker.json events/feed.xml events/raids || true
           fi
 
           if ! git diff --cached --quiet; then

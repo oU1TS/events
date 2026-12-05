@@ -5,12 +5,12 @@
     <link>https://ou1ts.github.io/events/</link>
     <description>Live feed of active tech contests, hackathons, olympiads, and symposiums for UITS students.</description>
     <language>en-us</language>
-    <lastBuildDate>Thu, 03 Dec 2026 14:08:31 GMT</lastBuildDate>
+    <lastBuildDate>Sat, 05 Dec 2026 07:00:19 GMT</lastBuildDate>
     <atom:link href="https://ou1ts.github.io/events/feed.xml" rel="self" type="application/rss+xml" />
 
     <item>
       <title><![CDATA[[Olympiad / Carnival] International Quantum Olympiad (IQO) 2026]]></title>
-      <link>https://ou1ts.github.io/events/#raid-24</link>
+      <link>https://ou1ts.github.io/events/raids/24.html</link>
       <guid isPermaLink="false">uits-raid-24</guid>
       <pubDate>Sun, 27 Dec 2026 00:00:00 GMT</pubDate>
       <category><![CDATA[Olympiad / Carnival]]></category>
@@ -22,12 +22,12 @@
       <p><strong>Details:</strong> Organized by Qubit Education and International Education Summit under the theme &apos;Think Quantum, Solve Quantum!&apos; to coincide with the International Year of Quantum (2025–2026), the inaugural International Quantum Olympiad (IQO) 2026 invites Senior Category teams (3 undergraduate or postgraduate students aged 18–25 as of December 2026) to compete on a global stage. Endorsed for UITS CSE students by Head of Department Mostafijur Rahman and coordinated regionally by Nazia Tahsin, the competition evaluates participants across six core quantum domains.</p>
       <h4>Sub-Events:</h4><ul><li><strong>Primary Online Application &amp; Nomination:</strong> Free online registration closing on November 30, 2026, for 3-member student teams nominated by their respective university departments.</li><li><strong>Grand Finale (Kuala Lumpur, Malaysia):</strong> Held from December 27–29, 2026 (website also notes December 28–31, 2026) at KLCC, examining finalists across six domains: Quantum Mechanics and Foundations, Quantum Computing and Algorithms, Quantum Information Theory, Quantum Optics and Photonics, Condensed Matter and Quantum Materials, and Experimental Design and Quantum Sensing.</li></ul>
       <h4>Related Links:</h4><ul><li><a href="https://www.quantumolympiad.com/">Event Website</a></li><li><a href="mailto:info@quantumolympiad.com">Secretariat Email</a></li></ul>
-      <p><a href="https://ou1ts.github.io/events/#raid-24">View Full Raid on UITS Event Raiders &rarr;</a></p>]]></description>
+      <p><a href="https://ou1ts.github.io/events/raids/24.html">View Full Raid on UITS Event Raiders &rarr;</a></p>]]></description>
     </item>
 
     <item>
       <title><![CDATA[[Conferences / Webinars] GDG Dhaka DevFest 2026]]></title>
-      <link>https://ou1ts.github.io/events/#raid-23</link>
+      <link>https://ou1ts.github.io/events/raids/23.html</link>
       <guid isPermaLink="false">uits-raid-23</guid>
       <pubDate>Tue, 01 Dec 2026 00:00:00 GMT</pubDate>
       <category><![CDATA[Conferences / Webinars]]></category>
@@ -39,29 +39,12 @@
       <p><strong>Details:</strong> Organized by Google Developer Group (GDG) Dhaka, DevFest 2026 is the community&apos;s flagship annual developer conference bringing together software engineers, students, tech leads, and innovators across Bangladesh. The event features technical keynotes, hands-on codelabs, and interactive sessions covering Android, Web, Cloud, AI/ML, and Google developer technologies.</p>
       <h4>Sub-Events:</h4><ul><li><strong>Technical Sessions &amp; Codelabs:</strong> Deep-dive talks, workshops, and community networking focused on Google Cloud, Gemini/AI integration, mobile engineering, and modern web architectures.</li></ul>
       <h4>Related Links:</h4><ul><li><a href="https://gdgdhaka.org/">Organizer Site</a></li><li><a href="https://gdgdhaka.org/rsvp/gdg-dhaka-devfest-2026">RSVP / Event Portal</a></li></ul>
-      <p><a href="https://ou1ts.github.io/events/#raid-23">View Full Raid on UITS Event Raiders &rarr;</a></p>]]></description>
-    </item>
-
-    <item>
-      <title><![CDATA[[Olympiad / Carnival] 17th National Undergraduate Mathematics Olympiad 2026]]></title>
-      <link>https://ou1ts.github.io/events/#raid-22</link>
-      <guid isPermaLink="false">uits-raid-22</guid>
-      <pubDate>Fri, 06 Nov 2026 00:00:00 GMT</pubDate>
-      <category><![CDATA[Olympiad / Carnival]]></category>
-      <description><![CDATA[<p><strong>Category:</strong> Olympiad / Carnival</p>
-      <p><strong>Date:</strong> 6 November – 4 December 2026</p>
-      <p><strong>Registration Deadline:</strong> 2026-10-30</p>
-      <p><strong>Venue:</strong> Regional Centers (BRAC University for Dhaka North, CoU, IU, GSTU, SUST, RU, Premier University, HSTU) &amp; A F Mujibur Rahman Ganit Bhaban, DU (Final Round)</p>
-      <p><strong>Fee:</strong> 200 BDT (Registration fee; online payment gateway processing may incur nominal additional charge)</p>
-      <p><strong>Details:</strong> Jointly organized by the Bangladesh Mathematical Society and the A F Mujibur Rahman Foundation, the 17th National Undergraduate Mathematics Olympiad 2026 is designed for undergraduate students—preferably from STEM disciplines—enrolled in universities and colleges across Bangladesh. Participants must be 23 years of age or younger by July 2027 (in alignment with the International Mathematics Competition [IMC]) with no minimum age constraint. All participants receive a T-shirt and certificate; final top 10 winners receive cash prizes, and the top 3 contestants earn fully sponsored participation at IMC 2027. The Olympiad covers Algebra, Real &amp; Complex Analysis, and Geometry &amp; Combinatorics.</p>
-      <h4>Sub-Events:</h4><ul><li><strong>Regional Olympiad Rounds (6 November 2026):</strong> Conducted across 8 regional zones on Friday, 6 November 2026: Dhaka North (BRAC University), Dhaka South (Comilla University), Khulna (Islamic University), Barishal (Gopalganj Science &amp; Technology University), Sylhet (SUST), Rajshahi (University of Rajshahi), Chittagong (Premier University), and Rangpur (HSTU). Features a 2-hour examination (10:00 AM – 12:00 PM) with 6–8 compulsory problems.</li><li><strong>National Final Round (4 December 2026):</strong> A 2-hour advanced problem-solving final comprising 4–6 problems held on Friday, 4 December 2026 at the Department of Applied Mathematics, A F Mujibur Rahman Ganit Bhaban, University of Dhaka.</li></ul>
-      <h4>Related Links:</h4><ul><li><a href="https://bdmathsociety.org/numo-registration/">Registration</a></li><li><a href="https://bdmathsociety.org/olympiad/17th-national-undergraduate-mathematics-olympiad-2026/">Event Modality Page</a></li><li><a href="https://bdmathsociety.org/numo-2026/">Official NUMO Portal</a></li><li><a href="https://www.du.ac.bd/body/APMAT">Final Round Host (DU APMAT)</a></li><li><a href="https://matholympiad.org.bd/bdmo-questions">Question Archives &amp; Resources</a></li><li><a href="https://numo-bracu.com/">Dhaka North Zone Portal (BRACU)</a></li></ul>
-      <p><a href="https://ou1ts.github.io/events/#raid-22">View Full Raid on UITS Event Raiders &rarr;</a></p>]]></description>
+      <p><a href="https://ou1ts.github.io/events/raids/23.html">View Full Raid on UITS Event Raiders &rarr;</a></p>]]></description>
     </item>
 
     <item>
       <title><![CDATA[[Congress] International AI Builders Congress 2026]]></title>
-      <link>https://ou1ts.github.io/events/#raid-4</link>
+      <link>https://ou1ts.github.io/events/raids/4.html</link>
       <guid isPermaLink="false">uits-raid-4</guid>
       <pubDate>Tue, 30 Jun 2026 00:00:00 GMT</pubDate>
       <category><![CDATA[Congress]]></category>
@@ -73,7 +56,7 @@
       <p><strong>Details:</strong> Hosted by CloudCamp Bangladesh, the International AI Builders Congress 2026 is a premier structural execution platform designed to transition developers, innovators, and students from localized prototypes into production-grade global solutions. The comprehensive initiative focuses on key application scopes including product building, economic development, and job creation by bridging the gap between local talent and Non-Resident Bangladeshi (NRB) technology practitioners.</p>
       <h4>Sub-Events:</h4><ul><li><strong>Program Schedule:</strong> Spans a multi-month structural continuum starting from onboarding sessions, routine technical check-ins, validation sprints, and interactive global mentorship labs, culminating in an expansive physical global gathering on December 26, 2026 (7:00 AM – 7:30 PM).</li><li><strong>Domains &amp; Challenges:</strong> Features structured development tasks running across 10 strategic technical domains and 50 global grand challenges. Highlighted areas focus on shipping secure, responsible, and enterprise-grade tools across healthcare, finance, legal networks, climate intelligence, agricultural modeling, civic frameworks, commerce, and fundamental AI infrastructure.</li><li><strong>Judging Criteria:</strong> Solutions undergo strict evaluation across core metrics: Innovation &amp; Originality (20%), Technical Execution &amp; Structural Integrity (20%), Business Model &amp; Global Sustainability Pathways (20%), alongside Measurable Real-World Impact &amp; Ethical Compliance Protocols (20%).</li><li><strong>Phases &amp; Stages:</strong> Divided into progressive execution horizons: Phase 1 maps initial team configuration, problem identification, and technical onboarding. Phase 2 covers architecture build-outs and product development sprints under global practitioners. Phase 3 drives deployment testing, real-user validations, and international scalability readiness leading up to the final showcases.</li></ul>
       <h4>Related Links:</h4><ul><li><a href="https://cloudcampbd.com/ai-builders-congress">Official Event Portal</a></li><li><a href="https://cloudcampbd.com/ai-builders-congress/register">Registration Link</a></li><li><a href="https://cloudcampbd.com/ai-builders-congress#faq">faq</a></li><li><a href="https://cloudcampbd.com/ai-builders-congress#sessions">sessions</a></li><li><a href="https://www.facebook.com/events/1351253453738188">Facebook Post</a></li></ul>
-      <p><a href="https://ou1ts.github.io/events/#raid-4">View Full Raid on UITS Event Raiders &rarr;</a></p>]]></description>
+      <p><a href="https://ou1ts.github.io/events/raids/4.html">View Full Raid on UITS Event Raiders &rarr;</a></p>]]></description>
     </item>
   </channel>
 </rss>

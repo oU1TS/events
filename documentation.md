@@ -31,6 +31,7 @@ The project is built entirely on raw, lightweight, and modern web standards: **H
 events/
 ├── .github/
 │   ├── scripts/
+│   │   ├── generate-raid-previews.js # Static Open Graph & Twitter link preview page generator (raids/*.html)
 │   │   ├── generate-rss.js          # Automated RSS 2.0 feed generator script
 │   │   ├── send-push.js             # OneSignal REST API automated Node.js dispatch script
 │   │   ├── sync-git-to-supabase.js  # Seeds Git raids.json updates into Supabase submissions table
@@ -40,6 +41,7 @@ events/
 │       ├── notify.yml               # GHA event notification, RSS compilation & deadline alert pipeline
 │       └── sync-database-raids.yml  # Bidirectional GitOps sync pipeline (cron, dispatch, manual)
 ├── .nojekyll                     # Disables Jekyll processing on GitHub Pages
+├── 404.html                     # Fallback SPA redirector for unsynced /raids/<N>.html paths
 ├── env-config.js                # Central Supabase project URL & public anon key configuration
 ├── feed.xml                     # Live RSS 2.0 XML syndication feed
 ├── index.html                   # Main SPA layout and templates (with OneSignal SDK injection & RSS discovery)
@@ -53,6 +55,7 @@ events/
 ├── learning.md                  # Comprehensive JS code learning guide
 ├── notes.json                   # Dynamic data file cataloging event delegation notes & guides
 ├── raids.json                   # Dynamic data file storing past and upcoming event lists
+├── raids/                       # Auto-generated static Open Graph preview & redirect pages (raids/<N>.html)
 ├── render.html                  # Local Markdown document rendering viewer
 ├── render.js                    # Markdown parser controller, YAML front matter tag search & theme syncing
 ├── documentation.md             # Detailed project documentation and architecture specs
@@ -111,7 +114,8 @@ events/
 ### E. Raid & Note Card Deep Linking & Highlight Animation
 * **Deep Linking:** `#raid-<number>` deep links route to `#raids`, unhide past campaigns if needed, and center/scroll the target card (`scrollToRaid()` with `scroll-margin-top: 100px` for fixed navbar clearance). Similarly, `#note-<id>` deep links route to `#notes` and trigger `scrollToNote()`.
 * **Highlight Animation:** Applies a 2.1s luminous box-shadow glow (`@keyframes highlightPulse` / `.highlighted`) with `animationend` target/name guards (`e.target !== card || e.animationName !== 'highlightPulse'`) and automatic cancellation when a user interacts with the card.
-* **Protruding Copy Link Buttons:** Both `.raid-card-wrapper` and `.note-card-wrapper` attach a protruding top-right `.copy-raid-link-btn` outside the card body via `createCopyLinkButton()`, copying the absolute `#raid-<N>` or `#note-<id>` URL with a 2-second checkmark confirmation.
+* **Protruding Copy Link Buttons:** Both `.raid-card-wrapper` and `.note-card-wrapper` attach a protruding top-right `.copy-raid-link-btn` outside the card body via `createCopyLinkButton()`, copying shareable `raids/<N>.html` Open Graph preview URLs (for static raids, falling back to `#raid-<N>` for unsynced DB-only entries) or `#note-<id>` URLs with a 2-second checkmark confirmation.
+* **Static Link Preview Pages (`raids/<N>.html` & `404.html`):** `.github/scripts/generate-raid-previews.js` compiles per-raid static HTML pages from `raids.json` featuring Open Graph (`og:title`, `og:description`, `og:url`) and Twitter Card tags with full event metadata (type, status, dates, venue, fee, registration deadline, details, sub-events, and links) plus an immediate JS redirect to `../#raid-<N>` for human visitors. `404.html` gracefully redirects `/raids/<N>.html` paths for newly approved DB entries before CI sync completes.
 
 ### F. Campaign Calendar View
 * **Campaign Calendar:** An interactive modal-based calendar (`initCalendar()` in `pages.js`) matching the `"startDate"` of each raid campaign, opening dynamically to the current system month (`new Date()`).
@@ -151,6 +155,7 @@ events/
 
 ### M. Central Supabase Auth, Event Proposals & GitOps Two-Way Sync
 * **Authentication & Roles (`env-config.js`, `app.js`):** Connects to the central oU1TS Supabase instance (`@supabase/supabase-js@2` with `safeStorage` fallback) supporting email/password and Google OAuth, role lookup in `public.event_roles` (`admin`, `mod`, `user`), desktop/mobile auth buttons (`#desktop-auth-btn`, `#mobile-auth-btn`), and Guild Dashboard / Moderator Management modals (`#mod-management-modal`).
+* **Sequential Dashboard Modal Stack (`app.js`):** Dashboard navigation uses `modalHistoryStack` (`openModal()`, `closeModal()`, `closeAllModals()`) so only one modal is shown at a time: opening Proposal (`#event-form-modal`), Writeup CMS (`#writeup-cms-modal`), Review (`#review-dashboard-modal`), or Moderator Management (`#mod-management-modal`) from `#dashboard-modal` pushes `#dashboard-modal` onto the stack and hides it; closing the child modal via `&times;`, `Cancel`, `Close`, or post-submission restores `#dashboard-modal` (refreshing submissions), while closing `#dashboard-modal`, clicking the backdrop outside, or pressing `Escape` closes all modals.
 * **Event Proposals & Gemini JSON Mode (`#event-form-modal`):** Logged-in members can propose new raids or edit existing ones using either **Form Mode** (with sub-events and custom links repeaters) or **Paste JSON Block** mode (with live syntax validation and bidirectional form sync), persisted to `public.event_submissions`.
 * **Review Dashboard & Live Persistence (`#review-dashboard-modal`):** Staff view pending/approved/rejected submissions with side-by-side diffs, approve/reject with notes, and export canonical-key-ordered `raids.json`. Approved submissions are cached in `localStorage` (`event_raids_approved_cache`) and synced from Supabase on load.
 * **GitOps Two-Way Sync:** Database approvals trigger `sync-database-raids.yml` (`sync-supabase-to-git.js`) via `pg_net` webhooks (`doc/db/gitops_two_way_sync_guide.md`), while Git pushes trigger `sync-git-to-supabase.js` in `notify.yml`.
@@ -164,7 +169,25 @@ events/
 
 ## 4. Version History & Changelog
 
-### 🚀 v1.18.0 — Temporary Event Writeups CMS & Author Compilation Hub (Current)
+### 🚀 v1.19.0 — Raid Card Link Previews & Sequential Dashboard Modals (Current)
+* **Static Raid Link Preview Pages (`.github/scripts/generate-raid-previews.js`, `raids/*.html`, `404.html`):**
+  * Added `.github/scripts/generate-raid-previews.js` to generate static HTML preview pages (`raids/<Raid_Num>.html`) for every event in `raids.json` (and clean up stale numeric HTML files).
+  * Embedded Open Graph (`og:type`, `og:site_name`, `og:title`, `og:description`, `og:url`) and Twitter Card (`twitter:card`, `twitter:title`, `twitter:description`) metadata summarizing `raids.json` fields (type, status, date range, venue, fee, registration deadline, and details) alongside a styled fallback card displaying sub-events and resource links, plus an immediate JS redirect (`window.location.replace("../#raid-<N>")`) for human visitors.
+  * Added base Open Graph & Twitter Card tags to `index.html`, added root `404.html` fallback redirection for unsynced `/raids/<N>.html` paths, updated `pages.js` (`getRaidShareUrl()`) and `.github/scripts/generate-rss.js` to reference `raids/<N>.html` for static raids, and wired the generator into `.github/workflows/deploy-pages.yml` and `.github/workflows/sync-database-raids.yml`.
+* **Sequential Single-Modal Stack for Guild Dashboard (`app.js`):**
+  * Introduced `STACKABLE_MODAL_IDS`, `modalHistoryStack`, and `closeAllModals()` in `app.js` so dashboard-launched modals (`#event-form-modal`, `#writeup-cms-modal`, `#review-dashboard-modal`, `#mod-management-modal`) render one at a time in sequence.
+  * Closing a child modal via `&times;`, `Cancel`, `Close`, or proposal submission pops `#dashboard-modal` back into view and refreshes user submission history / staff counts.
+  * Clicking outside on `.custom-modal-backdrop`, pressing `Escape`, logging out, or closing `#dashboard-modal` clears the modal stack and closes all modals.
+* **Raid Card Deep-Link Highlight Glow Anti-Flicker Fix (`pages.js`, `style.css`):**
+  * Added `rawRaidsJsonSnapshot` comparison in `loadPastRaids({ forceFresh: true })` before in-memory mutations (`isPastRaid` status updates and cached approved submission merges) to eliminate redundant grid re-renders during deep-link pulse animations.
+  * Added `activeHighlightState` elapsed-time tracking in `scrollToRaid()` and `renderRaids()` using negative CSS `animationDelay` (`-${elapsed}ms`) so any legitimate re-render (e.g. auth state resolving `Edit` buttons) continues the glow seamlessly without restarting from `0%`.
+  * Removed `border-color: var(--accent) !important;` from `.raid-card.highlighted` and `#notes-container .resource-card.highlighted` in `style.css` so `@keyframes highlightPulse` smoothly fades the border color back to `var(--border-color)` at `100%` without snapping when `.highlighted` is removed.
+* **Writeups Page Mobile Responsiveness, Auto-Minimizing Header & Streamlined Filters (`writeups.html`, `css/writeups.css`, `writeups.js`):**
+  * Added responsive breakpoints (`@media (max-width: 768px)`, `640px`, `440px`) in `css/writeups.css` for header navigation wrapping, full-width filter selects (`min-width: 0`), flexible action buttons, text wrapping on raid pills/URLs, and natural sticky-header top spacing.
+  * Added automatic minimizing of the top overview banner (`#writeups-hero-banner.minimized`) after 3.5 seconds via `scheduleBannerAutoMinimize()` (pausing if focused inside the banner, with a manual `#toggle-banner-btn` expand/collapse toggle).
+  * Removed the redundant separate `#authors-panel` ("Contributing Authors" chip strip), keeping `#writeups-author-filter` as the single author filter control.
+
+### 🚀 v1.18.0 — Temporary Event Writeups CMS & Author Compilation Hub
 * **Event Writeup CMS (`#writeup-cms-modal`):**
   * Added an authenticated CMS modal accessible from the `#notes` section toolbar (`#open-writeup-cms-btn`), Guild Dashboard (`#dash-add-writeup-btn`), and Raid Details Modal (`#raid-modal-add-writeup-btn`).
   * Enforced listed-event eligibility (`isRaidEligibleForWriteup()`): logged-in users can only publish writeups for raids listed in `raids.json` or approved in Supabase `event_submissions`.

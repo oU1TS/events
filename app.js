@@ -552,16 +552,76 @@ document.addEventListener('DOMContentLoaded', () => {
     let currentSubmissionsList = [];
     let communityUsersList = [];
 
-    // Modal Display Helpers
-    function openModal(modalId) {
+    // Modal Display & Sequential Stack Helpers
+    const STACKABLE_MODAL_IDS = new Set([
+        'dashboard-modal',
+        'event-form-modal',
+        'writeup-cms-modal',
+        'review-dashboard-modal',
+        'mod-management-modal'
+    ]);
+    const modalHistoryStack = [];
+
+    function openModal(modalId, options = {}) {
         const modal = document.getElementById(modalId);
         if (!modal) return;
+
+        const { pushPrevious = false, clearStack = false } = options;
+
+        if (clearStack) {
+            modalHistoryStack.length = 0;
+        }
+
+        if (STACKABLE_MODAL_IDS.has(modalId)) {
+            const openModals = Array.from(document.querySelectorAll('.custom-modal.open'));
+            openModals.forEach(prevModal => {
+                if (prevModal.id === modalId) return;
+                if (STACKABLE_MODAL_IDS.has(prevModal.id)) {
+                    if (pushPrevious && modalHistoryStack[modalHistoryStack.length - 1] !== prevModal.id) {
+                        modalHistoryStack.push(prevModal.id);
+                    }
+                    if (prevModal.id === 'writeup-cms-modal' && typeof flushWriteupDraftSave === 'function') {
+                        flushWriteupDraftSave();
+                    }
+                    prevModal.classList.remove('open');
+                    prevModal.setAttribute('aria-hidden', 'true');
+                }
+            });
+        }
+
         modal.classList.add('open');
         modal.setAttribute('aria-hidden', 'false');
         document.body.style.overflow = 'hidden';
     }
 
-    function closeModal(modalId) {
+    function closeAllModals() {
+        modalHistoryStack.length = 0;
+        const openModals = Array.from(document.querySelectorAll('.custom-modal.open'));
+        openModals.forEach(m => {
+            if (m.id === 'raid-details-modal') {
+                pages.closeRaidDetailsModal();
+                return;
+            }
+            if (m.id === 'writeup-cms-modal' && typeof flushWriteupDraftSave === 'function') {
+                flushWriteupDraftSave();
+            }
+            m.classList.remove('open');
+            m.setAttribute('aria-hidden', 'true');
+        });
+        const anyOpen = document.querySelectorAll('.custom-modal.open, .calendar-modal.open');
+        if (anyOpen.length === 0) {
+            document.body.style.overflow = '';
+        }
+    }
+
+    function closeModal(modalId, options = {}) {
+        const { closeAll = false } = options;
+
+        if (closeAll) {
+            closeAllModals();
+            return;
+        }
+
         if (modalId === 'raid-details-modal') {
             pages.closeRaidDetailsModal();
             return;
@@ -570,9 +630,25 @@ document.addEventListener('DOMContentLoaded', () => {
             flushWriteupDraftSave();
         }
         const modal = document.getElementById(modalId);
-        if (!modal) return;
+        if (!modal || !modal.classList.contains('open')) return;
         modal.classList.remove('open');
         modal.setAttribute('aria-hidden', 'true');
+
+        // Restore previous modal in sequential stack (e.g. closing Proposal/Review/Mod/Writeup returns to Dashboard)
+        if (STACKABLE_MODAL_IDS.has(modalId) && modalHistoryStack.length > 0) {
+            const previousModalId = modalHistoryStack.pop();
+            if (previousModalId && previousModalId !== modalId) {
+                openModal(previousModalId);
+                if (previousModalId === 'dashboard-modal' && currentSessionUser) {
+                    loadUserSubmissions();
+                    if (currentUserRole === 'admin' || currentUserRole === 'mod') {
+                        updateStaffBadgeCount();
+                    }
+                }
+                return;
+            }
+        }
+
         // Restore body scroll if no other custom modal is open
         const anyOpen = document.querySelectorAll('.custom-modal.open, .calendar-modal.open');
         if (anyOpen.length === 0) {
@@ -621,6 +697,10 @@ document.addEventListener('DOMContentLoaded', () => {
         document.querySelectorAll('[data-close-modal]').forEach(trigger => {
             trigger.addEventListener('click', (e) => {
                 e.preventDefault();
+                if (trigger.classList.contains('custom-modal-backdrop')) {
+                    closeAllModals();
+                    return;
+                }
                 const targetModalId = trigger.getAttribute('data-close-modal');
                 closeModal(targetModalId);
             });
@@ -629,8 +709,7 @@ document.addEventListener('DOMContentLoaded', () => {
         // Close on Escape key
         window.addEventListener('keydown', (e) => {
             if (e.key === 'Escape') {
-                const openModals = document.querySelectorAll('.custom-modal.open');
-                openModals.forEach(m => closeModal(m.id));
+                closeAllModals();
             }
         });
 
@@ -639,9 +718,9 @@ document.addEventListener('DOMContentLoaded', () => {
         if (desktopAuthBtn) {
             desktopAuthBtn.addEventListener('click', () => {
                 if (currentSessionUser) {
-                    openModal('dashboard-modal');
+                    openModal('dashboard-modal', { clearStack: true });
                 } else {
-                    openModal('auth-modal');
+                    openModal('auth-modal', { clearStack: true });
                 }
             });
         }
@@ -652,9 +731,9 @@ document.addEventListener('DOMContentLoaded', () => {
             mobileAuthBtn.addEventListener('click', () => {
                 closeMobileMenu();
                 if (currentSessionUser) {
-                    openModal('dashboard-modal');
+                    openModal('dashboard-modal', { clearStack: true });
                 } else {
-                    openModal('auth-modal');
+                    openModal('auth-modal', { clearStack: true });
                 }
             });
         }
@@ -772,8 +851,8 @@ document.addEventListener('DOMContentLoaded', () => {
                     await syncAuthState(data.session);
 
                     setTimeout(() => {
-                        closeModal('auth-modal');
-                        openModal('dashboard-modal');
+                        closeModal('auth-modal', { closeAll: true });
+                        openModal('dashboard-modal', { clearStack: true });
                     }, 500);
 
                 } catch (err) {
@@ -841,8 +920,8 @@ document.addEventListener('DOMContentLoaded', () => {
                         showModalAlert('auth-alert', 'Registration successful! Logging you in...', 'success');
                         await syncAuthState(data.session);
                         setTimeout(() => {
-                            closeModal('auth-modal');
-                            openModal('dashboard-modal');
+                            closeModal('auth-modal', { closeAll: true });
+                            openModal('dashboard-modal', { clearStack: true });
                         }, 800);
                     } else {
                         showModalAlert('auth-alert', 'Registration successful! Please check your email inbox to verify your account, or sign in.', 'success');
@@ -909,17 +988,16 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
                 currentSessionUser = null;
                 currentUserRole = 'user';
-                closeModal('dashboard-modal');
+                closeAllModals();
                 updateAuthUI();
                 pages.filterAndRenderRaids();
             });
         }
 
-        // 5. Dashboard Action Triggers
+        // 5. Dashboard Action Triggers (Sequential Modal Stack)
         const dashProposeBtn = document.getElementById('dash-propose-event-btn');
         if (dashProposeBtn) {
             dashProposeBtn.addEventListener('click', () => {
-                closeModal('dashboard-modal');
                 openEventFormModal('new');
             });
         }
@@ -927,7 +1005,6 @@ document.addEventListener('DOMContentLoaded', () => {
         const dashAddWriteupBtn = document.getElementById('dash-add-writeup-btn');
         if (dashAddWriteupBtn) {
             dashAddWriteupBtn.addEventListener('click', () => {
-                closeModal('dashboard-modal');
                 openWriteupCmsModal();
             });
         }
@@ -944,7 +1021,6 @@ document.addEventListener('DOMContentLoaded', () => {
         const dashReviewBtn = document.getElementById('dash-review-btn');
         if (dashReviewBtn) {
             dashReviewBtn.addEventListener('click', () => {
-                closeModal('dashboard-modal');
                 openReviewDashboardModal();
             });
         }
@@ -952,7 +1028,6 @@ document.addEventListener('DOMContentLoaded', () => {
         const dashModsBtn = document.getElementById('dash-mods-btn');
         if (dashModsBtn) {
             dashModsBtn.addEventListener('click', () => {
-                closeModal('dashboard-modal');
                 openModManagementModal();
             });
         }
@@ -1818,7 +1893,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // Open Event Proposal / Edit Modal
     window.openEventFormModal = function (mode, existingRaid = null) {
         if (!currentSessionUser) {
-            openModal('auth-modal');
+            openModal('auth-modal', { clearStack: true });
             showModalAlert('auth-alert', 'Please sign in to propose an event or update raids.', 'info');
             return;
         }
@@ -1915,7 +1990,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         updateJsonSyntaxBadge();
-        openModal('event-form-modal');
+        openModal('event-form-modal', { pushPrevious: true });
     };
 
     // Helper: Add dynamic sub-event row in repeater
@@ -1992,7 +2067,7 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
-        openModal('review-dashboard-modal');
+        openModal('review-dashboard-modal', { pushPrevious: true });
         await fetchSubmissions();
         renderSubmissionsList();
     }
@@ -2447,7 +2522,7 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
-        openModal('mod-management-modal');
+        openModal('mod-management-modal', { pushPrevious: true });
         await fetchCommunityUsers();
         renderCommunityUsersList();
     }
@@ -3120,14 +3195,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
     async function openWriteupCmsModal(preselectedRaidNum = null) {
         if (!currentSessionUser) {
-            openModal('auth-modal');
+            openModal('auth-modal', { clearStack: true });
             showModalAlert('auth-alert', 'Please sign in to add an event writeup.', 'info');
             return;
         }
 
         clearModalAlert('writeup-cms-alert');
         resetWriteupCmsForm();
-        openModal('writeup-cms-modal');
+        openModal('writeup-cms-modal', { pushPrevious: true });
 
         await ensureListedRaidsLoaded();
         populateWriteupRaidSelect(preselectedRaidNum);
