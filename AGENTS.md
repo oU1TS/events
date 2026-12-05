@@ -8,6 +8,9 @@
   - Keep project documentation synchronized with the project's evolving features, database integrations, and deployment setup.
   - **Major Update Trigger**: Update full project documentations (`documentation.md`, `learning.md`, `README.md`) when major architectural features or sub-systems are landed (such as database schemas, auth workflows, new dashboards, proposal mechanisms, or syndication feeds).
   - Add version entries to the Changelog in [`documentation.md`](documentation.md) and record UX impact mappings in [`learning.md`](learning.md).
+- **Event Glossary Synchronization (`doc/event_glossary.md`)**:
+  - Whenever [`raids.json`](raids.json) is updated (events added, edited, or categorized), update [`doc/event_glossary.md`](doc/event_glossary.md) to keep event type counts, summaries, and category explanations synchronized.
+  - Enrich event summaries and context using related files in [`doc/notes/`](doc/notes) and [`doc/writeups/`](doc/writeups) where available.
 
 ## 2. Mandatory Prompt, Plan & Walkthrough Archiving
 - **Target Location & Serial Session Folders**:
