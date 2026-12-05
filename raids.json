@@ -1,37 +1,38 @@
 [
   {
     "Raid_Num": 25,
-    "title": "Touch Grass: The Penguins Club 9th Birthday Party",
-    "Status": "Past",
-    "Type": "Conferences / Webinars",
-    "dateRange": "21 November 2026 (Starts 2:30 PM)",
-    "startDate": "2026-11-21",
-    "endDate": "2026-11-21",
-    "RegEndDate": "2026-11-21",
-    "venue": "Justice Shahabuddin Ahmed Park, Gulshan 2, Dhaka",
-    "fee": "Free (Limited seats; registration required)",
-    "details": "The Penguins Club is turning 9, and you're invited!\nNine years of free software, late-night terminals, and a growing community. This Saturday, we're celebrating the only way a Linux club should: outside, away from screens, with cake.\n\nWhether you've never installed Linux, or you dream in shell, there's a spot on the grass for you.",
+    "title": "InfoMetrics Volume-1.0",
+    "Status": "Future",
+    "Type": "Hackathons",
+    "dateRange": "04 January – 16 January 2027",
+    "startDate": "2027-01-04",
+    "endDate": "2027-01-16",
+    "RegEndDate": "2027-01-03",
+    "venue": "University of Dhaka (Hybrid: Online Round 1 & On-Campus Finale)",
+    "fee": "BDT 499 per team",
+    "details": "Presented by the Dhaka University MIS Club and title-sponsored by Odoo, InfoMetrics Volume-1.0 is a nationwide inter-university data analytics and business strategy competition for undergraduate students across Bangladesh (teams of 2–4 members; cross-university teams permitted). The tournament challenges participants to decode complex datasets, build interactive dashboards, and pitch actionable business recommendations across a 48-hour online sprint and an on-campus finale. Features a BDT 110,000 total prize pool: Champion (BDT 50,000), 1st Runner-up (BDT 35,000), and 2nd Runner-up (BDT 25,000).",
     "subEvents": [
       {
-        "title": "History of The Penguins Club w/ @linuxhasan",
-        "details": "Looking back at nine years of free software, late-night terminals, and growing the TPC community (https://t.me/linuxhasan)."
+        "title": "Online Workshop & Round 1: The Data Rush (04 January 2027)",
+        "details": "Starts with an online orientation workshop followed by an intense 48-hour online data analytics challenge where teams analyze a real-world dataset to solve a business problem."
       },
       {
-        "title": "Why FOSS? w/ @bdeshi",
-        "details": "Exploring why Free and Open-Source Software matters and going FOSS as a newcomer (https://t.me/bdeshi)."
+        "title": "Offline Workshop (13 January 2027)",
+        "details": "An in-person preparatory session for teams advancing past Round 1."
       },
       {
-        "title": "Community Hangout, Cake & TPC Updates",
-        "details": "Meet fellow penguins, enjoy cake (it's not a lie), get flyers & updates on what's next for TPC, plus fun sessions and a quiz for a chance to win swag."
+        "title": "Round 2: The Data Hackathon & Finale (16 January 2027)",
+        "details": "Shortlisted teams gather at the University of Dhaka campus for an on-site data hackathon, presenting their analytical findings, interactive dashboards, and strategic recommendations before a panel of judges."
       }
     ],
     "links": {
-      "Registration": "https://ezyform.app/2dd2387c-b399-46fd-bd02-44c06cc17858",
-      "More Details": "https://thepenguins.club/events/touch-grass/",
-      "notes": "doc/notes/touchGrass26.md"
+      "Email": "mailto:dhakauniversitymisclub@gmail.com",
+      "Organizer Page": "https://www.facebook.com/dumisclub",
+      "Registration Form": "https://forms.gle/mmfoMjrbhKryMnEm9",
+      "Facebook Share Link": "https://www.facebook.com/share/1CRNhrov5e/"
     },
     "OutsideDhaka": false,
-    "IsOnline": false,
+    "IsOnline": true,
     "city": "Dhaka"
   },
   {
