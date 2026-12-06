@@ -1,11 +1,21 @@
 {
-  "lastUpdated": "2026-12-06T13:31:46.435Z",
+  "lastUpdated": "2026-12-06T15:14:35.464Z",
   "eventsCount": 29,
   "activeReminders": [
     {
-      "raidNum": 24,
-      "regEndDate": "2026-11-30",
-      "reminderSent": true
+      "raidNum": 25,
+      "regEndDate": "2027-01-03",
+      "reminderSent": false
+    },
+    {
+      "raidNum": 27,
+      "regEndDate": "2026-12-12",
+      "reminderSent": false
+    },
+    {
+      "raidNum": 28,
+      "regEndDate": "2026-12-19",
+      "reminderSent": false
     }
   ],
   "notesCount": 7
