@@ -270,3 +270,29 @@ make the site logo smaller for mobile screens
 Updated [`style.css`](file:///c:/Users/gsmur/OneDrive/Documents/GitHub/events/style.css) to scale down `.logo` (from `1.35rem` on desktop) on mobile viewports:
 - `1.1rem` at `@media (max-width: 768px)`
 - `1rem` at `@media (max-width: 640px)`
+
+---
+
+## Turn 9
+
+### 👤 User
+```
+make the theme toggle smaller for mobile screen sizes
+```
+
+### 🧠 AI Thinking
+<details>
+<summary>Click to expand internal reasoning</summary>
+
+1. Checked `.theme-toggle-btn` (`64×32px`), `.theme-toggle-indicator` (`26×26px`), `body.light-theme .theme-toggle-indicator` (`translateX(32px)`), and `.icon` (`14×14px`) in `style.css:274-311`.
+2. Added a compact mobile size under `@media (max-width: 768px)` in `style.css`: `.theme-toggle-btn` (`50×26px`), `.theme-toggle-indicator` (`20×20px`), `translateX(24px)` for light mode, and `.theme-toggle-indicator .icon` (`11×11px`).
+
+</details>
+
+### 🤖 Assistant Response (Pre-Commit)
+> *(Archived pre-commit; will be replaced verbatim from `transcript_full.jsonl` on next sync.)*
+
+Updated [`style.css`](file:///c:/Users/gsmur/OneDrive/Documents/GitHub/events/style.css) under `@media (max-width: 768px)` to scale down the theme toggle on mobile screens:
+- `.theme-toggle-btn`: `50×26px` (down from `64×32px`)
+- `.theme-toggle-indicator`: `20×20px` with `translateX(24px)` in light mode (down from `26×26px` / `32px`)
+- `.theme-toggle-indicator .icon`: `11×11px` (down from `14×14px`)
