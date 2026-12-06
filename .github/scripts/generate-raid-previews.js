@@ -61,32 +61,46 @@ function formatLocalDate(dateStr) {
     return String(dateStr);
 }
 
+function getDhakaTodayIso() {
+    return new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Asia/Dhaka',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit'
+    }).format(new Date());
+}
+
+function isIsoDatePassed(dateStr) {
+    if (!dateStr) return false;
+    const raw = String(dateStr).trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) {
+        return getDhakaTodayIso() > raw;
+    }
+    const parsed = new Date(raw);
+    if (isNaN(parsed.getTime())) return false;
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    parsed.setHours(0, 0, 0, 0);
+    return today > parsed;
+}
+
 function getEffectiveStatus(raid) {
     if (!raid) return 'Future';
     if (raid.Status === 'Past') return 'Past';
-    if (raid.endDate) {
-        const today = new Date();
-        today.setHours(0, 0, 0, 0);
-        const checkDate = new Date(raid.endDate);
-        if (!isNaN(checkDate.getTime())) {
-            checkDate.setHours(0, 0, 0, 0);
-            if (today > checkDate) {
-                return 'Past';
-            }
-        }
+    if (raid.endDate && isIsoDatePassed(raid.endDate)) {
+        return 'Past';
     }
     return raid.Status || 'Future';
 }
 
 function formatRegDeadline(regEndDate) {
     if (!regEndDate) return '';
-    const parsed = new Date(regEndDate);
-    if (isNaN(parsed.getTime())) return String(regEndDate);
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    parsed.setHours(0, 0, 0, 0);
-    const formatted = formatLocalDate(regEndDate);
-    return today > parsed ? `${formatted} (Closed)` : formatted;
+    const raw = String(regEndDate).trim();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(raw) && isNaN(new Date(raw).getTime())) {
+        return raw;
+    }
+    const formatted = formatLocalDate(raw);
+    return isIsoDatePassed(raw) ? `${formatted} (Closed)` : formatted;
 }
 
 function buildVenueSummary(raid) {
@@ -329,9 +343,14 @@ function main() {
 
     const generatedFiles = new Set();
     let count = 0;
+    let skippedPast = 0;
 
     raids.forEach(raid => {
         if (!raid || raid.Raid_Num === undefined || raid.Raid_Num === null) return;
+        if (getEffectiveStatus(raid) === 'Past') {
+            skippedPast++;
+            return;
+        }
         const fileName = `${raid.Raid_Num}.html`;
         const filePath = path.join(outputDir, fileName);
         fs.writeFileSync(filePath, buildPreviewHtml(raid), 'utf8');
@@ -339,14 +358,16 @@ function main() {
         count++;
     });
 
-    // Remove stale numeric preview files if any raid was deleted
+    // Remove stale or past numeric preview files
+    let removedCount = 0;
     fs.readdirSync(outputDir).forEach(file => {
         if (/^\d+\.html$/.test(file) && !generatedFiles.has(file)) {
             fs.unlinkSync(path.join(outputDir, file));
+            removedCount++;
         }
     });
 
-    console.log(`[Raid Preview Generator] Generated ${count} preview pages in ${outputDir}`);
+    console.log(`[Raid Preview Generator] Generated ${count} active preview pages (skipped ${skippedPast} past, pruned ${removedCount} stale) in ${outputDir}`);
 }
 
 main();

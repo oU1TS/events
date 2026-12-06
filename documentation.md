@@ -31,7 +31,8 @@ The project is built entirely on raw, lightweight, and modern web standards: **H
 events/
 ├── .github/
 │   ├── scripts/
-│   │   ├── generate-raid-previews.js # Static Open Graph & Twitter link preview page generator (raids/*.html)
+│   │   ├── generate-article-pages.js # Static SEO HTML generator for notes/*.html, writeups/*.html, notes/index.html & sitemap.xml
+│   │   ├── generate-raid-previews.js # Static Open Graph & Twitter link preview page generator (active raids/*.html)
 │   │   ├── generate-rss.js          # Automated RSS 2.0 feed generator script
 │   │   ├── send-push.js             # OneSignal REST API automated Node.js dispatch script
 │   │   ├── sync-git-to-supabase.js  # Seeds Git raids.json updates into Supabase submissions table
@@ -59,7 +60,8 @@ events/
 ├── learning.md                  # Comprehensive JS code learning guide
 ├── notes.json                   # Dynamic data file cataloging event delegation notes & guides
 ├── raids.json                   # Dynamic data file storing past and upcoming event lists
-├── raids/                       # Auto-generated static Open Graph preview & redirect pages (raids/<N>.html)
+├── raids/                       # Auto-generated static Open Graph preview & redirect pages (active raids/<N>.html only)
+├── robots.txt                   # Search engine crawler policy & sitemap discovery pointer
 ├── render.html                  # Local Markdown document rendering viewer
 ├── render.js                    # Markdown parser controller, YAML front matter tag search & theme syncing
 ├── documentation.md             # Detailed project documentation and architecture specs
@@ -174,7 +176,17 @@ events/
 
 ## 4. Version History & Changelog
 
-### 📝 v1.20.0 — Official Event Notes CMS, `notes.json` Writeup Merge, MUN Type & Sync Hardening (Current)
+### 🔍 v1.21.0 — Static SEO Article Pages, `sitemap.xml`, `robots.txt` & Active-Only Raid Previews (Current)
+* **Static SEO Article Pre-Rendering & Sitemap (`.github/scripts/generate-article-pages.js`, `.github/workflows/deploy-pages.yml`, `robots.txt`, `.gitignore`):**
+  * Added `.github/scripts/generate-article-pages.js` (zero external dependencies) to pre-render all `doc/notes/*.md` and `doc/writeups/*.md` files into crawlable static HTML pages (`notes/<slug>.html`, `notes/index.html`, and `writeups/<slug>.html`) with full `<article>` body markup, `<link rel="canonical">`, Open Graph tags, `Article` JSON-LD structured data, KaTeX math auto-rendering, and synced Dark/Light theme support.
+  * Generated `sitemap.xml` listing the portal root, `writeups.html`, `notes/`, all generated note/writeup articles, and active `raids/<N>.html` previews, paired with root [`robots.txt`](robots.txt).
+  * Added `/notes/`, `/writeups/`, and `/sitemap.xml` to `.gitignore` so SEO artifacts are generated fresh at deploy time in `.github/workflows/deploy-pages.yml` (triggered on `main` pushes, daily at `06:15 UTC`, and after `Sync Database Approved Raids to Git`, `Sync Event Notes to Git`, and `Sync User Writeups to Git`).
+  * Added **Article Archive** (`notes/`) links in `index.html` (`#notes`) and `writeups.html`, per-card **Article** links in `pages.js`, and smart fallbacks in `404.html` for `/notes/*` and `/writeups/raid-*`.
+* **Active-Only Raid Link Previews (`.github/scripts/generate-raid-previews.js`, `.github/workflows/notify.yml`, `pages.js`):**
+  * Updated `generate-raid-previews.js` with `Asia/Dhaka` (`UTC+6`) date evaluation (`getDhakaTodayIso()`, `isIsoDatePassed()`) to skip past campaigns and automatically prune stale/past `raids/<N>.html` files.
+  * Wired `generate-raid-previews.js` + `git add -A raids` into `.github/workflows/notify.yml`'s daily schedule so expired raid previews are pruned automatically, while `404.html` continues redirecting legacy `/raids/<N>.html` links to `/#raid-<N>` and `pages.js` restricts `staticRaidNums` to active raids.
+
+### 📝 v1.20.0 — Official Event Notes CMS, `notes.json` Writeup Merge, MUN Type & Sync Hardening
 * **Official Event Notes CMS for Admins & Mods (`doc/db/event_raids_schema.sql`, `index.html`, `pages.js`, `app.js`, `render.html`, `render.js`, `.github/scripts/sync-notes-to-git.js`, `.github/workflows/sync-notes.yml`):**
   * Added `public.event_notes` table with public `SELECT` access and staff-only (`public.is_event_staff(auth.uid())`) `INSERT`/`UPDATE`/`DELETE` RLS policies in `doc/db/event_raids_schema.sql`, and replaced `public_approved_submissions` / `public_event_writeups` views with `SECURITY DEFINER` RPCs (`get_public_approved_submissions()`, `get_public_event_writeups()`) to satisfy Supabase's Security Advisor without exposing PII.
   * Added `#note-cms-modal` in `index.html` and `openNoteCmsModal()` / `initNoteCmsForm()` in `app.js` with immediate modal opening, Raid auto-fill, `doc/notes/*.md` path validation, existing-file loading, and a manual **Add Writeups at the Bottom** (`#append-writeups-to-note-btn`) button so admins/mods decide when to append writeups.

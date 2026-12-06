@@ -321,7 +321,9 @@ window.EventRaidersPages = (() => {
             pastRaidsData = freshData;
             staticRaidNums = new Set(
                 Array.isArray(freshData)
-                    ? freshData.map(r => r && r.Raid_Num).filter(n => n !== undefined && n !== null)
+                    ? freshData
+                        .filter(r => r && r.Raid_Num !== undefined && r.Raid_Num !== null && !isPastRaid(r))
+                        .map(r => r.Raid_Num)
                     : []
             );
 
@@ -803,6 +805,37 @@ window.EventRaidersPages = (() => {
             // Always show "View Writeups" beside "View Notes" when temporary writeups exist
             if (note.raidNum && raidWriteups && raidWriteups.length > 0) {
                 actionContainer.appendChild(createViewWriteupsButton(note.raidNum, raidWriteups.length));
+            }
+
+            // Direct link to static search-indexed HTML article (for Google Search / CV sharing)
+            const hasStaticNoteArticle = isOfficialNoteFile && !note.dbNote;
+            const hasStaticWriteupArticle = Boolean(note.writeupsFile && String(note.writeupsFile).toLowerCase().startsWith('doc/writeups/'));
+            if (hasStaticNoteArticle || hasStaticWriteupArticle) {
+                const fileBase = String(note.file || '').split('/').pop().replace(/\.md$/i, '');
+                const fallbackSlug = fileBase
+                    .replace(/([a-z0-9])([A-Z])/g, '$1-$2')
+                    .toLowerCase()
+                    .replace(/[^a-z0-9]+/g, '-')
+                    .replace(/^-+|-+$/g, '') || noteSlug;
+                const resolvedNoteSlug = (note.id && !String(note.id).startsWith('raid-note-'))
+                    ? String(note.id).toLowerCase()
+                    : fallbackSlug;
+                const staticHref = hasStaticNoteArticle
+                    ? `notes/${encodeURIComponent(resolvedNoteSlug)}.html`
+                    : `writeups/raid-${encodeURIComponent(note.raidNum)}.html`;
+                const articleLink = document.createElement('a');
+                articleLink.className = 'raid-link';
+                articleLink.href = staticHref;
+                articleLink.title = 'Open search-indexed static article page (ideal for CV & LinkedIn links)';
+                articleLink.innerHTML = `
+                    <span>Article</span>
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+                        <polyline points="15 3 21 3 21 9"></polyline>
+                        <line x1="10" y1="14" x2="21" y2="3"></line>
+                    </svg>
+                `;
+                actionContainer.appendChild(articleLink);
             }
 
             // Show "Handnote" button only when a handnote file is linked in notes.json

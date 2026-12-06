@@ -55,7 +55,7 @@ Then follow these steps:
 12. **Local Cache-First Sync:** Aggressively fetches `tracker.json` using `{ cache: 'no-cache' }` on page load to compare remote counts/timestamps against `localStorage` (`ev_tracker`), flushing local caches and reloading `raids.json`, `notes.json`, and writeups when updates exist.
 13. **On-Screen Glassmorphic Alerts & Web Push:** Warns users 1 day prior to any registration end date using system web push messages and custom on-screen glassmorphic toast slides (deduplicated via `localStorage`), alongside OneSignal Web Push SDK and `OneSignalSDKWorker.js` background alerts.
 14. **GitOps Bidirectional Database Sync & Audit Pipeline:** Complete two-way synchronization between Supabase PostgreSQL (`public.event_submissions`, `public.event_writeups`, `public.event_notes`) and the Git repository (`raids.json`, `doc/writeups/`, `doc/notes/`, `notes.json`). Database approvals trigger real-time GitHub Actions (`sync-database-raids.yml`) via native `pg_net` triggers backed by **Supabase Vault**, while scheduled/dispatched workflows (`sync-writeups.yml`, `sync-notes.yml`, `document-repo-updates.yml`) sync writeups/notes, update `tracker.json`, compile `feed.xml`, and log staff-attributed changes in [`doc/automation-updates.md`](doc/automation-updates.md). Public reads use `SECURITY DEFINER` RPCs (`get_public_approved_submissions()`, `get_public_event_writeups()`) that strip contributor emails/student IDs. Full setup guide in [`doc/db/gitops_two_way_sync_guide.md`](doc/db/gitops_two_way_sync_guide.md).
-15. **Automated CI/CD & GitHub Pages Deployment:** Automated GitHub Actions pipelines for push notifications (`notify.yml`), database sync (`sync-database-raids.yml`), and GitHub Pages deployment (`deploy-pages.yml`).
+15. **Automated CI/CD, Static SEO Articles & GitHub Pages Deployment:** Automated GitHub Actions pipelines for push notifications and daily active-raid preview pruning (`notify.yml`), database sync (`sync-database-raids.yml`, `sync-notes.yml`, `sync-writeups.yml`), and GitHub Pages deployment (`deploy-pages.yml`) that pre-renders `doc/notes/*.md` and `doc/writeups/*.md` into search-indexed static HTML pages (`notes/*.html`, `writeups/*.html`, `notes/index.html`) alongside `sitemap.xml` and `robots.txt`.
 16. **RSS 2.0 Syndication Feed:** Live automated RSS 2.0 XML feed (`feed.xml`) generated via `.github/scripts/generate-rss.js` on every update, allowing external platforms (Discord, Telegram, RSS readers, or `b1t-Sched`) to syndicate active campaigns.
 
 ---
@@ -66,7 +66,8 @@ Then follow these steps:
 events/
 ├── .github/
 │   ├── scripts/
-│   │   ├── generate-raid-previews.js # Static Open Graph & Twitter link preview page generator (raids/*.html)
+│   │   ├── generate-article-pages.js # Static SEO HTML generator for notes/, writeups/ & sitemap.xml
+│   │   ├── generate-raid-previews.js # Static Open Graph & Twitter link preview page generator (active raids/*.html)
 │   │   ├── generate-rss.js          # Automated RSS 2.0 feed generator script
 │   │   ├── record-action-update.js  # Appends automated/tracked-path commit logs to doc/automation-updates.md
 │   │   ├── resolve-staff-actors.js  # Resolves reviewing Admin/Mod or author names from Supabase for commits
@@ -97,7 +98,8 @@ events/
 ├── learning.md                  # Comprehensive JS code architecture & learning guide
 ├── notes.json                   # Dynamic data file cataloging event delegation notes & guides
 ├── raids.json                   # Dynamic data file containing past and upcoming raid campaigns
-├── raids/                       # Auto-generated static Open Graph preview & redirect pages (raids/<N>.html)
+├── raids/                       # Auto-generated static Open Graph preview & redirect pages (active raids/<N>.html)
+├── robots.txt                   # Search engine crawler rules & sitemap pointer
 ├── render.html                  # Local Markdown document rendering viewer
 ├── render.js                    # Markdown viewer controller, tag search, and theme synchronization
 ├── documentation.md             # Detailed project documentation and architecture specs

@@ -47,6 +47,7 @@ jobs:
           PLATFORM_BASE_URL: 'https://ou1ts.github.io/events/' # Customize to your production domain
         run: |
           node .github/scripts/generate-rss.js
+          node .github/scripts/generate-raid-previews.js
           if [ "${{ github.event_name }}" = "schedule" ]; then
             node .github/scripts/send-push.js --deadline-check
           else
@@ -78,6 +79,11 @@ jobs:
           fi
           if [ -n "$FEED_FILE" ]; then
             git add "$FEED_FILE"
+          fi
+          if [ -d "raids" ]; then
+            git add -A raids
+          elif [ -d "events/raids" ]; then
+            git add -A events/raids
           fi
 
           # Commit only if changes exist

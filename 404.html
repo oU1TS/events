@@ -11,6 +11,23 @@
             if (raidMatch) {
                 var basePath = (raidMatch[1] || '') + '/';
                 window.location.replace(basePath + '#raid-' + raidMatch[2]);
+                return;
+            }
+            var writeupMatch = path.match(/^(.*)\/writeups\/raid-(\d+)(?:\.html)?\/?$/i);
+            if (writeupMatch) {
+                var wBase = (writeupMatch[1] || '') + '/';
+                window.location.replace(wBase + 'writeups.html?raid=' + writeupMatch[2]);
+                return;
+            }
+            var noteMatch = path.match(/^(.*)\/notes\/([^/]+?)(?:\.html)?\/?$/i);
+            if (noteMatch) {
+                var nBase = (noteMatch[1] || '') + '/';
+                var slug = noteMatch[2];
+                if (!slug || slug.toLowerCase() === 'index') {
+                    window.location.replace(nBase + '#notes');
+                } else {
+                    window.location.replace(nBase + '#note-' + encodeURIComponent(slug));
+                }
             }
         })();
     </script>

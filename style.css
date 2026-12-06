@@ -1612,6 +1612,10 @@ body.light-theme .details-dropdown[open] {
         padding: 2rem 1.25rem calc(6.5rem + env(safe-area-inset-bottom, 24px)) 1.25rem;
     }
 
+    .logo {
+        font-size: 1.1rem;
+    }
+
     .hero-wrapper {
         padding: 4rem 1.25rem;
     }
@@ -1992,6 +1996,26 @@ body.light-theme .raid-venue-corner-badge.outside-dhaka-tag.icon-only:hover {
         border-radius: 10px;
         justify-content: center;
         white-space: nowrap;
+    }
+
+    /* Show only icon for Calendar & Type Filter buttons on mobile viewports */
+    #open-calendar-btn,
+    #filter-type-btn {
+        padding: 0.65rem 0.85rem !important;
+        min-width: 44px;
+        height: 44px;
+        gap: 0;
+    }
+
+    #open-calendar-btn span,
+    #filter-btn-text,
+    #filter-type-btn .dropdown-arrow {
+        display: none !important;
+    }
+
+    #open-calendar-btn .btn-icon,
+    #filter-type-btn .btn-icon {
+        margin-right: 0 !important;
     }
 
     /* Show only icon for Past Raids Toggle Button on mobile viewports */
@@ -4585,6 +4609,9 @@ body.light-theme .raid-modal-copy-content-btn.copied {
 .notes-actions-bar .btn {
     display: inline-flex;
     align-items: center;
+    justify-content: center;
+    width: auto !important;
+    white-space: nowrap;
     gap: 0.5rem;
 }
 
@@ -4737,8 +4764,37 @@ body.light-theme .raid-link.raid-writeups-link:hover {
 
 @media (max-width: 640px) {
     .notes-actions-bar {
+        flex-direction: row;
+        flex-wrap: nowrap;
+        gap: 0.5rem;
         margin-top: -1rem;
         margin-bottom: 1.5rem;
+    }
+
+    .logo {
+        font-size: 1rem;
+    }
+
+    /* Show only icons for Event Notes top action buttons on mobile viewports */
+    #open-writeup-cms-btn,
+    #view-all-writeups-btn,
+    #open-note-cms-btn {
+        padding: 0.65rem 0.85rem !important;
+        min-width: 44px;
+        height: 44px;
+        gap: 0;
+    }
+
+    #open-writeup-cms-btn span,
+    #view-all-writeups-btn span,
+    #open-note-cms-btn span {
+        display: none !important;
+    }
+
+    #open-writeup-cms-btn .btn-icon,
+    #view-all-writeups-btn .btn-icon,
+    #open-note-cms-btn .btn-icon {
+        margin-right: 0 !important;
     }
 
     .my-writeup-item {
