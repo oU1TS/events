@@ -51,9 +51,11 @@ window.EventRaidersPages = (() => {
     function isMissingRelationError(error) {
         if (!error) return false;
         return error.code === '42P01'
+            || error.code === '42883'
             || error.code === 'PGRST205'
             || error.code === 'PGRST204'
-            || /does not exist|schema cache/i.test(error.message || '');
+            || error.code === 'PGRST202'
+            || /does not exist|schema cache|Could not find the function/i.test(error.message || '');
     }
 
     function escapeHTML(str) {
@@ -452,10 +454,16 @@ window.EventRaidersPages = (() => {
         isWriteupsLoading = true;
         const writeupCols = 'id, raid_num, raid_title, user_id, author_name, author_department, title, content, tags, created_at, updated_at';
         try {
-            let { data, error } = await supabase
-                .from('public_event_writeups')
-                .select(writeupCols)
-                .order('created_at', { ascending: false });
+            let { data, error } = await supabase.rpc('get_public_event_writeups');
+
+            if (error && isMissingRelationError(error)) {
+                const viewFallback = await supabase
+                    .from('public_event_writeups')
+                    .select(writeupCols)
+                    .order('created_at', { ascending: false });
+                data = viewFallback.data;
+                error = viewFallback.error;
+            }
 
             if (error && isMissingRelationError(error)) {
                 const fallback = await supabase
@@ -771,8 +779,11 @@ window.EventRaidersPages = (() => {
             actionContainer.style.marginTop = 'auto';
             actionContainer.style.flexWrap = 'wrap';
 
-            // Link to the rendered markdown notes
-            if (note.file) {
+            // Link to the rendered official markdown notes (never auto-link doc/writeups/ as "View Notes")
+            const isOfficialNoteFile = note.file
+                && note.source !== 'writeups'
+                && !String(note.file).toLowerCase().startsWith('doc/writeups/');
+            if (isOfficialNoteFile) {
                 const notesLink = document.createElement('a');
                 notesLink.className = 'raid-link';
                 notesLink.href = `render.html?file=${encodeURIComponent(note.file)}`;
@@ -794,6 +805,29 @@ window.EventRaidersPages = (() => {
                 actionContainer.appendChild(createViewWriteupsButton(note.raidNum, raidWriteups.length));
             }
 
+            // Show "Handnote" button only when a handnote file is linked in notes.json
+            if (note.handnote && typeof note.handnote === 'string' && note.handnote.trim()) {
+                const safeHandnote = sanitizeUrl(note.handnote);
+                if (safeHandnote && safeHandnote !== '#') {
+                    const handnoteLink = document.createElement('a');
+                    handnoteLink.className = 'raid-link raid-handnote-link';
+                    handnoteLink.href = encodeURI(safeHandnote);
+                    handnoteLink.target = '_blank';
+                    handnoteLink.rel = 'noopener noreferrer';
+                    handnoteLink.title = 'Open linked handnote document';
+                    handnoteLink.innerHTML = `
+                        <span>Handnote</span>
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                            <polyline points="14 2 14 8 20 8"></polyline>
+                            <line x1="16" y1="13" x2="8" y2="13"></line>
+                            <line x1="16" y1="17" x2="8" y2="17"></line>
+                        </svg>
+                    `;
+                    actionContainer.appendChild(handnoteLink);
+                }
+            }
+
             // Link to the corresponding raid card in the #raids section (if associated with a raid)
             if (note.raidNum) {
                 const cardLink = document.createElement('a');
@@ -812,7 +846,7 @@ window.EventRaidersPages = (() => {
             // Staff-only button on Event Notes card to add or edit official Event Notes (doc/notes + notes.json)
             const currentRole = appContext.getUserRole ? appContext.getUserRole() : 'user';
             if (currentRole === 'admin' || currentRole === 'mod') {
-                const isWriteupPlaceholder = note.source === 'writeups';
+                const isWriteupPlaceholder = !isOfficialNoteFile;
                 const editNoteBtn = document.createElement('button');
                 editNoteBtn.type = 'button';
                 editNoteBtn.className = 'raid-link raid-note-edit-btn';

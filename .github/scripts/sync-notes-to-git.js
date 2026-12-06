@@ -205,6 +205,7 @@ async function main() {
             category: note.category || 'Delegation Notes',
             description: note.description || '',
             file: relativePath,
+            ...(prevEntry.handnote ? { handnote: prevEntry.handnote } : {}),
             ...(raidNum && !isNaN(raidNum) ? { raidNum } : {}),
             tags: Array.isArray(note.tags) ? note.tags.filter(Boolean) : [],
             lastUpdated: lastUpdatedDate,

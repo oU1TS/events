@@ -131,3 +131,21 @@ This glossary explains each of the **9 event categories** tracked in [`raids.jso
 
 - **#26 — Bangladesh Model Universal Periodic Review (BMUPR) 2026** (`11, 13 & 14 December 2026` | University of Dhaka)
   Inaugural Model UPR simulation organized at the University of Dhaka with UPR Info, DIGLab, and UNYSAB, training students in the UN Human Rights Council's UPR mechanism, policy review, and stakeholder advocacy. ([Writeups](writeups/raid-26.md))
+
+---
+
+## 3. Event Realizations & Delegation Takeaways
+
+Operational lessons distilled from [`doc/notes/`](notes/) and [`doc/writeups/`](writeups/) across our attended campaigns:
+
+- **Pre-Event Preparation & Logistics:**
+  - **Prepare Target Expertise Beforehand** ([`phoenix-summit-2026.md`](notes/phoenix-summit-2026.md)): Study speaker backgrounds and technical domains ahead of time to participate actively rather than passively.
+  - **Coordinate Delegations & Volunteers** ([`phoenix-summit-2026.md`](notes/phoenix-summit-2026.md), [`numo26.md`](notes/numo26.md)): Rally communities early, pair newcomers with experienced raiders, and select volunteers thoughtfully for key moments (such as group photos with dignitaries).
+  - **Check On-Site Registration & Hidden Perks** ([`numo26.md`](notes/numo26.md), [`raid-26.md`](writeups/raid-26.md)): Verify on-site registration options, scholarship announcements, and venue perks (like free Wi-Fi credentials on meal tokens); do not rely solely on Facebook Events pages since some events (e.g., BMUPR) omit them.
+  - **Always Bring a Bag & Mind Recording Hygiene** ([`phoenix-summit-2026.md`](notes/phoenix-summit-2026.md), [`touchGrass26.md`](notes/touchGrass26.md), [`numo26.md`](notes/numo26.md)): Carry a bag for swag, stickers, and booklets; never place an audio recorder beneath a notebook; and censor group photos (e.g., via Penguinify) before publishing.
+- **Health, Schedule & Submission Discipline:**
+  - **Ample Sleep & 6-Hour Submission Headroom** ([`MarXcellence-2026.md`](notes/MarXcellence-2026.md), [`numo26.md`](notes/numo26.md)): Ensure teammates get proper rest before high-focus events and enforce at least a **6+ hour buffer** before any submission deadline, planning presentation and visual decisions early.
+- **Hackathons, Olympiads & Career Signals:**
+  - **Hackathon Ecosystems & Industry Focus** ([`amd-dev-hackathon-2026.md`](notes/amd-dev-hackathon-2026.md)): AI hackathons run inside sponsor ecosystems (e.g., AMD Developer Cloud, ROCm, Fireworks AI credits) and expect containerized, reproducible **industry solutions** rather than pure passion projects.
+  - **Olympiad & Problem-Solving Mindset** ([`numo26.md`](notes/numo26.md)): Practice past papers beforehand, manage time strategically (e.g., tackling questions in reverse), and write clear diagrams/reasoning—participation builds analytical depth, and humans must verify assumptions rather than blindly trusting AI.
+  - **Tech Hiring & Community Sustainability** ([`phoenix-summit-2026.md`](notes/phoenix-summit-2026.md), [`touchGrass26.md`](notes/touchGrass26.md)): Engineering workflows increasingly emphasize AI-assisted execution with human PR review; ATS pipelines favor early applicants and hands-on lab/certification signals (TryHackMe, Wazuh SIEM, CKA/CKAD, Linux/embedded fundamentals). Keep community projects simple, open, and sustainably delegated.

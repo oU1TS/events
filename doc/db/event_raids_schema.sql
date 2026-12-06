@@ -171,23 +171,37 @@ CREATE POLICY "Admins can manage event roles" ON public.event_roles
 -- RLS Policies for event_submissions
 -- ============================================================================
 
--- Remove raw public table access so submitter/reviewer emails are never exposed anonymously
+-- Remove raw public table access and legacy views so submitter/reviewer emails are never exposed anonymously
 DROP POLICY IF EXISTS "Public can view approved submissions" ON public.event_submissions;
+DROP VIEW IF EXISTS public.public_approved_submissions;
 
--- Safe public read-only view for approved submissions (excludes user_id, user_email, reviewer_id, reviewer_email, review_notes)
-CREATE OR REPLACE VIEW public.public_approved_submissions AS
-SELECT
-    id,
-    submission_type,
-    raid_num,
-    data,
-    created_at,
-    reviewed_at
-FROM public.event_submissions
-WHERE status = 'approved';
+-- Safe public read-only RPC for approved submissions (excludes user_id, user_email, reviewer_id, reviewer_email, review_notes)
+CREATE OR REPLACE FUNCTION public.get_public_approved_submissions()
+RETURNS TABLE (
+    id UUID,
+    submission_type TEXT,
+    raid_num INT,
+    data JSONB,
+    created_at TIMESTAMPTZ,
+    reviewed_at TIMESTAMPTZ
+) AS $$
+BEGIN
+    RETURN QUERY
+    SELECT
+        es.id,
+        es.submission_type,
+        es.raid_num,
+        es.data,
+        es.created_at,
+        es.reviewed_at
+    FROM public.event_submissions es
+    WHERE es.status = 'approved'
+    ORDER BY es.created_at ASC;
+END;
+$$ LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public, pg_temp;
 
-REVOKE ALL ON public.public_approved_submissions FROM PUBLIC;
-GRANT SELECT ON public.public_approved_submissions TO anon, authenticated;
+REVOKE ALL ON FUNCTION public.get_public_approved_submissions() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.get_public_approved_submissions() TO anon, authenticated;
 
 -- Authenticated users can only insert their own PENDING submissions (prevents moderation bypass)
 DROP POLICY IF EXISTS "Users can insert own submissions" ON public.event_submissions;
@@ -247,24 +261,44 @@ CREATE POLICY "Authors and staff can view writeups" ON public.event_writeups
     FOR SELECT TO authenticated
     USING (auth.uid() = user_id OR public.is_event_staff(auth.uid()));
 
--- Safe public read-only view for event writeups (omits author_email and author_student_id)
-CREATE OR REPLACE VIEW public.public_event_writeups AS
-SELECT
-    id,
-    raid_num,
-    raid_title,
-    user_id,
-    author_name,
-    author_department,
-    title,
-    content,
-    tags,
-    created_at,
-    updated_at
-FROM public.event_writeups;
+-- Safe public read-only RPC for event writeups (omits author_email and author_student_id)
+DROP VIEW IF EXISTS public.public_event_writeups;
 
-REVOKE ALL ON public.public_event_writeups FROM PUBLIC;
-GRANT SELECT ON public.public_event_writeups TO anon, authenticated;
+CREATE OR REPLACE FUNCTION public.get_public_event_writeups()
+RETURNS TABLE (
+    id UUID,
+    raid_num INT,
+    raid_title TEXT,
+    user_id UUID,
+    author_name TEXT,
+    author_department TEXT,
+    title TEXT,
+    content TEXT,
+    tags TEXT[],
+    created_at TIMESTAMPTZ,
+    updated_at TIMESTAMPTZ
+) AS $$
+BEGIN
+    RETURN QUERY
+    SELECT
+        ew.id,
+        ew.raid_num,
+        ew.raid_title,
+        ew.user_id,
+        ew.author_name,
+        ew.author_department,
+        ew.title,
+        ew.content,
+        ew.tags,
+        ew.created_at,
+        ew.updated_at
+    FROM public.event_writeups ew
+    ORDER BY ew.created_at DESC;
+END;
+$$ LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public, pg_temp;
+
+REVOKE ALL ON FUNCTION public.get_public_event_writeups() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.get_public_event_writeups() TO anon, authenticated;
 
 -- Authenticated users can insert their own writeups
 DROP POLICY IF EXISTS "Authenticated users can insert own writeups" ON public.event_writeups;

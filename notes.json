@@ -4,7 +4,8 @@
     "title": "Bangladesh Model Universal Periodic Review (BMUPR) 2026 — Writeups",
     "category": "Community Writeups",
     "description": "1 temporary writeup contributed by b1tranger.",
-    "file": "doc/writeups/raid-26.md",
+    "writeupsFile": "doc/writeups/raid-26.md",
+    "handnote": "doc/notes/handnotes/Bangladesh Model UPR 2026/Key Notes and Insights - Training Session - Marzuka.pdf",
     "raidNum": 26,
     "tags": [
       "MUN / Diplomacy",
@@ -20,7 +21,7 @@
     "title": "GDG Dhaka DevFest 2026 — Writeups",
     "category": "Community Writeups",
     "description": "2 temporary writeups contributed by Md. Siam, MD. Nahin.",
-    "file": "doc/writeups/raid-23.md",
+    "writeupsFile": "doc/writeups/raid-23.md",
     "raidNum": 23,
     "tags": [
       "Conferences / Webinars"

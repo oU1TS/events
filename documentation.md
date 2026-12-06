@@ -176,15 +176,16 @@ events/
 
 ### 📝 v1.20.0 — Official Event Notes CMS, `notes.json` Writeup Merge, MUN Type & Sync Hardening (Current)
 * **Official Event Notes CMS for Admins & Mods (`doc/db/event_raids_schema.sql`, `index.html`, `pages.js`, `app.js`, `render.html`, `render.js`, `.github/scripts/sync-notes-to-git.js`, `.github/workflows/sync-notes.yml`):**
-  * Added `public.event_notes` table with public `SELECT` access and staff-only (`public.is_event_staff(auth.uid())`) `INSERT`/`UPDATE`/`DELETE` RLS policies in `doc/db/event_raids_schema.sql`.
-  * Added `#note-cms-modal` in `index.html` and `openNoteCmsModal()` / `initNoteCmsForm()` in `app.js` with Raid auto-fill, `doc/notes/*.md` path validation, existing-file loading, and a **Compile from Raid Writeups** helper.
-  * Added staff-only **Edit Note** / **Add Official Note** buttons on Event Notes cards (`pages.js`) and **Add Event Note** (`#open-note-cms-btn`) in `#notes`, plus live Supabase fallback/override in `render.js` (`render.html`) so newly authored notes render immediately.
+  * Added `public.event_notes` table with public `SELECT` access and staff-only (`public.is_event_staff(auth.uid())`) `INSERT`/`UPDATE`/`DELETE` RLS policies in `doc/db/event_raids_schema.sql`, and replaced `public_approved_submissions` / `public_event_writeups` views with `SECURITY DEFINER` RPCs (`get_public_approved_submissions()`, `get_public_event_writeups()`) to satisfy Supabase's Security Advisor without exposing PII.
+  * Added `#note-cms-modal` in `index.html` and `openNoteCmsModal()` / `initNoteCmsForm()` in `app.js` with immediate modal opening, Raid auto-fill, `doc/notes/*.md` path validation, existing-file loading, and a manual **Add Writeups at the Bottom** (`#append-writeups-to-note-btn`) button so admins/mods decide when to append writeups.
+  * Added staff-only **Edit Note** / **Add Official Note** buttons on Event Notes cards (`pages.js`) and **Add Event Note** (`#open-note-cms-btn`) in `#notes`, ensured temporary `doc/writeups/` files never render redundant **View Notes** links, and wired live Supabase fallback in `render.js` (`render.html`).
   * Added `.github/scripts/sync-notes-to-git.js` and `.github/workflows/sync-notes.yml` to commit `doc/notes/*.md` files and merge note metadata into `notes.json` and `tracker.json`.
 * **Newest-First Writeup Ordering & `notes.json` Merge (`pages.js`, `.github/scripts/sync-writeups-to-git.js`, `.github/workflows/sync-writeups.yml`):**
   * Updated `renderEventNotes()` in `pages.js` to sort cards by latest writeup/note timestamp (`created_at` / `updated_at` / `lastWriteupAt` / `lastUpdated`) descending so newly added writeups appear at the top of `#notes`.
   * Updated `sync-writeups-to-git.js` and `sync-writeups.yml` to merge `event_writeups` groups into `notes.json` (`source: "writeups"`, pointing to `doc/writeups/raid-<N>.md`) alongside `doc/writeups/` commits, and added a `public_event_writeups` fallback via `env-config.js`.
 * **`"MUN / Diplomacy"` Category, Wrapped JSON Block & Sync Fallback (`index.html`, `style.css`, `.github/scripts/sync-supabase-to-git.js`, `doc/event_glossary.md`, `AGENTS.md`):**
   * Added `"MUN / Diplomacy"` to the `#raids` filter dropdown and proposal `#form-type` select in `index.html`.
+  * Added top-right **FAQ** buttons (`.section-faq-btn`) and `#section-faq-modal` across `#raids`, `#notes`, `#join`, and `#learn-more` (`index.html`, `style.css`, `app.js`) explaining each page's purpose, proposal/approval rules, and Notes vs. Writeups permissions.
   * Updated `.json-code-editor` in `style.css` (`white-space: pre-wrap; overflow-wrap: anywhere;`) so overflowing Raid JSON Block lines wrap cleanly.
   * Added a `public_approved_submissions` fallback via `env-config.js` in `sync-supabase-to-git.js`, synced raids #26–#29 into `raids.json` (29 total), updated `doc/event_glossary.md` to 9 categories / 29 events, and added Section 5 (Event Realizations & Delegation Playbook) to `AGENTS.md`.
 

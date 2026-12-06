@@ -359,6 +359,7 @@ body.light-theme .moon-icon {
 }
 
 .section {
+    position: relative;
     display: none;
     scroll-margin-top: 90px;
     /* Offset for the sticky header height */
@@ -4747,5 +4748,102 @@ body.light-theme .raid-link.raid-writeups-link:hover {
     .my-writeup-actions {
         width: 100%;
         justify-content: flex-end;
+    }
+}
+
+/* ==========================================================================
+   Section Top-Right FAQ Button & Modal
+   ========================================================================== */
+.section-faq-bar {
+    position: absolute;
+    top: 0;
+    right: 0;
+    z-index: 15;
+}
+
+.section-faq-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.45rem 0.9rem;
+    border-radius: 999px;
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-color);
+    color: var(--text-secondary);
+    font-family: var(--font-body);
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: var(--card-shadow);
+    transition: all 0.2s ease;
+}
+
+.section-faq-btn:hover {
+    color: var(--accent);
+    border-color: var(--accent);
+    background: var(--bg-tertiary);
+    transform: translateY(-1px);
+}
+
+.section-faq-btn svg {
+    color: var(--accent);
+    flex-shrink: 0;
+}
+
+.section-faq-modal-content {
+    max-width: 640px;
+}
+
+.section-faq-body {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+    padding: 0.25rem 0.25rem 0.5rem 0;
+    margin-bottom: 1rem;
+}
+
+.faq-item {
+    background: var(--bg-tertiary);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    padding: 0.95rem 1.1rem;
+}
+
+.faq-question {
+    font-family: var(--font-heading);
+    font-size: 0.98rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin: 0 0 0.4rem 0;
+}
+
+.faq-answer {
+    font-size: 0.9rem;
+    line-height: 1.55;
+    color: var(--text-secondary);
+    margin: 0;
+}
+
+.faq-answer strong {
+    color: var(--text-primary);
+}
+
+.faq-answer code {
+    font-size: 0.82rem;
+    padding: 0.1rem 0.35rem;
+    border-radius: 5px;
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-color);
+}
+
+@media (max-width: 900px) {
+    .section-faq-bar {
+        position: static;
+        display: flex;
+        justify-content: flex-end;
+        margin-bottom: 0.75rem;
     }
 }

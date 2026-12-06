@@ -93,6 +93,21 @@ async function fetchApprovedSubmissions() {
     throw new Error('Neither SUPABASE_SERVICE_ROLE_KEY nor SUPABASE_ANON_KEY is available.');
   }
 
+  const rpcEndpoint = `${supabaseUrl}/rest/v1/rpc/get_public_approved_submissions`;
+  const rpcRes = await fetch(rpcEndpoint, {
+    method: 'POST',
+    headers: {
+      'apikey': supabaseAnonKey,
+      'Authorization': `Bearer ${supabaseAnonKey}`,
+      'Content-Type': 'application/json'
+    },
+    body: '{}'
+  });
+
+  if (rpcRes.ok) {
+    return await rpcRes.json();
+  }
+
   const publicEndpoint = `${supabaseUrl}/rest/v1/public_approved_submissions?select=*&order=created_at.asc`;
   const publicRes = await fetch(publicEndpoint, {
     headers: {
@@ -103,7 +118,7 @@ async function fetchApprovedSubmissions() {
 
   if (!publicRes.ok) {
     const text = await publicRes.text();
-    throw new Error(`Failed to query public_approved_submissions (HTTP ${publicRes.status}): ${text}`);
+    throw new Error(`Failed to query get_public_approved_submissions / public_approved_submissions (HTTP ${publicRes.status}): ${text}`);
   }
 
   return await publicRes.json();

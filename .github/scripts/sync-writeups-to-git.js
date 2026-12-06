@@ -66,6 +66,24 @@ async function fetchEventWriteups() {
         throw new Error('Neither SUPABASE_SERVICE_ROLE_KEY nor SUPABASE_ANON_KEY is available.');
     }
 
+    const rpcEndpoint = `${supabaseUrl}/rest/v1/rpc/get_public_event_writeups`;
+    const rpcRes = await fetch(rpcEndpoint, {
+        method: 'POST',
+        headers: {
+            'apikey': supabaseAnonKey,
+            'Authorization': `Bearer ${supabaseAnonKey}`,
+            'Content-Type': 'application/json'
+        },
+        body: '{}'
+    });
+
+    if (rpcRes.ok) {
+        const rows = await rpcRes.json();
+        return Array.isArray(rows)
+            ? rows.sort((a, b) => (Number(b.raid_num) - Number(a.raid_num)) || (Date.parse(a.created_at) - Date.parse(b.created_at)))
+            : rows;
+    }
+
     const publicEndpoint = `${supabaseUrl}/rest/v1/public_event_writeups?select=*&order=raid_num.desc,created_at.asc`;
     const publicRes = await fetch(publicEndpoint, {
         headers: {
@@ -76,7 +94,7 @@ async function fetchEventWriteups() {
 
     if (!publicRes.ok) {
         const text = await publicRes.text();
-        throw new Error(`Failed to query public_event_writeups (HTTP ${publicRes.status}): ${text}`);
+        throw new Error(`Failed to query get_public_event_writeups / public_event_writeups (HTTP ${publicRes.status}): ${text}`);
     }
 
     return await publicRes.json();
@@ -209,6 +227,15 @@ async function main() {
     if (fs.existsSync(notesPath)) {
         try {
             const existingNotes = JSON.parse(fs.readFileSync(notesPath, 'utf8'));
+            const existingWriteupByRaid = new Map();
+            if (Array.isArray(existingNotes)) {
+                existingNotes.forEach(n => {
+                    if (n && n.source === 'writeups' && n.raidNum !== undefined && n.raidNum !== null) {
+                        existingWriteupByRaid.set(Number(n.raidNum), n);
+                    }
+                });
+            }
+
             const canonicalNotes = Array.isArray(existingNotes)
                 ? existingNotes.filter(n => n && n.source !== 'writeups')
                 : [];
@@ -266,12 +293,14 @@ async function main() {
                 });
                 const latestIso = getLatestIso(entries);
 
+                const prevWriteupEntry = existingWriteupByRaid.get(Number(raidNum)) || {};
                 mergedNotes.push({
                     id: `writeups-raid-${raidNum}`,
                     title: `${getShortTitle(raidTitle)} — Writeups`,
                     category: 'Community Writeups',
                     description: `${entries.length} temporary writeup${entries.length === 1 ? '' : 's'} contributed by ${authorSummary}.`,
-                    file: `doc/writeups/raid-${raidNum}.md`,
+                    writeupsFile: `doc/writeups/raid-${raidNum}.md`,
+                    ...(prevWriteupEntry.handnote ? { handnote: prevWriteupEntry.handnote } : {}),
                     raidNum,
                     tags: [...tagSet].slice(0, 6),
                     lastUpdated: latestIso.split('T')[0],

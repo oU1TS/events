@@ -282,6 +282,18 @@
 
         <!-- 2. PAST RAIDS & FUTURE CAMPAIGNS SECTION -->
         <section id="raids" class="section">
+            <div class="section-faq-bar">
+                <button type="button" class="section-faq-btn" data-faq-section="raids"
+                    aria-label="Open FAQ for Past Raids &amp; Future Campaigns" title="Page FAQ &amp; Guide">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
+                        <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                    </svg>
+                    <span>FAQ</span>
+                </button>
+            </div>
             <div class="section-header">
                 <span class="section-tag">Logbook & Roadmap</span>
                 <h2 class="section-title">Past Raids & Future Campaigns</h2>
@@ -380,6 +392,18 @@
 
         <!-- Event Notes Section -->
         <section id="notes" class="section">
+            <div class="section-faq-bar">
+                <button type="button" class="section-faq-btn" data-faq-section="notes"
+                    aria-label="Open FAQ for Event Notes" title="Page FAQ &amp; Guide">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
+                        <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                    </svg>
+                    <span>FAQ</span>
+                </button>
+            </div>
             <div class="section-header">
                 <span class="section-tag">Reports & Writeups</span>
                 <h2 class="section-title">Event Notes</h2>
@@ -447,6 +471,18 @@
 
         <!-- 3. JOIN US SECTION -->
         <section id="join" class="section">
+            <div class="section-faq-bar">
+                <button type="button" class="section-faq-btn" data-faq-section="join"
+                    aria-label="Open FAQ for Join the Guild" title="Page FAQ &amp; Guide">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
+                        <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                    </svg>
+                    <span>FAQ</span>
+                </button>
+            </div>
             <div class="section-header">
                 <span class="section-tag">Onboarding</span>
                 <h2 class="section-title">Join the Guild</h2>
@@ -533,6 +569,18 @@
 
         <!-- 4. LEARN MORE SECTION -->
         <section id="learn-more" class="section">
+            <div class="section-faq-bar">
+                <button type="button" class="section-faq-btn" data-faq-section="learn-more"
+                    aria-label="Open FAQ for Knowledge &amp; Links" title="Page FAQ &amp; Guide">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
+                        <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                    </svg>
+                    <span>FAQ</span>
+                </button>
+            </div>
             <div class="section-header">
                 <span class="section-tag">Resources</span>
                 <h2 class="section-title">Knowledge & Links</h2>
@@ -615,7 +663,7 @@
                 <!-- Event Glossary -->
                 <div class="resource-card">
                     <h3 class="resource-title">Event Glossary</h3>
-                    <p class="resource-desc">An overview of all 8 event categories in raids.json, explaining what each
+                    <p class="resource-desc">An overview of all 9 event categories in raids.json, explaining what each
                         event type means, its purpose, and the cataloged raids under each category.</p>
                     <a href="render.html?file=doc%2Fevent_glossary.md" class="resource-link-btn"
                         rel="noopener noreferrer">
@@ -1286,6 +1334,29 @@
         </div>
     </div>
 
+    <!-- 9. SECTION FAQ MODAL -->
+    <div id="section-faq-modal" class="custom-modal" aria-hidden="true" role="dialog" aria-modal="true"
+        aria-labelledby="section-faq-modal-title">
+        <div class="custom-modal-backdrop" data-close-modal="section-faq-modal"></div>
+        <div class="custom-modal-content section-faq-modal-content">
+            <div class="custom-modal-header">
+                <div class="modal-header-tag">
+                    <span class="auth-icon-badge">❓</span>
+                    <div>
+                        <h3 class="custom-modal-title" id="section-faq-modal-title">Page FAQ</h3>
+                        <p class="modal-sub-label" id="section-faq-modal-subtitle">How this section works</p>
+                    </div>
+                </div>
+                <button class="custom-modal-close" data-close-modal="section-faq-modal"
+                    aria-label="Close modal">&times;</button>
+            </div>
+            <div id="section-faq-body" class="section-faq-body"></div>
+            <div class="form-actions modal-footer-actions">
+                <button type="button" class="btn btn-secondary" data-close-modal="section-faq-modal">Close</button>
+            </div>
+        </div>
+    </div>
+
     <!-- 4. REVIEW DASHBOARD MODAL (Admin & Mods Only) -->
     <div id="review-dashboard-modal" class="custom-modal" aria-hidden="true">
         <div class="custom-modal-backdrop" data-close-modal="review-dashboard-modal"></div>
@@ -1537,6 +1608,29 @@
         </div>
     </div>
 
+    <!-- 9. SECTION FAQ MODAL -->
+    <div id="section-faq-modal" class="custom-modal" aria-hidden="true" role="dialog" aria-modal="true"
+        aria-labelledby="section-faq-modal-title">
+        <div class="custom-modal-backdrop" data-close-modal="section-faq-modal"></div>
+        <div class="custom-modal-content section-faq-modal-content">
+            <div class="custom-modal-header">
+                <div class="modal-header-tag">
+                    <span class="auth-icon-badge">❓</span>
+                    <div>
+                        <h3 class="custom-modal-title" id="section-faq-modal-title">Page FAQ</h3>
+                        <p class="modal-sub-label" id="section-faq-modal-subtitle">How this section works</p>
+                    </div>
+                </div>
+                <button class="custom-modal-close" data-close-modal="section-faq-modal"
+                    aria-label="Close modal">&times;</button>
+            </div>
+            <div id="section-faq-body" class="section-faq-body"></div>
+            <div class="form-actions modal-footer-actions">
+                <button type="button" class="btn btn-secondary" data-close-modal="section-faq-modal">Close</button>
+            </div>
+        </div>
+    </div>
+
     <!-- 8. OFFICIAL EVENT NOTE CMS MODAL (Admins & Mods Only) -->
     <div id="note-cms-modal" class="custom-modal" aria-hidden="true" role="dialog" aria-modal="true"
         aria-labelledby="note-cms-modal-title">
@@ -1620,10 +1714,10 @@
                     <div class="writeup-draft-bar">
                         <label for="note-content">Markdown Content (saved to <code>doc/notes/</code>) *</label>
                         <div class="writeup-draft-controls">
-                            <button type="button" id="prefill-note-from-writeups-btn"
+                            <button type="button" id="append-writeups-to-note-btn"
                                 class="btn btn-secondary btn-xs" style="display: none;"
-                                title="Compile temporary contributor writeups for this raid into the Markdown editor">
-                                <span>Compile from Raid Writeups</span>
+                                title="Manually append contributor writeups for this raid at the bottom of the Markdown note">
+                                <span>Add Writeups at the Bottom</span>
                             </button>
                         </div>
                     </div>
@@ -1641,6 +1735,29 @@
                     </button>
                 </div>
             </form>
+        </div>
+    </div>
+
+    <!-- 9. SECTION FAQ MODAL -->
+    <div id="section-faq-modal" class="custom-modal" aria-hidden="true" role="dialog" aria-modal="true"
+        aria-labelledby="section-faq-modal-title">
+        <div class="custom-modal-backdrop" data-close-modal="section-faq-modal"></div>
+        <div class="custom-modal-content section-faq-modal-content">
+            <div class="custom-modal-header">
+                <div class="modal-header-tag">
+                    <span class="auth-icon-badge">❓</span>
+                    <div>
+                        <h3 class="custom-modal-title" id="section-faq-modal-title">Page FAQ</h3>
+                        <p class="modal-sub-label" id="section-faq-modal-subtitle">How this section works</p>
+                    </div>
+                </div>
+                <button class="custom-modal-close" data-close-modal="section-faq-modal"
+                    aria-label="Close modal">&times;</button>
+            </div>
+            <div id="section-faq-body" class="section-faq-body"></div>
+            <div class="form-actions modal-footer-actions">
+                <button type="button" class="btn btn-secondary" data-close-modal="section-faq-modal">Close</button>
+            </div>
         </div>
     </div>
 

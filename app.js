@@ -562,6 +562,7 @@ document.addEventListener('DOMContentLoaded', () => {
         'dashboard-modal',
         'event-form-modal',
         'writeup-cms-modal',
+        'note-cms-modal',
         'review-dashboard-modal',
         'mod-management-modal'
     ]);
@@ -1035,6 +1036,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         initNoteCmsForm();
+        initSectionFaqModal();
 
         const dashReviewBtn = document.getElementById('dash-review-btn');
         if (dashReviewBtn) {
@@ -2548,10 +2550,16 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!supabaseClient) return;
         const publicCols = 'id, submission_type, raid_num, data, created_at, reviewed_at';
         try {
-            let { data, error } = await supabaseClient
-                .from('public_approved_submissions')
-                .select(publicCols)
-                .order('created_at', { ascending: true });
+            let { data, error } = await supabaseClient.rpc('get_public_approved_submissions');
+
+            if (error && isMissingRelationError(error)) {
+                const viewFallback = await supabaseClient
+                    .from('public_approved_submissions')
+                    .select(publicCols)
+                    .order('created_at', { ascending: true });
+                data = viewFallback.data;
+                error = viewFallback.error;
+            }
 
             if (error && isMissingRelationError(error)) {
                 const fallback = await supabaseClient
@@ -3214,25 +3222,37 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // Fallback verification against Supabase approved submissions
         if (supabaseClient) {
-            let { data, error } = await supabaseClient
-                .from('public_approved_submissions')
-                .select('raid_num, data')
-                .eq('raid_num', raidNum)
-                .limit(1);
-
-            if (error && isMissingRelationError(error)) {
-                const fallback = await supabaseClient
-                    .from('event_submissions')
-                    .select('raid_num, data')
-                    .eq('status', 'approved')
-                    .eq('raid_num', raidNum)
-                    .limit(1);
-                data = fallback.data;
-                error = fallback.error;
+            let { data, error } = await supabaseClient.rpc('get_public_approved_submissions');
+            if (!error && Array.isArray(data)) {
+                const match = data.find(row => Number(row.raid_num) === Number(raidNum));
+                if (match) {
+                    return match.data || { Raid_Num: raidNum, title: `Raid #${raidNum}` };
+                }
             }
 
-            if (!error && data && data.length > 0) {
-                return (data[0].data) || { Raid_Num: raidNum, title: `Raid #${raidNum}` };
+            if (error && isMissingRelationError(error)) {
+                const viewFallback = await supabaseClient
+                    .from('public_approved_submissions')
+                    .select('raid_num, data')
+                    .eq('raid_num', raidNum)
+                    .limit(1);
+                data = viewFallback.data;
+                error = viewFallback.error;
+
+                if (error && isMissingRelationError(error)) {
+                    const fallback = await supabaseClient
+                        .from('event_submissions')
+                        .select('raid_num, data')
+                        .eq('status', 'approved')
+                        .eq('raid_num', raidNum)
+                        .limit(1);
+                    data = fallback.data;
+                    error = fallback.error;
+                }
+
+                if (!error && data && data.length > 0) {
+                    return (data[0].data) || { Raid_Num: raidNum, title: `Raid #${raidNum}` };
+                }
             }
         }
         return null;
@@ -3486,16 +3506,16 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function updateNotePrefillWriteupsButton(raidNum) {
-        const prefillBtn = document.getElementById('prefill-note-from-writeups-btn');
-        if (!prefillBtn) return;
+        const appendBtn = document.getElementById('append-writeups-to-note-btn');
+        if (!appendBtn) return;
         const parsed = parseInt(raidNum, 10);
         const byRaid = pages.getWriteupsByRaid ? pages.getWriteupsByRaid() : {};
         const raidWriteups = (!isNaN(parsed) && byRaid[parsed]) ? byRaid[parsed] : [];
         if (raidWriteups.length > 0) {
-            prefillBtn.style.display = 'inline-flex';
-            prefillBtn.innerHTML = `<span>Compile from ${raidWriteups.length} Writeup${raidWriteups.length === 1 ? '' : 's'}</span>`;
+            appendBtn.style.display = 'inline-flex';
+            appendBtn.innerHTML = `<span>Add Writeups at the Bottom (${raidWriteups.length})</span>`;
         } else {
-            prefillBtn.style.display = 'none';
+            appendBtn.style.display = 'none';
         }
     }
 
@@ -3536,7 +3556,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const raidSelectEl = document.getElementById('note-raid-select');
         const idInputEl = document.getElementById('note-id-input');
         const pathInputEl = document.getElementById('note-file-path');
-        const prefillBtn = document.getElementById('prefill-note-from-writeups-btn');
+        const appendWriteupsBtn = document.getElementById('append-writeups-to-note-btn');
         const deleteBtn = document.getElementById('delete-note-cms-btn');
 
         if (raidSelectEl) {
@@ -3557,26 +3577,26 @@ document.addEventListener('DOMContentLoaded', () => {
             });
         }
 
-        if (prefillBtn) {
-            prefillBtn.addEventListener('click', () => {
+        if (appendWriteupsBtn) {
+            appendWriteupsBtn.addEventListener('click', () => {
                 const raidNum = parseInt(raidSelectEl ? raidSelectEl.value : '', 10);
                 if (isNaN(raidNum)) return;
                 const byRaid = pages.getWriteupsByRaid ? pages.getWriteupsByRaid() : {};
                 const writeups = byRaid[raidNum] || [];
                 if (writeups.length === 0) return;
 
-                const title = (document.getElementById('note-title')?.value || '').trim() || `Raid #${raidNum} Delegation Notes`;
                 const authors = [...new Set(writeups.map(w => w.author_name || 'Contributor').filter(Boolean))];
                 const lines = [
-                    `# ${title}`,
+                    '---',
                     '',
-                    `*Compiled from ${writeups.length} contributor writeup(s) by ${authors.join(', ')}.*`,
+                    '## Community Writeups',
+                    '',
+                    `*Added from ${writeups.length} contributor writeup(s) by ${authors.join(', ')}.*`,
                     ''
                 ];
                 writeups.forEach(w => {
                     const dept = w.author_department ? ` (${w.author_department})` : '';
-                    lines.push('---', '');
-                    lines.push(`## ${w.title || 'Notes'}`);
+                    lines.push(`### ${w.title || 'Writeup'}`);
                     lines.push(`*Author: **${w.author_name || 'Contributor'}**${dept}*`);
                     lines.push('');
                     lines.push((w.content || '').trim());
@@ -3584,7 +3604,12 @@ document.addEventListener('DOMContentLoaded', () => {
                 });
 
                 const contentEl = document.getElementById('note-content');
-                if (contentEl) contentEl.value = lines.join('\n');
+                if (contentEl) {
+                    const existing = contentEl.value.replace(/\s+$/, '');
+                    const block = lines.join('\n').trim();
+                    contentEl.value = existing ? `${existing}\n\n${block}\n` : `${block}\n`;
+                    contentEl.scrollTop = contentEl.scrollHeight;
+                }
             });
         }
 
@@ -3715,14 +3740,6 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         clearModalAlert('note-cms-alert');
-        await ensureListedRaidsLoaded();
-        await Promise.allSettled([
-            pages.loadEventWriteups(),
-            pages.loadEventNotesFromDb()
-        ]);
-
-        const targetRaidNum = (note && note.raidNum) ? note.raidNum : raidNum;
-        populateNoteRaidSelect(targetRaidNum);
 
         const dbIdEl = document.getElementById('note-cms-db-id');
         const idEl = document.getElementById('note-id-input');
@@ -3735,7 +3752,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const modalTitleEl = document.getElementById('note-cms-modal-title');
         const deleteBtn = document.getElementById('delete-note-cms-btn');
 
-        // Reset fields
+        // Reset fields and open modal immediately so clicks always provide instant UI feedback
         if (dbIdEl) dbIdEl.value = '';
         if (idEl) idEl.value = '';
         if (pathEl) {
@@ -3748,8 +3765,22 @@ document.addEventListener('DOMContentLoaded', () => {
         if (tagsEl) tagsEl.value = '';
         if (contentEl) contentEl.value = '';
         if (deleteBtn) deleteBtn.style.display = 'none';
+        if (modalTitleEl) modalTitleEl.textContent = note ? 'Edit Official Event Note' : 'Add Official Event Note';
 
+        const targetRaidNum = (note && note.raidNum) ? note.raidNum : raidNum;
+        populateNoteRaidSelect(targetRaidNum);
         openModal('note-cms-modal', { pushPrevious: true });
+
+        try {
+            await Promise.allSettled([
+                ensureListedRaidsLoaded(),
+                pages.loadEventWriteups(),
+                pages.loadEventNotesFromDb()
+            ]);
+            populateNoteRaidSelect(targetRaidNum);
+        } catch (loadErr) {
+            console.warn('Note CMS preload warning:', loadErr);
+        }
 
         if (note) {
             if (modalTitleEl) modalTitleEl.textContent = 'Edit Official Event Note';
@@ -3809,6 +3840,111 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     window.openNoteCmsModal = openNoteCmsModal;
+
+    /* ==========================================================================
+       8d. Section FAQ Modal Controller
+       ========================================================================== */
+    const SECTION_FAQ_CONTENT = {
+        raids: {
+            title: 'Past Raids & Future Campaigns — FAQ',
+            subtitle: 'How event discovery, proposals, and approvals work',
+            items: [
+                {
+                    q: 'What is the purpose of this page?',
+                    a: 'This page is the community logbook and roadmap of past events we raided and upcoming campaigns (hackathons, contests, conferences, CTFs, MUNs, olympiads, and bizcomps) we plan to attend together.'
+                },
+                {
+                    q: 'Who can add or edit raid/event details?',
+                    a: '<strong>Any logged-in user</strong> can propose a new event or suggest edits to an existing raid card (via the Dashboard or the <strong>Edit</strong> button on a card). All submissions enter a moderation queue and <strong>appear publicly only after Admin or Moderator approval</strong>.'
+                },
+                {
+                    q: 'How do filters, Calendar, and Past Raids work?',
+                    a: 'Use the <strong>All Types</strong> dropdown to filter by category, click <strong>Calendar</strong> to view upcoming event dates and registration deadlines on a monthly grid, click <strong>Unhide Past Raids</strong> to browse completed events, or export the dataset with <strong>Download raids.json</strong>.'
+                }
+            ]
+        },
+        notes: {
+            title: 'Event Notes & Writeups — FAQ',
+            subtitle: 'Difference between Official Event Notes and Community Writeups',
+            items: [
+                {
+                    q: 'What is the purpose of this page?',
+                    a: 'This section brings together official delegation notes (stored in <code>doc/notes/</code>) and temporary community field writeups (hosted on <code>writeups.html</code>) so raiders can share insights, pitfalls, and resources from attended events.'
+                },
+                {
+                    q: 'Who can add Event Notes vs. Event Writeups?',
+                    a: '<strong>Any logged-in user</strong> can add temporary <strong>Event Writeups</strong> for any listed raid via <strong>Add Event Writeup</strong> (or from a Raid Card). Only <strong>Admins and Moderators</strong> can add or edit official <strong>Event Notes</strong> (<code>doc/notes/</code> &amp; <code>notes.json</code>) and decide if/when to append writeups at the bottom of an official note.'
+                },
+                {
+                    q: 'How are Event Notes cards ordered and viewed?',
+                    a: 'Cards are sorted so the most recently added writeups and notes appear at the top. Click <strong>View Notes</strong> to read official Markdown notes in the document viewer, or <strong>View Writeups (N)</strong> to read all contributor writeups for that event.'
+                }
+            ]
+        },
+        join: {
+            title: 'Join the Guild — FAQ',
+            subtitle: 'Verification steps, privacy, and community access',
+            items: [
+                {
+                    q: 'What is the purpose of this page?',
+                    a: 'This page explains how active students verify their identity to join the official UITS Event Raiders WhatsApp raiding community.'
+                },
+                {
+                    q: 'Why do I need a Student ID photo and a member reference?',
+                    a: 'One-time verification keeps our active WhatsApp raiding group safe, spam-free, and focused on genuine student collaboration. Your Student ID photo is deleted immediately from all chats and devices right after verification.'
+                },
+                {
+                    q: 'Do I need WhatsApp verification to use the website?',
+                    a: 'No — you can browse all raids, notes, and writeups publicly, and you can sign in to the website anytime with Email or Google to propose events or contribute writeups.'
+                }
+            ]
+        },
+        'learn-more': {
+            title: 'Knowledge & Links — FAQ',
+            subtitle: 'Guides, directories, and community background',
+            items: [
+                {
+                    q: 'What is the purpose of this page?',
+                    a: 'This page curates external event-discovery tools (Facebook &amp; Google search shortcuts), Bangladeshi and global competition directories, the Event Glossary, and the story behind the oU1TS Community initiative.'
+                },
+                {
+                    q: 'What is the Event Glossary?',
+                    a: 'The <strong>Event Glossary</strong> (<code>doc/event_glossary.md</code>) defines all 9 event categories tracked on the portal and summarizes every cataloged raid, enriched with delegation takeaways from <code>doc/notes/</code> and <code>doc/writeups/</code>.'
+                }
+            ]
+        }
+    };
+
+    function openSectionFaqModal(sectionKey) {
+        const config = SECTION_FAQ_CONTENT[sectionKey];
+        if (!config) return;
+
+        const titleEl = document.getElementById('section-faq-modal-title');
+        const subtitleEl = document.getElementById('section-faq-modal-subtitle');
+        const bodyEl = document.getElementById('section-faq-body');
+
+        if (titleEl) titleEl.textContent = config.title;
+        if (subtitleEl) subtitleEl.textContent = config.subtitle;
+        if (bodyEl) {
+            bodyEl.innerHTML = config.items.map(item => `
+                <div class="faq-item">
+                    <h4 class="faq-question">${escapeHTML(item.q)}</h4>
+                    <p class="faq-answer">${item.a}</p>
+                </div>
+            `).join('');
+        }
+
+        openModal('section-faq-modal', { clearStack: true });
+    }
+
+    function initSectionFaqModal() {
+        document.querySelectorAll('.section-faq-btn[data-faq-section]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const sectionKey = btn.getAttribute('data-faq-section');
+                openSectionFaqModal(sectionKey);
+            });
+        });
+    }
 
     /* ==========================================================================
        9. Initialize Application

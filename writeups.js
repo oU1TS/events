@@ -95,9 +95,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     function isMissingRelationError(error) {
         if (!error) return false;
         return error.code === '42P01'
+            || error.code === '42883'
             || error.code === 'PGRST205'
             || error.code === 'PGRST204'
-            || /does not exist|schema cache/i.test(error.message || '');
+            || error.code === 'PGRST202'
+            || /does not exist|schema cache|Could not find the function/i.test(error.message || '');
     }
 
     function escapeHTML(str) {
@@ -201,13 +203,19 @@ document.addEventListener('DOMContentLoaded', async () => {
             allNotes = await notesRes.value.json();
         }
 
-        // Merge approved raids from Supabase public view (with non-PII fallback)
+        // Merge approved raids from Supabase public RPC (with non-PII fallback)
         if (supabaseClient) {
             try {
-                let { data, error } = await supabaseClient
-                    .from('public_approved_submissions')
-                    .select('id, submission_type, raid_num, data, created_at')
-                    .order('created_at', { ascending: true });
+                let { data, error } = await supabaseClient.rpc('get_public_approved_submissions');
+
+                if (error && isMissingRelationError(error)) {
+                    const viewFallback = await supabaseClient
+                        .from('public_approved_submissions')
+                        .select('id, submission_type, raid_num, data, created_at')
+                        .order('created_at', { ascending: true });
+                    data = viewFallback.data;
+                    error = viewFallback.error;
+                }
 
                 if (error && isMissingRelationError(error)) {
                     const fallback = await supabaseClient
@@ -245,10 +253,16 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         const writeupCols = 'id, raid_num, raid_title, user_id, author_name, author_department, title, content, tags, created_at, updated_at';
         try {
-            let { data, error } = await supabaseClient
-                .from('public_event_writeups')
-                .select(writeupCols)
-                .order('created_at', { ascending: false });
+            let { data, error } = await supabaseClient.rpc('get_public_event_writeups');
+
+            if (error && isMissingRelationError(error)) {
+                const viewFallback = await supabaseClient
+                    .from('public_event_writeups')
+                    .select(writeupCols)
+                    .order('created_at', { ascending: false });
+                data = viewFallback.data;
+                error = viewFallback.error;
+            }
 
             if (error && isMissingRelationError(error)) {
                 const fallback = await supabaseClient
