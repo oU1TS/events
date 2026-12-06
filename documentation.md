@@ -35,13 +35,15 @@ events/
 │   │   ├── generate-rss.js          # Automated RSS 2.0 feed generator script
 │   │   ├── send-push.js             # OneSignal REST API automated Node.js dispatch script
 │   │   ├── sync-git-to-supabase.js  # Seeds Git raids.json updates into Supabase submissions table
+│   │   ├── sync-notes-to-git.js     # Saves Admin/Mod Supabase event_notes into doc/notes/ and notes.json
 │   │   ├── sync-supabase-to-git.js  # Fetches approved Supabase proposals & merges into raids.json
-│   │   └── sync-writeups-to-git.js  # Saves Supabase event_writeups as YAML-front-mattered Markdown in doc/writeups/
+│   │   └── sync-writeups-to-git.js  # Saves Supabase event_writeups into doc/writeups/ and notes.json
 │   └── workflows/
 │       ├── deploy-pages.yml         # Automated GitHub Pages build & deployment pipeline
 │       ├── notify.yml               # GHA event notification, RSS compilation & deadline alert pipeline
 │       ├── sync-database-raids.yml  # Bidirectional GitOps sync pipeline (cron, dispatch, manual)
-│       └── sync-writeups.yml        # Automated Supabase event_writeups -> doc/writeups/ sync pipeline
+│       ├── sync-notes.yml           # Automated Supabase event_notes -> doc/notes/ & notes.json sync pipeline
+│       └── sync-writeups.yml        # Automated Supabase event_writeups -> doc/writeups/ & notes.json sync pipeline
 ├── .nojekyll                     # Disables Jekyll processing on GitHub Pages
 ├── 404.html                     # Fallback SPA redirector for unsynced /raids/<N>.html paths
 ├── env-config.js                # Central Supabase project URL & public anon key configuration
@@ -172,7 +174,21 @@ events/
 
 ## 4. Version History & Changelog
 
-### 🛡️ v1.19.2 — Moderator Management Role Sorting & Automated Repo Update Audit Log (Current)
+### 📝 v1.20.0 — Official Event Notes CMS, `notes.json` Writeup Merge, MUN Type & Sync Hardening (Current)
+* **Official Event Notes CMS for Admins & Mods (`doc/db/event_raids_schema.sql`, `index.html`, `pages.js`, `app.js`, `render.html`, `render.js`, `.github/scripts/sync-notes-to-git.js`, `.github/workflows/sync-notes.yml`):**
+  * Added `public.event_notes` table with public `SELECT` access and staff-only (`public.is_event_staff(auth.uid())`) `INSERT`/`UPDATE`/`DELETE` RLS policies in `doc/db/event_raids_schema.sql`.
+  * Added `#note-cms-modal` in `index.html` and `openNoteCmsModal()` / `initNoteCmsForm()` in `app.js` with Raid auto-fill, `doc/notes/*.md` path validation, existing-file loading, and a **Compile from Raid Writeups** helper.
+  * Added staff-only **Edit Note** / **Add Official Note** buttons on Event Notes cards (`pages.js`) and **Add Event Note** (`#open-note-cms-btn`) in `#notes`, plus live Supabase fallback/override in `render.js` (`render.html`) so newly authored notes render immediately.
+  * Added `.github/scripts/sync-notes-to-git.js` and `.github/workflows/sync-notes.yml` to commit `doc/notes/*.md` files and merge note metadata into `notes.json` and `tracker.json`.
+* **Newest-First Writeup Ordering & `notes.json` Merge (`pages.js`, `.github/scripts/sync-writeups-to-git.js`, `.github/workflows/sync-writeups.yml`):**
+  * Updated `renderEventNotes()` in `pages.js` to sort cards by latest writeup/note timestamp (`created_at` / `updated_at` / `lastWriteupAt` / `lastUpdated`) descending so newly added writeups appear at the top of `#notes`.
+  * Updated `sync-writeups-to-git.js` and `sync-writeups.yml` to merge `event_writeups` groups into `notes.json` (`source: "writeups"`, pointing to `doc/writeups/raid-<N>.md`) alongside `doc/writeups/` commits, and added a `public_event_writeups` fallback via `env-config.js`.
+* **`"MUN / Diplomacy"` Category, Wrapped JSON Block & Sync Fallback (`index.html`, `style.css`, `.github/scripts/sync-supabase-to-git.js`, `doc/event_glossary.md`, `AGENTS.md`):**
+  * Added `"MUN / Diplomacy"` to the `#raids` filter dropdown and proposal `#form-type` select in `index.html`.
+  * Updated `.json-code-editor` in `style.css` (`white-space: pre-wrap; overflow-wrap: anywhere;`) so overflowing Raid JSON Block lines wrap cleanly.
+  * Added a `public_approved_submissions` fallback via `env-config.js` in `sync-supabase-to-git.js`, synced raids #26–#29 into `raids.json` (29 total), updated `doc/event_glossary.md` to 9 categories / 29 events, and added Section 5 (Event Realizations & Delegation Playbook) to `AGENTS.md`.
+
+### 🛡️ v1.19.2 — Moderator Management Role Sorting & Automated Repo Update Audit Log
 * **Admin & Moderator Prioritization (`app.js`):**
   * Updated `renderCommunityUsersList()` to sort the `#mod-users-list` directory in `#mod-management-modal` by role priority (`admin` / current admin user first, `mod` second, regular `user` members third) before rendering, preserving relative order within each role group across both initial load and search filtering.
 * **Automated Repository Update Documentation & Admin Dashboard Log (`.github/scripts/record-action-update.js`, `.github/scripts/resolve-staff-actors.js`, `.github/scripts/sync-supabase-to-git.js`, `.github/scripts/sync-writeups-to-git.js`, `.github/workflows/*.yml`, `doc/automation-updates.md`, `index.html`, `app.js`, `style.css`):**

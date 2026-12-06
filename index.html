@@ -340,6 +340,8 @@
                                 aria-selected="false">Idea & Bizcomps</button></li>
                         <li><button class="dropdown-item" data-value="Olympiad / Carnival" role="option"
                                 aria-selected="false">Olympiad / Carnival</button></li>
+                        <li><button class="dropdown-item" data-value="MUN / Diplomacy" role="option"
+                                aria-selected="false">MUN / Diplomacy</button></li>
                     </ul>
                 </div>
 
@@ -407,6 +409,17 @@
                     </svg>
                     <span>View All Writeups</span>
                 </a>
+                <button type="button" id="open-note-cms-btn" class="btn btn-secondary staff-only"
+                    style="display: none;" aria-label="Add or edit official event notes">
+                    <svg class="btn-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                        <polyline points="14 2 14 8 20 8"></polyline>
+                        <line x1="12" y1="18" x2="12" y2="12"></line>
+                        <line x1="9" y1="15" x2="15" y2="15"></line>
+                    </svg>
+                    <span>Add Event Note</span>
+                </button>
             </div>
 
             <!-- Action Bar: Download notes.json -->
@@ -1084,6 +1097,7 @@
                                 <option value="Expos / Fairs">Expos / Fairs</option>
                                 <option value="Idea & Bizcomps">Idea & Bizcomps</option>
                                 <option value="Olympiad / Carnival">Olympiad / Carnival</option>
+                                <option value="MUN / Diplomacy">MUN / Diplomacy</option>
                                 <option value="Showcases">Showcases</option>
                                 <option value="Bootcamps / Workshops">Bootcamps / Workshops</option>
                                 <option value="Academic">Academic</option>
@@ -1518,6 +1532,113 @@
                     <div id="my-writeups-list" class="my-writeups-list">
                         <p class="empty-list-text">Loading your writeups...</p>
                     </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 8. OFFICIAL EVENT NOTE CMS MODAL (Admins & Mods Only) -->
+    <div id="note-cms-modal" class="custom-modal" aria-hidden="true" role="dialog" aria-modal="true"
+        aria-labelledby="note-cms-modal-title">
+        <div class="custom-modal-backdrop" data-close-modal="note-cms-modal"></div>
+        <div class="custom-modal-content writeup-cms-modal-content">
+            <div class="custom-modal-header">
+                <div class="modal-header-tag">
+                    <span class="auth-icon-badge">📝</span>
+                    <div>
+                        <h3 class="custom-modal-title" id="note-cms-modal-title">Official Event Note CMS</h3>
+                        <p class="modal-sub-label">Add or edit canonical event notes for <code>doc/notes/</code> &amp;
+                            <code>notes.json</code> (Admin &amp; Mod)
+                        </p>
+                    </div>
+                </div>
+                <button class="custom-modal-close" data-close-modal="note-cms-modal"
+                    aria-label="Close modal">&times;</button>
+            </div>
+
+            <div id="note-cms-alert" class="modal-alert" style="display: none;"></div>
+
+            <form id="note-cms-form" class="custom-form-scrollable">
+                <input type="hidden" id="note-cms-db-id" value="">
+
+                <div class="form-row">
+                    <div class="form-group" style="flex: 1;">
+                        <label for="note-raid-select">Linked Event / Raid Campaign (optional)</label>
+                        <select id="note-raid-select" class="form-input">
+                            <option value="">General / Unlinked Note</option>
+                        </select>
+                    </div>
+                    <div class="form-group" style="flex: 1;">
+                        <label for="note-category">Category *</label>
+                        <input type="text" id="note-category" class="form-input" list="note-category-suggestions"
+                            placeholder="e.g. Delegation Notes" required maxlength="80">
+                        <datalist id="note-category-suggestions">
+                            <option value="Delegation Notes">
+                            <option value="Community Notes">
+                            <option value="Hackathon Notes">
+                            <option value="Conference Notes">
+                            <option value="Olympiad Notes">
+                            <option value="Competition Notes">
+                            <option value="Directory & Guide">
+                        </datalist>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group" style="flex: 1;">
+                        <label for="note-id-input">Note ID / Slug *</label>
+                        <input type="text" id="note-id-input" class="form-input"
+                            placeholder="e.g. bmupr-2026" required pattern="[a-zA-Z0-9_-]+" maxlength="100">
+                    </div>
+                    <div class="form-group" style="flex: 1;">
+                        <label for="note-file-path">Markdown File Path (doc/notes/*.md) *</label>
+                        <input type="text" id="note-file-path" class="form-input"
+                            placeholder="doc/notes/bmupr-2026.md" required maxlength="180">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="note-title">Event Note Title *</label>
+                    <input type="text" id="note-title" class="form-input"
+                        placeholder="e.g. BMUPR 2026 Delegation Notes" required maxlength="180">
+                </div>
+
+                <div class="form-group">
+                    <label for="note-description">Card Summary / Description *</label>
+                    <textarea id="note-description" class="form-input form-textarea" rows="2"
+                        placeholder="Short summary displayed on the Event Notes card and in notes.json..."
+                        required maxlength="400"></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label for="note-tags">Tags (comma-separated)</label>
+                    <input type="text" id="note-tags" class="form-input"
+                        placeholder="e.g. MUN, Diplomacy, Delegation Notes, Dhaka University">
+                </div>
+
+                <div class="form-group">
+                    <div class="writeup-draft-bar">
+                        <label for="note-content">Markdown Content (saved to <code>doc/notes/</code>) *</label>
+                        <div class="writeup-draft-controls">
+                            <button type="button" id="prefill-note-from-writeups-btn"
+                                class="btn btn-secondary btn-xs" style="display: none;"
+                                title="Compile temporary contributor writeups for this raid into the Markdown editor">
+                                <span>Compile from Raid Writeups</span>
+                            </button>
+                        </div>
+                    </div>
+                    <textarea id="note-content" class="form-input form-textarea json-code-editor" rows="11"
+                        placeholder="# Event Note Title&#10;&#10;Write canonical Markdown notes here (YAML frontmatter optional; auto-generated on sync if omitted)..."
+                        required></textarea>
+                </div>
+
+                <div class="form-actions modal-footer-actions">
+                    <button type="button" class="btn-danger-outline" id="delete-note-cms-btn"
+                        style="display: none; margin-right: auto;">Delete DB Entry</button>
+                    <button type="button" class="btn btn-secondary" data-close-modal="note-cms-modal">Close</button>
+                    <button type="submit" id="submit-note-cms-btn" class="btn btn-primary">
+                        <span>Save Event Note</span>
+                    </button>
                 </div>
             </form>
         </div>

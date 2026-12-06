@@ -16,6 +16,9 @@ window.EventRaidersPages = (() => {
     let pendingNoteScroll = null;
     let eventNotesData = null;
     let isNotesLoading = false;
+    let eventNotesDbData = [];
+    let isDbNotesLoading = false;
+    let hasLoadedDbNotes = false;
     let eventWriteupsData = [];
     let isWriteupsLoading = false;
     let hasLoadedWriteups = false;
@@ -32,11 +35,13 @@ window.EventRaidersPages = (() => {
 
     let appContext = {
         getCurrentUser: () => null,
+        getUserRole: () => 'user',
         getSupabaseClient: () => null,
-        applyCachedApprovedSubmissions: () => {},
-        syncApprovedSubmissionsFromDatabase: () => {},
-        openEventFormModal: () => {},
-        openWriteupCmsModal: () => {},
+        applyCachedApprovedSubmissions: () => { },
+        syncApprovedSubmissionsFromDatabase: () => { },
+        openEventFormModal: () => { },
+        openWriteupCmsModal: () => { },
+        openNoteCmsModal: () => { },
         generateUpdatedRaidsJson: () => JSON.stringify(pastRaidsData || [], null, 2)
     };
 
@@ -402,6 +407,41 @@ window.EventRaidersPages = (() => {
         `;
     }
 
+    async function loadEventNotesFromDb(options = {}) {
+        if (hasLoadedDbNotes && !options.forceFresh) return eventNotesDbData;
+        if (isDbNotesLoading && !options.forceFresh) return eventNotesDbData;
+
+        const supabase = appContext.getSupabaseClient ? appContext.getSupabaseClient() : null;
+        if (!supabase) return eventNotesDbData;
+
+        isDbNotesLoading = true;
+        try {
+            const { data, error } = await supabase
+                .from('event_notes')
+                .select('id, note_id, raid_num, title, category, description, file_path, tags, content, author_id, author_name, last_updated, created_at, updated_at')
+                .order('updated_at', { ascending: false });
+
+            if (error) {
+                if (isMissingRelationError(error)) {
+                    eventNotesDbData = [];
+                    hasLoadedDbNotes = true;
+                    return eventNotesDbData;
+                }
+                throw error;
+            }
+
+            eventNotesDbData = Array.isArray(data) ? data : [];
+            hasLoadedDbNotes = true;
+            renderEventNotes();
+            return eventNotesDbData;
+        } catch (err) {
+            console.warn('Could not load event_notes from Supabase:', err);
+            return eventNotesDbData;
+        } finally {
+            isDbNotesLoading = false;
+        }
+    }
+
     async function loadEventWriteups(options = {}) {
         if (hasLoadedWriteups && !options.forceFresh) return eventWriteupsData;
         if (isWriteupsLoading && !options.forceFresh) return eventWriteupsData;
@@ -489,7 +529,56 @@ window.EventRaidersPages = (() => {
         // Duplicate list to avoid mutating original
         let combinedNotes = Array.isArray(notesToRender) ? [...notesToRender] : [];
 
-        // Track files already present in notes.json
+        // Merge official Admin/Mod notes stored in Supabase public.event_notes
+        const dbOfficialRaidNums = new Set();
+        if (Array.isArray(eventNotesDbData) && eventNotesDbData.length > 0) {
+            eventNotesDbData.forEach(dbNote => {
+                if (!dbNote || !dbNote.note_id) return;
+                const raidNum = dbNote.raid_num !== null && dbNote.raid_num !== undefined && dbNote.raid_num !== ''
+                    ? parseInt(dbNote.raid_num, 10)
+                    : null;
+                if (raidNum && !isNaN(raidNum)) dbOfficialRaidNums.add(raidNum);
+
+                const mappedNote = {
+                    id: dbNote.note_id,
+                    title: dbNote.title,
+                    category: dbNote.category || 'Delegation Notes',
+                    description: dbNote.description || '',
+                    file: dbNote.file_path,
+                    ...(raidNum && !isNaN(raidNum) ? { raidNum } : {}),
+                    tags: Array.isArray(dbNote.tags) ? dbNote.tags : [],
+                    lastUpdated: dbNote.last_updated || (dbNote.updated_at ? String(dbNote.updated_at).slice(0, 10) : ''),
+                    dbNote
+                };
+
+                const matchIdx = combinedNotes.findIndex(item =>
+                    item && (
+                        item.id === dbNote.note_id ||
+                        (item.file && dbNote.file_path && item.file.toLowerCase() === dbNote.file_path.toLowerCase())
+                    )
+                );
+
+                if (matchIdx !== -1) {
+                    const prev = combinedNotes[matchIdx];
+                    combinedNotes[matchIdx] = {
+                        ...prev,
+                        ...mappedNote,
+                        ...(prev.writeupCount ? { writeupCount: prev.writeupCount } : {}),
+                        ...(prev.lastWriteupAt ? { lastWriteupAt: prev.lastWriteupAt } : {})
+                    };
+                } else {
+                    combinedNotes.unshift(mappedNote);
+                }
+            });
+
+            if (dbOfficialRaidNums.size > 0) {
+                combinedNotes = combinedNotes.filter(item =>
+                    !(item && item.source === 'writeups' && item.raidNum && dbOfficialRaidNums.has(Number(item.raidNum)))
+                );
+            }
+        }
+
+        // Track files already present in notes.json / DB notes
         const existingFiles = new Set(combinedNotes.map(n => (n.file || '').toLowerCase()).filter(Boolean));
 
         // Cross-reference any custom notes link from pastRaidsData (e.g., from approved submissions)
@@ -515,6 +604,103 @@ window.EventRaidersPages = (() => {
 
         const writeupsByRaid = getWriteupsByRaid();
         const renderedRaidNums = new Set();
+
+        const getLatestWriteupTimestamp = (raidWriteups) => {
+            if (!Array.isArray(raidWriteups) || raidWriteups.length === 0) return 0;
+            return raidWriteups.reduce((latest, w) => {
+                const ts = Date.parse(w && (w.created_at || w.updated_at || 0)) || 0;
+                return ts > latest ? ts : latest;
+            }, 0);
+        };
+
+        const getNoteSortTimestamp = (note, raidWriteups) => {
+            const liveTs = getLatestWriteupTimestamp(raidWriteups);
+            const noteTs = Date.parse((note && (note.lastWriteupAt || note.lastUpdated)) || 0) || 0;
+            return Math.max(liveTs, noteTs);
+        };
+
+        // Build unified list of cards (notes.json + synthesized CMS writeup cards),
+        // keeping live writeup metadata fresh and sorting newest writeups/notes to the top.
+        const cardEntries = [];
+
+        combinedNotes.forEach((note, idx) => {
+            const raidNum = note.raidNum ? parseInt(note.raidNum, 10) : null;
+            const raidWriteups = raidNum ? (writeupsByRaid[raidNum] || []) : [];
+
+            // If this is a git-synced writeup card and live Supabase writeups are loaded,
+            // skip stale synced cards whose writeups were all deleted, or refresh description/tags.
+            let effectiveNote = note;
+            if (note.source === 'writeups' && hasLoadedWriteups) {
+                if (raidWriteups.length === 0) {
+                    return;
+                }
+                const authors = [...new Set(raidWriteups.map(w => w.author_name).filter(Boolean))];
+                const authorSummary = authors.length > 0 ? authors.join(', ') : 'community contributors';
+                effectiveNote = {
+                    ...note,
+                    description: `${raidWriteups.length} temporary writeup${raidWriteups.length === 1 ? '' : 's'} contributed by ${authorSummary}.`
+                };
+            }
+
+            if (raidNum) renderedRaidNums.add(raidNum);
+            cardEntries.push({
+                note: effectiveNote,
+                raidWriteups,
+                hasWriteups: raidWriteups.length > 0 || note.source === 'writeups',
+                sortTs: getNoteSortTimestamp(effectiveNote, raidWriteups),
+                originalOrder: idx
+            });
+        });
+
+        // Synthesize Event Note cards for raids that only have CMS temporary writeups so far
+        const unrenderedRaidNums = Object.keys(writeupsByRaid)
+            .map(n => parseInt(n, 10))
+            .filter(n => !isNaN(n) && !renderedRaidNums.has(n));
+
+        unrenderedRaidNums.forEach((raidNum, idx) => {
+            const raidWriteups = writeupsByRaid[raidNum];
+            const matchingRaid = Array.isArray(pastRaidsData)
+                ? pastRaidsData.find(r => r.Raid_Num === raidNum)
+                : null;
+            const raidTitle = (matchingRaid && matchingRaid.title)
+                || (raidWriteups[0] && raidWriteups[0].raid_title)
+                || `Raid #${raidNum}`;
+
+            const authors = [...new Set(raidWriteups.map(w => w.author_name).filter(Boolean))];
+            const authorSummary = authors.length > 0 ? authors.join(', ') : 'community contributors';
+            const tagSet = new Set();
+            if (matchingRaid && matchingRaid.Type) tagSet.add(matchingRaid.Type);
+            raidWriteups.forEach(w => {
+                if (Array.isArray(w.tags)) {
+                    w.tags.forEach(t => { if (t) tagSet.add(t); });
+                }
+            });
+
+            const synthNote = {
+                id: `writeups-raid-${raidNum}`,
+                title: `${getShortTitle(raidTitle)} — Writeups`,
+                category: 'Community Writeups',
+                description: `${raidWriteups.length} temporary writeup${raidWriteups.length === 1 ? '' : 's'} contributed by ${authorSummary}.`,
+                raidNum: raidNum,
+                tags: [...tagSet].slice(0, 6),
+                source: 'writeups'
+            };
+
+            cardEntries.push({
+                note: synthNote,
+                raidWriteups,
+                hasWriteups: true,
+                sortTs: getNoteSortTimestamp(synthNote, raidWriteups),
+                originalOrder: combinedNotes.length + idx
+            });
+        });
+
+        // Sort so newly added writeups appear at the very top, followed by remaining notes
+        cardEntries.sort((a, b) => {
+            if (b.sortTs !== a.sortTs) return b.sortTs - a.sortTs;
+            if (a.hasWriteups !== b.hasWriteups) return a.hasWriteups ? -1 : 1;
+            return a.originalOrder - b.originalOrder;
+        });
 
         notesContainer.innerHTML = '';
 
@@ -623,55 +809,46 @@ window.EventRaidersPages = (() => {
                 actionContainer.appendChild(cardLink);
             }
 
+            // Staff-only button on Event Notes card to add or edit official Event Notes (doc/notes + notes.json)
+            const currentRole = appContext.getUserRole ? appContext.getUserRole() : 'user';
+            if (currentRole === 'admin' || currentRole === 'mod') {
+                const isWriteupPlaceholder = note.source === 'writeups';
+                const editNoteBtn = document.createElement('button');
+                editNoteBtn.type = 'button';
+                editNoteBtn.className = 'raid-link raid-note-edit-btn';
+                editNoteBtn.title = isWriteupPlaceholder
+                    ? 'Create an official Event Note in doc/notes & notes.json for this Raid'
+                    : 'Edit this official Event Note (doc/notes & notes.json)';
+                editNoteBtn.innerHTML = `
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 20h9"></path>
+                        <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+                    </svg>
+                    <span>${isWriteupPlaceholder ? 'Add Official Note' : 'Edit Note'}</span>
+                `;
+                editNoteBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    if (appContext.openNoteCmsModal) {
+                        appContext.openNoteCmsModal({
+                            note: isWriteupPlaceholder ? null : note,
+                            raidNum: note.raidNum || null
+                        });
+                    }
+                });
+                actionContainer.appendChild(editNoteBtn);
+            }
+
             card.appendChild(actionContainer);
             cardWrapper.appendChild(card);
             cardWrapper.appendChild(copyBtn);
             notesContainer.appendChild(cardWrapper);
         };
 
-        combinedNotes.forEach((note, idx) => {
-            const raidNum = note.raidNum ? parseInt(note.raidNum, 10) : null;
-            if (raidNum) renderedRaidNums.add(raidNum);
-            const raidWriteups = raidNum ? (writeupsByRaid[raidNum] || []) : [];
-            renderNoteCard(note, raidWriteups, idx);
+        cardEntries.forEach((entry, idx) => {
+            renderNoteCard(entry.note, entry.raidWriteups, idx);
         });
 
-        // Synthesize Event Note cards for raids that only have CMS temporary writeups so far
-        const unrenderedRaidNums = Object.keys(writeupsByRaid)
-            .map(n => parseInt(n, 10))
-            .filter(n => !isNaN(n) && !renderedRaidNums.has(n))
-            .sort((a, b) => b - a);
-
-        unrenderedRaidNums.forEach((raidNum, idx) => {
-            const raidWriteups = writeupsByRaid[raidNum];
-            const matchingRaid = Array.isArray(pastRaidsData)
-                ? pastRaidsData.find(r => r.Raid_Num === raidNum)
-                : null;
-            const raidTitle = (matchingRaid && matchingRaid.title)
-                || (raidWriteups[0] && raidWriteups[0].raid_title)
-                || `Raid #${raidNum}`;
-
-            const authors = [...new Set(raidWriteups.map(w => w.author_name).filter(Boolean))];
-            const authorSummary = authors.length > 0 ? authors.join(', ') : 'community contributors';
-            const tagSet = new Set();
-            if (matchingRaid && matchingRaid.Type) tagSet.add(matchingRaid.Type);
-            raidWriteups.forEach(w => {
-                if (Array.isArray(w.tags)) {
-                    w.tags.forEach(t => { if (t) tagSet.add(t); });
-                }
-            });
-
-            renderNoteCard({
-                id: `writeups-raid-${raidNum}`,
-                title: `${getShortTitle(raidTitle)} — Writeups`,
-                category: 'Community Writeups',
-                description: `${raidWriteups.length} temporary writeup${raidWriteups.length === 1 ? '' : 's'} contributed by ${authorSummary}.`,
-                raidNum: raidNum,
-                tags: [...tagSet].slice(0, 6)
-            }, raidWriteups, combinedNotes.length + idx);
-        });
-
-        if (combinedNotes.length === 0 && unrenderedRaidNums.length === 0) {
+        if (cardEntries.length === 0) {
             notesContainer.innerHTML = '<p style="grid-column: 1/-1; text-align: center; color: var(--text-secondary); padding: 2rem;">No notes available at the moment.</p>';
         }
 
@@ -2004,10 +2181,12 @@ window.EventRaidersPages = (() => {
         openRaidDetailsModal,
         closeRaidDetailsModal,
         loadEventNotes,
+        loadEventNotesFromDb,
         renderEventNotes,
         loadEventWriteups,
         hasLoadedWriteups: () => hasLoadedWriteups,
         getWriteupsData: () => eventWriteupsData,
+        getDbNotesData: () => eventNotesDbData,
         getWriteupsByRaid,
         updatePastRaidsToggleUI,
         resetTypeFilter,

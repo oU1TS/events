@@ -4230,8 +4230,10 @@ body.light-theme .mode-pill.active {
     tab-size: 2;
     background-color: var(--bg-secondary);
     min-height: 280px;
-    white-space: pre;
-    overflow-x: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+    overflow-x: hidden;
 }
 
 /* ==========================================================================

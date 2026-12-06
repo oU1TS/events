@@ -38,13 +38,13 @@ jobs:
           git config --global user.name "github-actions[bot]"
           git config --global user.email "github-actions[bot]@users.noreply.github.com"
 
-          git add doc/writeups || true
+          git add doc/writeups notes.json tracker.json || true
           if [ -d "events/doc/writeups" ]; then
-            git add events/doc/writeups || true
+            git add events/doc/writeups events/notes.json events/tracker.json || true
           fi
 
           if ! git diff --cached --quiet; then
-            git commit -m "chore(sync): save user writeups to doc/writeups [skip ci]"
+            git commit -m "chore(sync): save user writeups to doc/writeups and notes.json [skip ci]"
             DATA_SHA=$(git rev-parse HEAD)
             COMMIT_SHA="$DATA_SHA" WORKFLOW_NAME="Sync User Writeups" node .github/scripts/record-action-update.js
             git add doc/automation-updates.md || true

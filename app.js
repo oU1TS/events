@@ -237,6 +237,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 await Promise.allSettled([
                     pages.loadPastRaids({ forceFresh: true }),
                     pages.loadEventNotes({ forceFresh: true }),
+                    pages.loadEventNotesFromDb({ forceFresh: true }),
                     pages.loadEventWriteups({ forceFresh: true })
                 ]);
             } else {
@@ -244,6 +245,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 await Promise.allSettled([
                     pages.loadPastRaids(),
                     pages.loadEventNotes(),
+                    pages.loadEventNotesFromDb(),
                     pages.loadEventWriteups()
                 ]);
             }
@@ -259,6 +261,7 @@ document.addEventListener('DOMContentLoaded', () => {
             await Promise.allSettled([
                 pages.loadPastRaids(),
                 pages.loadEventNotes(),
+                pages.loadEventNotesFromDb(),
                 pages.loadEventWriteups()
             ]);
         }
@@ -996,6 +999,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 closeAllModals();
                 updateAuthUI();
                 pages.filterAndRenderRaids();
+                pages.renderEventNotes();
             });
         }
 
@@ -1022,6 +1026,15 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         initWriteupCmsForm();
+
+        const openNoteCmsBtn = document.getElementById('open-note-cms-btn');
+        if (openNoteCmsBtn) {
+            openNoteCmsBtn.addEventListener('click', () => {
+                openNoteCmsModal();
+            });
+        }
+
+        initNoteCmsForm();
 
         const dashReviewBtn = document.getElementById('dash-review-btn');
         if (dashReviewBtn) {
@@ -1460,9 +1473,10 @@ document.addEventListener('DOMContentLoaded', () => {
         // Sync approved submissions from database with active credentials
         syncApprovedSubmissionsFromDatabase();
 
-        // Re-render raids to show "Suggest Edit" buttons on cards only if role or session changed
+        // Re-render raids and notes to show staff/edit buttons only if role or session changed
         if (prevRole !== currentUserRole || prevUserId !== user.id) {
             pages.filterAndRenderRaids();
+            pages.renderEventNotes();
         }
     }
 
@@ -3424,6 +3438,379 @@ document.addEventListener('DOMContentLoaded', () => {
     window.openWriteupCmsModal = openWriteupCmsModal;
 
     /* ==========================================================================
+       8c. Official Event Note CMS (Admins & Mods Only -> doc/notes & notes.json)
+       ========================================================================== */
+    function slugifyNoteId(text) {
+        return String(text || '')
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/g, '-')
+            .replace(/^-+|-+$/g, '')
+            .slice(0, 64) || 'event-note';
+    }
+
+    function mapRaidTypeToNoteCategory(type) {
+        const map = {
+            'Hackathons': 'Hackathon Notes',
+            'Conferences / Webinars': 'Conference Notes',
+            'Olympiad / Carnival': 'Olympiad Notes',
+            'Idea & Bizcomps': 'Competition Notes',
+            'Contests': 'Competition Notes',
+            'Bug Bounties / CTF': 'Security Notes',
+            'MUN / Diplomacy': 'Delegation Notes'
+        };
+        return map[type] || 'Delegation Notes';
+    }
+
+    function populateNoteRaidSelect(selectedRaidNum = null) {
+        const selectEl = document.getElementById('note-raid-select');
+        if (!selectEl) return;
+
+        const raids = pages.getRaidsData() || [];
+        const sorted = [...raids].sort((a, b) => (b.Raid_Num || 0) - (a.Raid_Num || 0));
+
+        selectEl.innerHTML = '<option value="">General / Unlinked Note</option>';
+        sorted.forEach(raid => {
+            if (raid.Raid_Num === undefined || raid.Raid_Num === null) return;
+            const opt = document.createElement('option');
+            opt.value = String(raid.Raid_Num);
+            opt.textContent = `Raid #${raid.Raid_Num} — ${raid.title}`;
+            selectEl.appendChild(opt);
+        });
+
+        if (selectedRaidNum !== null && selectedRaidNum !== undefined && selectedRaidNum !== '') {
+            const targetVal = String(selectedRaidNum);
+            if (Array.from(selectEl.options).some(o => o.value === targetVal)) {
+                selectEl.value = targetVal;
+            }
+        }
+    }
+
+    function updateNotePrefillWriteupsButton(raidNum) {
+        const prefillBtn = document.getElementById('prefill-note-from-writeups-btn');
+        if (!prefillBtn) return;
+        const parsed = parseInt(raidNum, 10);
+        const byRaid = pages.getWriteupsByRaid ? pages.getWriteupsByRaid() : {};
+        const raidWriteups = (!isNaN(parsed) && byRaid[parsed]) ? byRaid[parsed] : [];
+        if (raidWriteups.length > 0) {
+            prefillBtn.style.display = 'inline-flex';
+            prefillBtn.innerHTML = `<span>Compile from ${raidWriteups.length} Writeup${raidWriteups.length === 1 ? '' : 's'}</span>`;
+        } else {
+            prefillBtn.style.display = 'none';
+        }
+    }
+
+    function applyRaidDefaultsToNoteForm(raidNum) {
+        const parsed = parseInt(raidNum, 10);
+        updateNotePrefillWriteupsButton(parsed);
+        if (isNaN(parsed)) return;
+
+        const raids = pages.getRaidsData() || [];
+        const raid = raids.find(r => Number(r.Raid_Num) === parsed);
+        if (!raid) return;
+
+        const idEl = document.getElementById('note-id-input');
+        const pathEl = document.getElementById('note-file-path');
+        const titleEl = document.getElementById('note-title');
+        const catEl = document.getElementById('note-category');
+        const descEl = document.getElementById('note-description');
+        const tagsEl = document.getElementById('note-tags');
+
+        const slug = `${slugifyNoteId(pages.getShortTitle(raid.title))}-raid-${parsed}`;
+        if (idEl && !idEl.value.trim()) idEl.value = slug;
+        if (pathEl && !pathEl.value.trim()) pathEl.value = `doc/notes/${slug}.md`;
+        if (titleEl && !titleEl.value.trim()) titleEl.value = `${pages.getShortTitle(raid.title)} Delegation Notes`;
+        if (catEl && !catEl.value.trim()) catEl.value = mapRaidTypeToNoteCategory(raid.Type);
+        if (descEl && !descEl.value.trim()) {
+            descEl.value = `Delegation notes and key takeaways from Raid #${parsed}: ${raid.title}.`;
+        }
+        if (tagsEl && !tagsEl.value.trim()) {
+            const defaults = [raid.Type, 'Delegation Notes'].filter(Boolean);
+            tagsEl.value = defaults.join(', ');
+        }
+    }
+
+    function initNoteCmsForm() {
+        const form = document.getElementById('note-cms-form');
+        if (!form) return;
+
+        const raidSelectEl = document.getElementById('note-raid-select');
+        const idInputEl = document.getElementById('note-id-input');
+        const pathInputEl = document.getElementById('note-file-path');
+        const prefillBtn = document.getElementById('prefill-note-from-writeups-btn');
+        const deleteBtn = document.getElementById('delete-note-cms-btn');
+
+        if (raidSelectEl) {
+            raidSelectEl.addEventListener('change', () => {
+                applyRaidDefaultsToNoteForm(raidSelectEl.value);
+            });
+        }
+
+        if (idInputEl && pathInputEl) {
+            idInputEl.addEventListener('input', () => {
+                if (!pathInputEl.dataset.userEdited) {
+                    const slug = slugifyNoteId(idInputEl.value);
+                    pathInputEl.value = slug ? `doc/notes/${slug}.md` : '';
+                }
+            });
+            pathInputEl.addEventListener('input', () => {
+                pathInputEl.dataset.userEdited = pathInputEl.value.trim() ? '1' : '';
+            });
+        }
+
+        if (prefillBtn) {
+            prefillBtn.addEventListener('click', () => {
+                const raidNum = parseInt(raidSelectEl ? raidSelectEl.value : '', 10);
+                if (isNaN(raidNum)) return;
+                const byRaid = pages.getWriteupsByRaid ? pages.getWriteupsByRaid() : {};
+                const writeups = byRaid[raidNum] || [];
+                if (writeups.length === 0) return;
+
+                const title = (document.getElementById('note-title')?.value || '').trim() || `Raid #${raidNum} Delegation Notes`;
+                const authors = [...new Set(writeups.map(w => w.author_name || 'Contributor').filter(Boolean))];
+                const lines = [
+                    `# ${title}`,
+                    '',
+                    `*Compiled from ${writeups.length} contributor writeup(s) by ${authors.join(', ')}.*`,
+                    ''
+                ];
+                writeups.forEach(w => {
+                    const dept = w.author_department ? ` (${w.author_department})` : '';
+                    lines.push('---', '');
+                    lines.push(`## ${w.title || 'Notes'}`);
+                    lines.push(`*Author: **${w.author_name || 'Contributor'}**${dept}*`);
+                    lines.push('');
+                    lines.push((w.content || '').trim());
+                    lines.push('');
+                });
+
+                const contentEl = document.getElementById('note-content');
+                if (contentEl) contentEl.value = lines.join('\n');
+            });
+        }
+
+        if (deleteBtn) {
+            deleteBtn.addEventListener('click', async () => {
+                const dbId = (document.getElementById('note-cms-db-id')?.value || '').trim();
+                if (!dbId || !supabaseClient) return;
+                if (currentUserRole !== 'admin' && currentUserRole !== 'mod') return;
+                if (!confirm('Remove this Event Note entry from Supabase? (Existing Git files remain until removed in Git.)')) {
+                    return;
+                }
+                deleteBtn.disabled = true;
+                try {
+                    const { error } = await supabaseClient
+                        .from('event_notes')
+                        .delete()
+                        .eq('id', dbId);
+                    if (error) throw error;
+                    await pages.loadEventNotesFromDb({ forceFresh: true });
+                    showModalAlert('note-cms-alert', 'Event Note entry removed from database.', 'info');
+                    deleteBtn.style.display = 'none';
+                    document.getElementById('note-cms-db-id').value = '';
+                } catch (err) {
+                    showModalAlert('note-cms-alert', err.message || 'Failed to delete event note.');
+                } finally {
+                    deleteBtn.disabled = false;
+                }
+            });
+        }
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            clearModalAlert('note-cms-alert');
+
+            if (!currentSessionUser || (currentUserRole !== 'admin' && currentUserRole !== 'mod')) {
+                showModalAlert('note-cms-alert', 'Only Admins and Moderators can publish or edit official Event Notes.');
+                return;
+            }
+            if (!supabaseClient) {
+                showModalAlert('note-cms-alert', 'Supabase client is unavailable.');
+                return;
+            }
+
+            const raidVal = (document.getElementById('note-raid-select')?.value || '').trim();
+            const parsedRaidNum = raidVal ? parseInt(raidVal, 10) : null;
+            const noteId = slugifyNoteId(document.getElementById('note-id-input')?.value || '');
+            let filePath = (document.getElementById('note-file-path')?.value || '').trim().replace(/\\/g, '/').replace(/^\/+/, '');
+            const title = (document.getElementById('note-title')?.value || '').trim();
+            const category = (document.getElementById('note-category')?.value || '').trim() || 'Delegation Notes';
+            const description = (document.getElementById('note-description')?.value || '').trim();
+            const rawTags = (document.getElementById('note-tags')?.value || '').trim();
+            const content = (document.getElementById('note-content')?.value || '').trim();
+
+            if (!noteId || !title || !description || !content) {
+                showModalAlert('note-cms-alert', 'Please fill in Note ID, Title, Card Summary, and Markdown Content.');
+                return;
+            }
+
+            if (!filePath.startsWith('doc/notes/') || filePath.includes('..')) {
+                showModalAlert('note-cms-alert', 'Markdown File Path must stay inside doc/notes/ (e.g. doc/notes/example.md).');
+                return;
+            }
+            if (!filePath.toLowerCase().endsWith('.md')) {
+                filePath += '.md';
+            }
+
+            const tags = rawTags ? rawTags.split(',').map(t => t.trim()).filter(Boolean) : [];
+            const submitBtn = document.getElementById('submit-note-cms-btn');
+            const origHtml = submitBtn ? submitBtn.innerHTML : '';
+            if (submitBtn) {
+                submitBtn.disabled = true;
+                submitBtn.innerHTML = '<span>Saving Note...</span>';
+            }
+
+            try {
+                const payload = {
+                    note_id: noteId,
+                    raid_num: (parsedRaidNum !== null && !isNaN(parsedRaidNum)) ? parsedRaidNum : null,
+                    title,
+                    category,
+                    description,
+                    file_path: filePath,
+                    tags,
+                    content,
+                    author_id: currentSessionUser.id,
+                    author_name: currentSessionUser.full_name || currentSessionUser.email,
+                    last_updated: new Date().toISOString().split('T')[0],
+                    updated_at: new Date().toISOString()
+                };
+
+                const { data, error } = await supabaseClient
+                    .from('event_notes')
+                    .upsert([payload], { onConflict: 'note_id' })
+                    .select();
+
+                if (error) {
+                    if (pages.isMissingRelationError(error)) {
+                        throw new Error("The 'event_notes' table does not exist in Supabase yet. Please run the updated doc/db/event_raids_schema.sql in Supabase SQL Editor.");
+                    }
+                    throw error;
+                }
+
+                if (data && data[0] && data[0].id) {
+                    const dbIdEl = document.getElementById('note-cms-db-id');
+                    if (dbIdEl) dbIdEl.value = data[0].id;
+                    if (deleteBtn) deleteBtn.style.display = 'inline-flex';
+                }
+
+                await pages.loadEventNotesFromDb({ forceFresh: true });
+                showModalAlert('note-cms-alert', 'Event Note saved! It is live on the Event Notes grid and will sync to doc/notes/ & notes.json via GitHub Actions.', 'success');
+            } catch (err) {
+                console.error('Save event note error:', err);
+                showModalAlert('note-cms-alert', err.message || 'Failed to save event note.');
+            } finally {
+                if (submitBtn) {
+                    submitBtn.disabled = false;
+                    submitBtn.innerHTML = origHtml;
+                }
+            }
+        });
+    }
+
+    async function openNoteCmsModal({ note = null, raidNum = null } = {}) {
+        if (!currentSessionUser || (currentUserRole !== 'admin' && currentUserRole !== 'mod')) {
+            showModalAlert('auth-alert', 'Only Admins and Moderators can add or edit official Event Notes.');
+            openModal('auth-modal', { clearStack: true });
+            return;
+        }
+
+        clearModalAlert('note-cms-alert');
+        await ensureListedRaidsLoaded();
+        await Promise.allSettled([
+            pages.loadEventWriteups(),
+            pages.loadEventNotesFromDb()
+        ]);
+
+        const targetRaidNum = (note && note.raidNum) ? note.raidNum : raidNum;
+        populateNoteRaidSelect(targetRaidNum);
+
+        const dbIdEl = document.getElementById('note-cms-db-id');
+        const idEl = document.getElementById('note-id-input');
+        const pathEl = document.getElementById('note-file-path');
+        const titleEl = document.getElementById('note-title');
+        const catEl = document.getElementById('note-category');
+        const descEl = document.getElementById('note-description');
+        const tagsEl = document.getElementById('note-tags');
+        const contentEl = document.getElementById('note-content');
+        const modalTitleEl = document.getElementById('note-cms-modal-title');
+        const deleteBtn = document.getElementById('delete-note-cms-btn');
+
+        // Reset fields
+        if (dbIdEl) dbIdEl.value = '';
+        if (idEl) idEl.value = '';
+        if (pathEl) {
+            pathEl.value = '';
+            pathEl.dataset.userEdited = '';
+        }
+        if (titleEl) titleEl.value = '';
+        if (catEl) catEl.value = '';
+        if (descEl) descEl.value = '';
+        if (tagsEl) tagsEl.value = '';
+        if (contentEl) contentEl.value = '';
+        if (deleteBtn) deleteBtn.style.display = 'none';
+
+        openModal('note-cms-modal', { pushPrevious: true });
+
+        if (note) {
+            if (modalTitleEl) modalTitleEl.textContent = 'Edit Official Event Note';
+            const dbNotes = pages.getDbNotesData ? pages.getDbNotesData() : [];
+            const matchedDb = note.dbNote || dbNotes.find(d =>
+                d.note_id === note.id ||
+                (note.file && d.file_path && d.file_path.toLowerCase() === note.file.toLowerCase())
+            );
+
+            if (matchedDb) {
+                if (dbIdEl) dbIdEl.value = matchedDb.id || '';
+                if (idEl) idEl.value = matchedDb.note_id || '';
+                if (pathEl) {
+                    pathEl.value = matchedDb.file_path || '';
+                    pathEl.dataset.userEdited = '1';
+                }
+                if (titleEl) titleEl.value = matchedDb.title || '';
+                if (catEl) catEl.value = matchedDb.category || '';
+                if (descEl) descEl.value = matchedDb.description || '';
+                if (tagsEl) tagsEl.value = Array.isArray(matchedDb.tags) ? matchedDb.tags.join(', ') : '';
+                if (contentEl) contentEl.value = matchedDb.content || '';
+                if (deleteBtn && matchedDb.id) deleteBtn.style.display = 'inline-flex';
+            } else {
+                if (idEl) idEl.value = note.id || '';
+                if (pathEl) {
+                    pathEl.value = note.file || '';
+                    pathEl.dataset.userEdited = note.file ? '1' : '';
+                }
+                if (titleEl) titleEl.value = note.title || '';
+                if (catEl) catEl.value = note.category || 'Delegation Notes';
+                if (descEl) descEl.value = note.description || '';
+                if (tagsEl) tagsEl.value = Array.isArray(note.tags) ? note.tags.join(', ') : '';
+
+                if (note.file && contentEl) {
+                    contentEl.value = 'Loading existing markdown file...';
+                    try {
+                        const res = await fetch(note.file, { cache: 'no-cache' });
+                        if (res.ok) {
+                            contentEl.value = await res.text();
+                        } else {
+                            contentEl.value = `# ${note.title || 'Event Note'}\n\n`;
+                        }
+                    } catch (e) {
+                        contentEl.value = `# ${note.title || 'Event Note'}\n\n`;
+                    }
+                }
+            }
+            updateNotePrefillWriteupsButton(targetRaidNum);
+        } else {
+            if (modalTitleEl) modalTitleEl.textContent = 'Add Official Event Note';
+            if (targetRaidNum !== null && targetRaidNum !== undefined && targetRaidNum !== '') {
+                applyRaidDefaultsToNoteForm(targetRaidNum);
+            } else {
+                updateNotePrefillWriteupsButton(null);
+            }
+        }
+    }
+
+    window.openNoteCmsModal = openNoteCmsModal;
+
+    /* ==========================================================================
        9. Initialize Application
        ========================================================================== */
     pages.init({
@@ -3433,6 +3820,8 @@ document.addEventListener('DOMContentLoaded', () => {
         syncApprovedSubmissionsFromDatabase,
         openEventFormModal: (mode, raid) => window.openEventFormModal && window.openEventFormModal(mode, raid),
         openWriteupCmsModal: (raidNum) => openWriteupCmsModal(raidNum),
+        openNoteCmsModal: (opts) => openNoteCmsModal(opts),
+        getUserRole: () => currentUserRole,
         generateUpdatedRaidsJson
     });
 

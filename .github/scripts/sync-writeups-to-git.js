@@ -15,29 +15,71 @@ const raidsPath = fs.existsSync(path.join(repoRoot, 'raids.json'))
     : path.join(repoRoot, 'events', 'raids.json');
 
 const writeupsDir = path.join(path.dirname(raidsPath), 'doc', 'writeups');
+const notesPath = path.join(path.dirname(raidsPath), 'notes.json');
+const trackerPath = path.join(path.dirname(raidsPath), 'tracker.json');
+const envConfigPath = fs.existsSync(path.join(repoRoot, 'env-config.js'))
+    ? path.join(repoRoot, 'env-config.js')
+    : path.join(repoRoot, 'events', 'env-config.js');
 
-const supabaseUrl = process.env.SUPABASE_URL;
+function readEnvConfigFallback() {
+    if (!fs.existsSync(envConfigPath)) return {};
+    try {
+        const raw = fs.readFileSync(envConfigPath, 'utf8');
+        const urlMatch = raw.match(/SUPABASE_URL\s*:\s*["']([^"']+)["']/);
+        const anonMatch = raw.match(/SUPABASE_ANON_KEY\s*:\s*["']([^"']+)["']/);
+        return {
+            url: urlMatch ? urlMatch[1] : '',
+            anonKey: anonMatch ? anonMatch[1] : ''
+        };
+    } catch (e) {
+        return {};
+    }
+}
+
+const envFallback = readEnvConfigFallback();
+const supabaseUrl = process.env.SUPABASE_URL || envFallback.url;
 const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+const supabaseAnonKey = process.env.SUPABASE_ANON_KEY || envFallback.anonKey;
 
 function escapeYamlString(val) {
     return String(val || '').replace(/\\/g, '\\\\').replace(/"/g, '\\"');
 }
 
 async function fetchEventWriteups() {
-    const endpoint = `${supabaseUrl}/rest/v1/event_writeups?select=*&order=raid_num.desc,created_at.asc`;
-    const res = await fetch(endpoint, {
+    if (supabaseKey) {
+        const endpoint = `${supabaseUrl}/rest/v1/event_writeups?select=*&order=raid_num.desc,created_at.asc`;
+        const res = await fetch(endpoint, {
+            headers: {
+                'apikey': supabaseKey,
+                'Authorization': `Bearer ${supabaseKey}`
+            }
+        });
+
+        if (res.ok) {
+            return await res.json();
+        }
+        const text = await res.text();
+        console.warn(`[Sync Writeups -> Git] Service-role query failed (HTTP ${res.status}): ${text}; trying public_event_writeups view...`);
+    }
+
+    if (!supabaseAnonKey) {
+        throw new Error('Neither SUPABASE_SERVICE_ROLE_KEY nor SUPABASE_ANON_KEY is available.');
+    }
+
+    const publicEndpoint = `${supabaseUrl}/rest/v1/public_event_writeups?select=*&order=raid_num.desc,created_at.asc`;
+    const publicRes = await fetch(publicEndpoint, {
         headers: {
-            'apikey': supabaseKey,
-            'Authorization': `Bearer ${supabaseKey}`
+            'apikey': supabaseAnonKey,
+            'Authorization': `Bearer ${supabaseAnonKey}`
         }
     });
 
-    if (!res.ok) {
-        const text = await res.text();
-        throw new Error(`Failed to query event_writeups (HTTP ${res.status}): ${text}`);
+    if (!publicRes.ok) {
+        const text = await publicRes.text();
+        throw new Error(`Failed to query public_event_writeups (HTTP ${publicRes.status}): ${text}`);
     }
 
-    return await res.json();
+    return await publicRes.json();
 }
 
 function buildWriteupMarkdown(raidNum, writeups, raidInfo) {
@@ -88,8 +130,8 @@ function buildWriteupMarkdown(raidNum, writeups, raidInfo) {
 }
 
 async function main() {
-    if (!supabaseUrl || !supabaseKey) {
-        console.warn('[Sync Writeups -> Git] SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY is not set; skipping writeups sync.');
+    if (!supabaseUrl || (!supabaseKey && !supabaseAnonKey)) {
+        console.warn('[Sync Writeups -> Git] SUPABASE_URL or Supabase API key is not set; skipping writeups sync.');
         return;
     }
     console.log('[Sync Writeups -> Git] Starting sync from Supabase event_writeups to doc/writeups/...');
@@ -163,7 +205,110 @@ async function main() {
         }
     });
 
-    const actors = await resolveStaffActors(supabaseUrl, supabaseKey, changedActorEntries);
+    // Merge writeup entries into notes.json (preserving canonical doc/notes/*.md entries)
+    if (fs.existsSync(notesPath)) {
+        try {
+            const existingNotes = JSON.parse(fs.readFileSync(notesPath, 'utf8'));
+            const canonicalNotes = Array.isArray(existingNotes)
+                ? existingNotes.filter(n => n && n.source !== 'writeups')
+                : [];
+
+            const canonicalByRaid = new Map();
+            canonicalNotes.forEach(n => {
+                const num = Number(n.raidNum);
+                if (!isNaN(num)) canonicalByRaid.set(num, n);
+            });
+
+            const getLatestIso = (entries) => {
+                let latestMs = 0;
+                entries.forEach(w => {
+                    const ms = Date.parse(w && (w.created_at || w.updated_at || 0)) || 0;
+                    if (ms > latestMs) latestMs = ms;
+                });
+                return latestMs > 0 ? new Date(latestMs).toISOString() : new Date().toISOString();
+            };
+
+            const getShortTitle = (title) => {
+                if (!title) return 'Event';
+                return String(title).split('—')[0].split(':')[0].trim();
+            };
+
+            const mergedNotes = canonicalNotes.map(n => {
+                const num = Number(n.raidNum);
+                if (!isNaN(num) && grouped.has(num)) {
+                    const entries = grouped.get(num);
+                    return {
+                        ...n,
+                        writeupCount: entries.length,
+                        lastWriteupAt: getLatestIso(entries)
+                    };
+                }
+                const cleaned = { ...n };
+                delete cleaned.writeupCount;
+                delete cleaned.lastWriteupAt;
+                return cleaned;
+            });
+
+            for (const [raidNum, entries] of grouped.entries()) {
+                if (canonicalByRaid.has(raidNum)) continue;
+                const raidInfo = raidMap.get(raidNum);
+                const raidTitle = (raidInfo && raidInfo.title)
+                    || (entries[0] && entries[0].raid_title)
+                    || `Raid #${raidNum}`;
+                const authors = [...new Set(entries.map(w => w.author_name).filter(Boolean))];
+                const authorSummary = authors.length > 0 ? authors.join(', ') : 'community contributors';
+                const tagSet = new Set();
+                if (raidInfo && raidInfo.Type) tagSet.add(raidInfo.Type);
+                entries.forEach(w => {
+                    if (Array.isArray(w.tags)) {
+                        w.tags.forEach(t => { if (t) tagSet.add(t); });
+                    }
+                });
+                const latestIso = getLatestIso(entries);
+
+                mergedNotes.push({
+                    id: `writeups-raid-${raidNum}`,
+                    title: `${getShortTitle(raidTitle)} — Writeups`,
+                    category: 'Community Writeups',
+                    description: `${entries.length} temporary writeup${entries.length === 1 ? '' : 's'} contributed by ${authorSummary}.`,
+                    file: `doc/writeups/raid-${raidNum}.md`,
+                    raidNum,
+                    tags: [...tagSet].slice(0, 6),
+                    lastUpdated: latestIso.split('T')[0],
+                    lastWriteupAt: latestIso,
+                    writeupCount: entries.length,
+                    source: 'writeups'
+                });
+            }
+
+            // Sort newest writeups/notes first
+            mergedNotes.sort((a, b) => {
+                const aTs = Date.parse(a.lastWriteupAt || a.lastUpdated || 0) || 0;
+                const bTs = Date.parse(b.lastWriteupAt || b.lastUpdated || 0) || 0;
+                return bTs - aTs;
+            });
+
+            fs.writeFileSync(notesPath, JSON.stringify(mergedNotes, null, 2) + '\n', 'utf8');
+            console.log(`[Sync Writeups -> Git] Merged ${grouped.size} raid writeup group(s) into ${notesPath} (${mergedNotes.length} total notes).`);
+
+            if (fs.existsSync(trackerPath)) {
+                try {
+                    const tracker = JSON.parse(fs.readFileSync(trackerPath, 'utf8'));
+                    tracker.notesCount = mergedNotes.length;
+                    tracker.lastUpdated = new Date().toISOString();
+                    fs.writeFileSync(trackerPath, JSON.stringify(tracker, null, 2) + '\n', 'utf8');
+                } catch (te) {
+                    console.warn('[Sync Writeups -> Git] Could not update tracker.json:', te.message);
+                }
+            }
+        } catch (ne) {
+            console.warn('[Sync Writeups -> Git] Could not merge into notes.json:', ne.message);
+        }
+    }
+
+    const actors = supabaseKey
+        ? await resolveStaffActors(supabaseUrl, supabaseKey, changedActorEntries)
+        : [];
     writeAuditMeta({
         workflow: 'Sync User Writeups',
         trigger: process.env.GITHUB_EVENT_NAME || 'sync_writeups_from_db',

@@ -1,0 +1,58 @@
+name: Sync Event Notes to Git
+
+on:
+  repository_dispatch:
+    types: [sync_notes_from_db]
+  workflow_dispatch:
+  schedule:
+    # Automated sync every 6 hours
+    - cron: '0 */6 * * *'
+
+permissions:
+  contents: read
+
+jobs:
+  sync-notes-to-git:
+    name: Save Supabase Event Notes to doc/notes and notes.json
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 18
+
+      - name: Sync Supabase Event Notes to Markdown and notes.json
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL || 'https://bennnocwssmcpiqradvc.supabase.co' }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: node .github/scripts/sync-notes-to-git.js
+
+      - name: Commit and Push Event Notes
+        run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "github-actions[bot]@users.noreply.github.com"
+
+          git add doc/notes notes.json tracker.json || true
+          if [ -d "events/doc/notes" ]; then
+            git add events/doc/notes events/notes.json events/tracker.json || true
+          fi
+
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(sync): save official event notes to doc/notes and notes.json [skip ci]"
+            DATA_SHA=$(git rev-parse HEAD)
+            COMMIT_SHA="$DATA_SHA" WORKFLOW_NAME="Sync Event Notes" node .github/scripts/record-action-update.js
+            git add doc/automation-updates.md || true
+            if ! git diff --cached --quiet; then
+              git commit -m "docs(audit): log automated event notes sync [skip ci]"
+            fi
+            git push
+            echo "Successfully committed and pushed event notes to git."
+          else
+            echo "No event note changes to commit."
+          fi

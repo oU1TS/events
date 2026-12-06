@@ -1,6 +1,6 @@
 # Event Glossary — UITS Event Raiders
 
-This glossary explains each of the **8 event categories** tracked in [`raids.json`](../raids.json) and the `#raids` type filter, along with their purpose and a summary of all 25 cataloged events.
+This glossary explains each of the **9 event categories** tracked in [`raids.json`](../raids.json) and the `#raids` type filter, along with their purpose and a summary of all 29 cataloged events (enriched with delegation insights from [`doc/notes/`](notes/) and [`doc/writeups/`](writeups/)).
 
 ---
 
@@ -9,13 +9,14 @@ This glossary explains each of the **8 event categories** tracked in [`raids.jso
 | Event Type | Count | Primary Purpose |
 | :--- | :---: | :--- |
 | **Hackathons** | 6 | Time-boxed, team-based building of working software, AI, hardware, or data prototypes to solve real-world prompts. |
-| **Contests** | 1 | Competitive creation or problem-solving challenges (such as game jams or coding contests) judged on execution and creativity. |
+| **Contests** | 2 | Competitive creation or problem-solving challenges (such as game jams or algorithmic coding contests) judged on execution and creativity. |
 | **Conferences / Webinars** | 7 | Knowledge sharing, industry talks, panels, workshops, and networking across tech, AI, cybersecurity, and open-source communities. |
 | **Congress** | 1 | Multi-month structured execution and builder programs bridging learning, mentorship, and production-ready project delivery. |
 | **Bug Bounties / CTF** | 1 | Hands-on cybersecurity competitions (Capture The Flag) and vulnerability discovery testing offensive and defensive security skills. |
 | **Expos / Fairs** | 1 | Exhibition-style gatherings connecting attendees directly with universities, counsellors, organizations, or product booths. |
 | **Idea & Bizcomps** | 4 | Business, marketing, finance, and entrepreneurship case competitions focused on strategy, pitching, and analytical modeling. |
-| **Olympiad / Carnival** | 4 | Academic olympiads and multi-segment campus tech/STEAM festivals combining quizzes, showcases, workshops, and competitions. |
+| **Olympiad / Carnival** | 6 | Academic olympiads and multi-segment campus tech/STEAM festivals combining quizzes, showcases, workshops, and competitions. |
+| **MUN / Diplomacy** | 1 | Model United Nations and policy/human-rights review simulations developing negotiation, diplomacy, and stakeholder advocacy skills. |
 
 ---
 
@@ -25,7 +26,7 @@ This glossary explains each of the **8 event categories** tracked in [`raids.jso
 **Purpose:** Hackathons challenge participants—usually in teams—to design, build, and pitch functional prototypes (AI agents, web/mobile apps, bioinformatics pipelines, robotics/hardware systems, or analytics solutions) within a focused timeframe. They build rapid prototyping, teamwork, and pitching skills.
 
 - **#2 — AMD Developer Hackathon: ACT II** (`6-11 July, 2026` | Online)
-  Hands-on online hackathon focused on building AI agents and high-performance AI applications on AMD GPUs using the AMD AI Developer Cloud, ROCm, and open-source AI stacks.
+  Hands-on online hackathon on lablab.ai focused on building AI agents and containerized applications on AMD GPUs using the AMD AI Developer Cloud, ROCm, and Fireworks AI API credits. ([Notes](notes/amd-dev-hackathon-2026.md))
 - **#6 — Techathon Nationals & Rover Summit 2026** (`10 - 11 July 2026` | IUT)
   Organized by the IUT Robotics Society (IUTRS), combining national-level hackathon tracks with a rover and robotics summit.
 - **#7 — i-BIOHACKATHON 2026: Solving Biological Questions with AI & Bioinformatics** (`27 July - 24 September 2026` | Online / UKM)
@@ -39,11 +40,13 @@ This glossary explains each of the **8 event categories** tracked in [`raids.jso
 
 ---
 
-### Contests (1 Event)
-**Purpose:** Contests focus on pure competitive execution under specific constraints—whether building a game from scratch in a game jam or solving algorithmic/technical tasks—rewarding craft, speed, and technical creativity.
+### Contests (2 Events)
+**Purpose:** Contests focus on pure competitive execution under specific constraints—whether building a game from scratch in a game jam or solving daily algorithmic/technical puzzles—rewarding craft, speed, and technical creativity.
 
 - **#8 — raylib 6.x gamejam** (`06 July - 18 July 2026` | Online)
   Official game jam hosted by Ray challenging developers to create and submit original games built with the raylib 6.x library.
+- **#27 — Advent of Code 2026** (`1 – 12 December 2026` | Online)
+  Annual December algorithmic programming challenge created by Eric Wastl featuring daily two-part puzzles (24 stars total across 12 days) for sharpening problem-solving skills and practicing new languages.
 
 ---
 
@@ -51,7 +54,7 @@ This glossary explains each of the **8 event categories** tracked in [`raids.jso
 **Purpose:** Conferences and webinars bring together practitioners, researchers, industry leaders, and students for keynotes, technical sessions, community meetups, and networking. They help attendees stay current on emerging technologies, career paths, and security trends.
 
 - **#1 — Phoenix Summit 2026** (`June 23 - June 27, 2026`)
-  Bangladesh's flagship cybersecurity convergence platform connecting government, industry, academia, and global security experts.
+  Bangladesh's flagship cybersecurity convergence platform connecting government, industry, academia, and global security experts across Blue Team and Red Team tracks. ([Notes](notes/phoenix-summit-2026.md))
 - **#10 — Cloud Technical Series: Agentic AI Edition** (`July 23, 2026` | Virtual)
   Virtual technical series covering architectural blueprints for building scalable, production-grade AI agents.
 - **#19 — InfoSecCon 2026 (5th Edition)** (`26 September 2026`)
@@ -60,10 +63,10 @@ This glossary explains each of the **8 event categories** tracked in [`raids.jso
   Cybersecurity conference organized by Hidden Investigations in partnership with WUST and sponsored by ReSecurity.
 - **#21 — Bangladesh AI Business Summit 2026** (`November 5, 2026`)
   Jointly organized by the Ministry of Science and Technology (MoST) and DCCI, exploring enterprise AI adoption and business impact.
-- **#23 — GDG Dhaka DevFest 2026** (`TBA`)
-  Google Developer Group (GDG) Dhaka's annual developer conference featuring talks and sessions for software engineers and students.
+- **#23 — GDG Dhaka DevFest 2026** (`TBA` | IUB / Dhaka)
+  Google Developer Group (GDG) Dhaka's annual developer conference featuring talks on AI, cloud infrastructure, and the mobile/software industry from speakers including Google TPMs and tech CEOs. ([Writeups](writeups/raid-23.md))
 - **#24 — Touch Grass: The Penguins Club 9th Birthday Party** (`21 November 2026`)
-  Community celebration and meetup hosted by The Penguins Club marking nine years of free software and open-source collaboration.
+  Outdoor community celebration and FOSS/Linux meetup hosted by The Penguins Club at Justice Shahabuddin Ahmed Park marking nine years of open-source collaboration, attended by `oU1TS` and `Penguins_Cafe_UITS`. ([Notes](notes/touchGrass26.md))
 
 ---
 
@@ -95,7 +98,7 @@ This glossary explains each of the **8 event categories** tracked in [`raids.jso
 **Purpose:** Idea and business competitions develop strategic thinking, market research, financial modeling, branding, and persuasive pitching—often structured in multi-round case formats with industry-sponsored briefs.
 
 - **#3 — MarXcellence 2026** (`Workshop 1 Begins: 10 July, 2026`)
-  International inter-university hybrid digital marketing case competition presented by Dhaka Bank PLC, Co-Sponsored by Transcom Group, and Powered by Vatika Naturals.
+  International inter-university hybrid digital marketing case competition presented by Dhaka Bank PLC (centered on the eRin Device App case), Co-Sponsored by Transcom Group, and Powered by Vatika Naturals. ([Notes](notes/MarXcellence-2026.md))
 - **#9 — Idea Competition 2026** (`22 - 23 July 2026` | University of Dhaka)
   Organized by the ICE Center at the University of Dhaka to foster university-level innovation, creativity, and entrepreneurship.
 - **#13 — Blueprint 2026** (`August 4 - August 27, 2026` | NSU)
@@ -105,8 +108,8 @@ This glossary explains each of the **8 event categories** tracked in [`raids.jso
 
 ---
 
-### Olympiad / Carnival (4 Events)
-**Purpose:** Olympiads test deep subject mastery (mathematics, blockchain, AI) through rigorous problem sets or project defenses, while carnivals are multi-day, multi-segment festivals offering a mix of technical contests, showcases, and STEAM activities under one roof.
+### Olympiad / Carnival (6 Events)
+**Purpose:** Olympiads test deep subject mastery (mathematics, blockchain, AI) through rigorous problem sets or project defenses, while carnivals and skill festivals are multi-segment events offering a mix of technical contests, showcases, workshops, seminars, and cultural/STEAM activities under one roof.
 
 - **#11 — National STEAM Carnival** (`13 August - 15 August 2026` | BUET)
   Multi-day, multi-segment event organized by Nexorah at BUET for students and skill-builders across science, technology, engineering, arts, and mathematics.
@@ -115,4 +118,16 @@ This glossary explains each of the **8 event categories** tracked in [`raids.jso
 - **#16 — PSTU IT Carnival 2026** (`13 - 15 August 2026` | PSTU)
   Three-day multi-segment tech festival at Patuakhali Science and Technology University, billed as the South Zone's largest tech competition.
 - **#22 — 17th National Undergraduate Mathematics Olympiad 2026** (`6 November – 4 December 2026`)
-  Jointly organized by the Bangladesh Mathematical Society and the A F Mujibur Rahman Foundation for undergraduate mathematics students across Bangladesh.
+  Jointly organized by the Bangladesh Mathematical Society and the A F Mujibur Rahman Foundation for undergraduate mathematics students across Bangladesh; UITS fielded its first-ever math olympiad delegation at the BRACU regional round. ([Notes](notes/numo26.md) | [Writeups](writeups/raid-22.md))
+- **#28 — Youth Converge 2026 – Skill Festival** (`20 December 2026 (Probable)` | Agargaon, Dhaka)
+  Full-day youth festival blending skill seminars, networking, quiz and band-logo competitions, and a live cultural concert under a single all-access pass.
+- **#29 — MU CSE Fest 2026** (`3 – 6 December 2026` | Metropolitan University, Sylhet)
+  Four-day national and campus-wide tech festival organized by the MU CSE Society featuring a BDT 350,000+ prize pool across a national IUPC, 24-Hour AI Builders Hackathon, esports, and campus arenas.
+
+---
+
+### MUN / Diplomacy (1 Event)
+**Purpose:** Model United Nations (MUN) and diplomatic simulations immerse participants in international policy analysis, human-rights review frameworks, structured debate, negotiation, and formal resolution drafting.
+
+- **#26 — Bangladesh Model Universal Periodic Review (BMUPR) 2026** (`11, 13 & 14 December 2026` | University of Dhaka)
+  Inaugural Model UPR simulation organized at the University of Dhaka with UPR Info, DIGLab, and UNYSAB, training students in the UN Human Rights Council's UPR mechanism, policy review, and stakeholder advocacy. ([Writeups](writeups/raid-26.md))

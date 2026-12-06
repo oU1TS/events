@@ -135,10 +135,40 @@
                 filePathEl.textContent = filePath;
                 document.title = `${fileNameEl.textContent} | Reader`;
 
+                async function fetchEventNoteFromSupabase(notePath) {
+                    const env = window.__ENV || {};
+                    if (!env.SUPABASE_URL || !env.SUPABASE_ANON_KEY) return null;
+                    const normalized = String(notePath || '').replace(/^\/+/, '');
+                    if (!normalized.startsWith('doc/notes/')) return null;
+                    try {
+                        const endpoint = `${env.SUPABASE_URL}/rest/v1/event_notes?file_path=eq.${encodeURIComponent(normalized)}&select=title,content&limit=1`;
+                        const res = await fetch(endpoint, {
+                            headers: {
+                                'apikey': env.SUPABASE_ANON_KEY,
+                                'Authorization': `Bearer ${env.SUPABASE_ANON_KEY}`
+                            }
+                        });
+                        if (!res.ok) return null;
+                        const rows = await res.json();
+                        return (Array.isArray(rows) && rows[0] && rows[0].content) ? rows[0] : null;
+                    } catch (e) {
+                        return null;
+                    }
+                }
+
                 try {
-                    const response = await fetch(fetchUrl);
-                    if (!response.ok) throw new Error(`Failed to load file: ${response.statusText}`);
-                    rawMarkdown = await response.text();
+                    const dbNote = !isExplicitUrl ? await fetchEventNoteFromSupabase(filePath) : null;
+                    if (dbNote) {
+                        rawMarkdown = dbNote.content;
+                        if (dbNote.title) {
+                            fileNameEl.textContent = dbNote.title;
+                            document.title = `${dbNote.title} | Reader`;
+                        }
+                    } else {
+                        const response = await fetch(fetchUrl);
+                        if (!response.ok) throw new Error(`Failed to load file: ${response.statusText}`);
+                        rawMarkdown = await response.text();
+                    }
                 } catch (error) {
                     console.error(error);
                     showError("Could not load the file.", error.message);

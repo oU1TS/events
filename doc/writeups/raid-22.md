@@ -28,7 +28,7 @@ Making my way up to the 9th floor of the BRACU campus, I kept wondering, as a st
 
 I noticed my juniors grouped together near one of the pillars, right beside the registration area. I chose to collect my event goodies and ID card before meeting up with them.
 
-I already knew Mahira (CSE-57). She brought along her batchmates—Adnan, Salman, and Jannat—as well as a junior of hers, Marzuka (CSE-60). Marzuka was a 1st-semester student, and I could clearly tell that she felt lost in an unfamiliar place. But bravo! New blood had joined us.
+I already knew Mahira (CSE-57). She brought along her batchmates—Adnan, Salman, and Jannat—as well as a junior of hers, Marzuka (CSE-60). Marzuka was a 1st-semester student, and I could clearly tell that she felt lost in an unfamiliar place. But bravo! A new blood had joined us.
 
 Since this was our very first Math Olympiad representing UITS, we had our hopes up regardless of the situation we were "thrown" into. Some of us noticed that teams from other universities had their faculty visiting with them for moral support, unlike ours. That left us feeling a bit dejected (and we pointed it out later to Tahora ma'am).
 

@@ -286,6 +286,55 @@ CREATE POLICY "Authors and staff can delete writeups" ON public.event_writeups
     USING (auth.uid() = user_id OR public.is_event_staff(auth.uid()));
 
 -- ============================================================================
+-- 4. Official Event Notes CMS Table (Public Read, Admin/Mod Write)
+-- ============================================================================
+
+CREATE TABLE IF NOT EXISTS public.event_notes (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    note_id TEXT NOT NULL UNIQUE,
+    raid_num INT,
+    title TEXT NOT NULL,
+    category TEXT NOT NULL DEFAULT 'Delegation Notes',
+    description TEXT,
+    file_path TEXT NOT NULL UNIQUE,
+    tags TEXT[] DEFAULT '{}',
+    content TEXT NOT NULL,
+    author_id UUID REFERENCES auth.users(id) ON DELETE SET NULL,
+    author_name TEXT,
+    last_updated DATE NOT NULL DEFAULT CURRENT_DATE,
+    created_at TIMESTAMPTZ DEFAULT NOW(),
+    updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_event_notes_raid_num ON public.event_notes(raid_num);
+CREATE INDEX IF NOT EXISTS idx_event_notes_updated_at ON public.event_notes(updated_at DESC);
+
+ALTER TABLE public.event_notes ENABLE ROW LEVEL SECURITY;
+
+-- Anyone can read published Event Notes
+DROP POLICY IF EXISTS "Public can view event notes" ON public.event_notes;
+CREATE POLICY "Public can view event notes" ON public.event_notes
+    FOR SELECT TO anon, authenticated
+    USING (true);
+
+-- Only Event Raiders Admins and Mods can insert, update, or delete official Event Notes
+DROP POLICY IF EXISTS "Staff can insert event notes" ON public.event_notes;
+CREATE POLICY "Staff can insert event notes" ON public.event_notes
+    FOR INSERT TO authenticated
+    WITH CHECK (public.is_event_staff(auth.uid()));
+
+DROP POLICY IF EXISTS "Staff can update event notes" ON public.event_notes;
+CREATE POLICY "Staff can update event notes" ON public.event_notes
+    FOR UPDATE TO authenticated
+    USING (public.is_event_staff(auth.uid()))
+    WITH CHECK (public.is_event_staff(auth.uid()));
+
+DROP POLICY IF EXISTS "Staff can delete event notes" ON public.event_notes;
+CREATE POLICY "Staff can delete event notes" ON public.event_notes
+    FOR DELETE TO authenticated
+    USING (public.is_event_staff(auth.uid()));
+
+-- ============================================================================
 -- How to Designate Initial Admin (Direct Database Modification)
 -- ============================================================================
 -- In Supabase SQL Editor or Table View:
