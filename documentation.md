@@ -176,7 +176,14 @@ events/
 
 ## 4. Version History & Changelog
 
-### 🔍 v1.21.0 — Static SEO Article Pages, `sitemap.xml`, `robots.txt` & Active-Only Raid Previews (Current)
+### 📝 v1.21.1 — Dedicated Writeup Reader Modal & Simple Markdown Rendering (Current)
+* **Dedicated Writeup Reader Window (`writeups.html`, `css/writeups.css`, `writeups.js`):**
+  * Replaced inline accordion expansion on writeup cards with a dedicated in-page reader modal (`#writeup-view-modal`, `openWriteupModal`, `closeWriteupModal`) triggered by clicking any writeup card.
+  * Added client-side Markdown rendering via `marked` (`gfm: true, breaks: true`) and `DOMPurify` (`renderSimpleMarkdown`) directly inside `writeups.html` (independent of `render.html`), with theme-synchronized `.writeup-markdown-body` styling for headings, lists, blockquotes, code blocks, tables, images, and safe external links.
+  * Preserved tags, **Copy Text**, and role-gated **Edit** / **Delete** actions inside the reader modal footer, with `Escape` key and backdrop close support.
+  * Updated mobile (`<= 768px`) to default the "Event Writeups & Authors" banner to its minimized state and hide `.writeups-toolbar` and `.writeups-banner-links` when minimized; arranged writeup listings in a responsive multi-column CSS grid (`minmax(320px, 1fr)`) on desktop (`>= 769px`).
+
+### 🔍 v1.21.0 — Static SEO Article Pages, `sitemap.xml`, `robots.txt` & Active-Only Raid Previews
 * **Static SEO Article Pre-Rendering & Sitemap (`.github/scripts/generate-article-pages.js`, `.github/workflows/deploy-pages.yml`, `robots.txt`, `.gitignore`):**
   * Added `.github/scripts/generate-article-pages.js` (zero external dependencies) to pre-render all `doc/notes/*.md` and `doc/writeups/*.md` files into crawlable static HTML pages (`notes/<slug>.html`, `notes/index.html`, and `writeups/<slug>.html`) with full `<article>` body markup, `<link rel="canonical">`, Open Graph tags, `Article` JSON-LD structured data, KaTeX math auto-rendering, and synced Dark/Light theme support.
   * Generated `sitemap.xml` listing the portal root, `writeups.html`, `notes/`, all generated note/writeup articles, and active `raids/<N>.html` previews, paired with root [`robots.txt`](robots.txt).

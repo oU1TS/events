@@ -32,7 +32,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     let selectedRaidNum = initialRaidParam ? parseInt(initialRaidParam, 10) : null;
     if (isNaN(selectedRaidNum)) selectedRaidNum = null;
     let selectedAuthorKey = 'all';
-    let expandedWriteupId = null;
     let bannerMinimizeTimer = null;
     let hasUserToggledBanner = false;
 
@@ -118,6 +117,15 @@ document.addEventListener('DOMContentLoaded', async () => {
             /(https?:\/\/[^\s<]+)/g,
             (url) => `<a href="${url}" target="_blank" rel="noopener noreferrer">${url}</a>`
         );
+    }
+
+    function renderSimpleMarkdown(markdownText) {
+        const raw = String(markdownText || '');
+        if (window.marked && typeof window.marked.parse === 'function' && window.DOMPurify && typeof window.DOMPurify.sanitize === 'function') {
+            const html = window.marked.parse(raw, { gfm: true, breaks: true });
+            return window.DOMPurify.sanitize(html, { DATA_URI_TAGS: ['img'] });
+        }
+        return `<div style="white-space: pre-wrap;">${formatBodyWithSafeLinks(raw)}</div>`;
     }
 
     function getAuthorKey(w) {
@@ -455,27 +463,9 @@ document.addEventListener('DOMContentLoaded', async () => {
             return;
         }
 
-        const isStaff = currentUserRole === 'admin' || currentUserRole === 'mod';
-
-        const collapseAllCards = (exceptCard = null) => {
-            feedContainer.querySelectorAll('.writeup-entry-card.expanded').forEach(openCard => {
-                if (openCard !== exceptCard) {
-                    openCard.classList.remove('expanded');
-                    const btn = openCard.querySelector('.writeup-entry-summary');
-                    if (btn) btn.setAttribute('aria-expanded', 'false');
-                }
-            });
-        };
-
-        // Preserve expanded state only if the same writeup remains in the filtered list
-        if (expandedWriteupId && !writeups.some(w => String(w.id) === String(expandedWriteupId))) {
-            expandedWriteupId = null;
-        }
-
         writeups.forEach(w => {
             const card = document.createElement('article');
-            const isInitiallyExpanded = expandedWriteupId !== null && String(w.id) === String(expandedWriteupId);
-            card.className = `writeup-entry-card${isInitiallyExpanded ? ' expanded' : ''}`;
+            card.className = 'writeup-entry-card';
             card.setAttribute('data-writeup-id', String(w.id));
 
             const authorName = w.author_name || 'Raider Contributor';
@@ -490,15 +480,10 @@ document.addEventListener('DOMContentLoaded', async () => {
             const raid = findRaidInfo(Number(w.raid_num));
             const raidTitle = (raid && raid.title) || w.raid_title || `Raid #${w.raid_num}`;
 
-            const canManage = currentUser && (currentUser.id === w.user_id || isStaff);
-            const tagsHtml = Array.isArray(w.tags) && w.tags.length > 0
-                ? w.tags.map(t => `<span class="writeup-tag-pill">${escapeHTML(t)}</span>`).join('')
-                : '';
-
             card.innerHTML = `
                 <div class="writeup-entry-top">
-                    <button type="button" class="writeup-entry-summary" aria-expanded="${isInitiallyExpanded ? 'true' : 'false'}"
-                        aria-controls="writeup-collapse-${escapeHTML(w.id)}">
+                    <button type="button" class="writeup-entry-summary" aria-haspopup="dialog"
+                        aria-label="Open writeup: ${escapeHTML(w.title)}">
                         <div class="writeup-entry-header">
                             <div class="writeup-author-block">
                                 <div class="writeup-author-avatar">${escapeHTML(getInitials(authorName))}</div>
@@ -507,10 +492,13 @@ document.addEventListener('DOMContentLoaded', async () => {
                                     <div class="writeup-author-meta">${escapeHTML(metaParts.join(' • '))}</div>
                                 </div>
                             </div>
-                            <span class="writeup-entry-chevron" aria-hidden="true">
-                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                                    stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                                    <polyline points="6 9 12 15 18 9"></polyline>
+                            <span class="writeup-entry-open-icon" aria-hidden="true" title="Open writeup window">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                    <polyline points="15 3 21 3 21 9"></polyline>
+                                    <polyline points="9 21 3 21 3 15"></polyline>
+                                    <line x1="21" y1="3" x2="14" y2="10"></line>
+                                    <line x1="3" y1="21" x2="10" y2="14"></line>
                                 </svg>
                             </span>
                         </div>
@@ -523,72 +511,12 @@ document.addEventListener('DOMContentLoaded', async () => {
                         </a>
                     </div>
                 </div>
-                <div class="writeup-entry-collapse" id="writeup-collapse-${escapeHTML(w.id)}">
-                    <div class="writeup-entry-collapse-inner">
-                        <div class="writeup-entry-body">${formatBodyWithSafeLinks(w.content)}</div>
-                        <div class="writeup-entry-footer">
-                            <div class="writeup-tags-row">${tagsHtml}</div>
-                            <div class="writeup-entry-actions">
-                                <button type="button" class="btn btn-secondary btn-xs writeup-copy-btn" data-copy-id="${escapeHTML(w.id)}" title="Copy writeup text">
-                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                        <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
-                                        <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
-                                    </svg>
-                                    <span>Copy Text</span>
-                                </button>
-                                ${canManage ? `
-                                    <button type="button" class="btn btn-secondary btn-xs" data-edit-id="${escapeHTML(w.id)}">Edit</button>
-                                    <button type="button" class="btn-danger-outline" data-delete-id="${escapeHTML(w.id)}">Delete</button>
-                                ` : ''}
-                            </div>
-                        </div>
-                    </div>
-                </div>
             `;
 
             const summaryBtn = card.querySelector('.writeup-entry-summary');
             if (summaryBtn) {
                 summaryBtn.addEventListener('click', () => {
-                    const willExpand = !card.classList.contains('expanded');
-                    collapseAllCards(willExpand ? card : null);
-                    if (willExpand) {
-                        card.classList.add('expanded');
-                        summaryBtn.setAttribute('aria-expanded', 'true');
-                        expandedWriteupId = w.id;
-                    } else {
-                        card.classList.remove('expanded');
-                        summaryBtn.setAttribute('aria-expanded', 'false');
-                        expandedWriteupId = null;
-                    }
-                });
-            }
-
-            const copyBtn = card.querySelector('[data-copy-id]');
-            if (copyBtn) {
-                copyBtn.addEventListener('click', (e) => {
-                    e.stopPropagation();
-                    const textToCopy = (w.content || '').trim();
-                    if (!textToCopy) return;
-                    navigator.clipboard.writeText(textToCopy).then(() => {
-                        const origHtml = copyBtn.innerHTML;
-                        copyBtn.innerHTML = '<span>Copied!</span>';
-                        setTimeout(() => { copyBtn.innerHTML = origHtml; }, 2000);
-                    }).catch(err => console.error('Copy writeup text failed:', err));
-                });
-            }
-
-            const editBtn = card.querySelector('[data-edit-id]');
-            if (editBtn) {
-                editBtn.addEventListener('click', (e) => {
-                    e.stopPropagation();
-                    openEditModal(w);
-                });
-            }
-            const delBtn = card.querySelector('[data-delete-id]');
-            if (delBtn) {
-                delBtn.addEventListener('click', (e) => {
-                    e.stopPropagation();
-                    deleteWriteup(w);
+                    openWriteupModal(w);
                 });
             }
 
@@ -679,6 +607,143 @@ document.addEventListener('DOMContentLoaded', async () => {
             URL.revokeObjectURL(url);
         });
     }
+
+    /* ==========================================================================
+       Dedicated Writeup Reader Modal
+       ========================================================================== */
+    const viewModal = document.getElementById('writeup-view-modal');
+    const viewTitleEl = document.getElementById('writeup-view-modal-title');
+    const viewRaidBadgeWrap = document.getElementById('writeup-view-raid-badge-wrap');
+    const viewMetaBar = document.getElementById('writeup-view-meta-bar');
+    const viewBodyScroll = document.getElementById('writeup-view-body-scroll');
+    const viewMarkdownEl = document.getElementById('writeup-view-markdown');
+    const viewTagsEl = document.getElementById('writeup-view-tags');
+    const viewActionsEl = document.getElementById('writeup-view-actions');
+
+    function closeWriteupModal() {
+        if (!viewModal) return;
+        viewModal.classList.remove('open');
+        viewModal.setAttribute('aria-hidden', 'true');
+        document.body.style.overflow = '';
+    }
+
+    function openWriteupModal(w) {
+        if (!viewModal || !w) return;
+        const isStaff = currentUserRole === 'admin' || currentUserRole === 'mod';
+        const canManage = currentUser && (currentUser.id === w.user_id || isStaff);
+
+        const authorName = w.author_name || 'Raider Contributor';
+        const metaParts = [];
+        if (w.author_department) metaParts.push(`Dept: ${w.author_department}`);
+        if (w.created_at) {
+            metaParts.push(new Date(w.created_at).toLocaleString(undefined, {
+                year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'
+            }));
+        }
+
+        const raid = findRaidInfo(Number(w.raid_num));
+        const raidTitle = (raid && raid.title) || w.raid_title || `Raid #${w.raid_num}`;
+
+        if (viewRaidBadgeWrap) {
+            viewRaidBadgeWrap.innerHTML = `
+                <a href="writeups.html?raid=${encodeURIComponent(w.raid_num)}" class="writeup-raid-pill"
+                   title="Filter to Raid #${escapeHTML(String(w.raid_num))}">
+                    Raid #${escapeHTML(String(w.raid_num))} • ${escapeHTML(raidTitle)}
+                </a>
+            `;
+        }
+
+        if (viewTitleEl) {
+            viewTitleEl.textContent = w.title || 'Writeup';
+        }
+
+        if (viewMetaBar) {
+            viewMetaBar.innerHTML = `
+                <div class="writeup-author-block">
+                    <div class="writeup-author-avatar">${escapeHTML(getInitials(authorName))}</div>
+                    <div>
+                        <div class="writeup-author-name">${escapeHTML(authorName)}</div>
+                        <div class="writeup-author-meta">${escapeHTML(metaParts.join(' • '))}</div>
+                    </div>
+                </div>
+            `;
+        }
+
+        if (viewMarkdownEl) {
+            viewMarkdownEl.innerHTML = renderSimpleMarkdown(w.content || '');
+            viewMarkdownEl.querySelectorAll('a[href]').forEach(link => {
+                const href = link.getAttribute('href') || '';
+                if (/^https?:\/\//i.test(href)) {
+                    link.setAttribute('target', '_blank');
+                    link.setAttribute('rel', 'noopener noreferrer');
+                }
+            });
+        }
+
+        if (viewTagsEl) {
+            viewTagsEl.innerHTML = Array.isArray(w.tags) && w.tags.length > 0
+                ? w.tags.map(t => `<span class="writeup-tag-pill">${escapeHTML(t)}</span>`).join('')
+                : '';
+        }
+
+        if (viewActionsEl) {
+            viewActionsEl.innerHTML = `
+                <button type="button" class="btn btn-secondary btn-xs writeup-copy-btn" id="writeup-view-copy-btn" title="Copy writeup text">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                        <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                    </svg>
+                    <span>Copy Text</span>
+                </button>
+                ${canManage ? `
+                    <button type="button" class="btn btn-secondary btn-xs" id="writeup-view-edit-btn">Edit</button>
+                    <button type="button" class="btn-danger-outline" id="writeup-view-delete-btn">Delete</button>
+                ` : ''}
+            `;
+
+            const copyBtn = document.getElementById('writeup-view-copy-btn');
+            if (copyBtn) {
+                copyBtn.addEventListener('click', () => {
+                    const textToCopy = (w.content || '').trim();
+                    if (!textToCopy) return;
+                    navigator.clipboard.writeText(textToCopy).then(() => {
+                        const origHtml = copyBtn.innerHTML;
+                        copyBtn.innerHTML = '<span>Copied!</span>';
+                        setTimeout(() => { copyBtn.innerHTML = origHtml; }, 2000);
+                    }).catch(err => console.error('Copy writeup text failed:', err));
+                });
+            }
+
+            const editBtn = document.getElementById('writeup-view-edit-btn');
+            if (editBtn) {
+                editBtn.addEventListener('click', () => {
+                    closeWriteupModal();
+                    openEditModal(w);
+                });
+            }
+
+            const delBtn = document.getElementById('writeup-view-delete-btn');
+            if (delBtn) {
+                delBtn.addEventListener('click', async () => {
+                    const deleted = await deleteWriteup(w);
+                    if (deleted) closeWriteupModal();
+                });
+            }
+        }
+
+        if (viewBodyScroll) viewBodyScroll.scrollTop = 0;
+        viewModal.classList.add('open');
+        viewModal.setAttribute('aria-hidden', 'false');
+        document.body.style.overflow = 'hidden';
+    }
+
+    document.getElementById('writeup-view-close-btn')?.addEventListener('click', closeWriteupModal);
+    document.getElementById('writeup-view-backdrop')?.addEventListener('click', closeWriteupModal);
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && viewModal && viewModal.classList.contains('open')) {
+            closeWriteupModal();
+        }
+    });
 
     /* ==========================================================================
        Edit & Delete Handlers (Author or Staff)
@@ -860,7 +925,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     async function deleteWriteup(writeup) {
-        if (!supabaseClient || !confirm(`Delete writeup "${writeup.title}"?`)) return;
+        if (!supabaseClient || !confirm(`Delete writeup "${writeup.title}"?`)) return false;
         try {
             const { error } = await supabaseClient
                 .from('event_writeups')
@@ -868,8 +933,10 @@ document.addEventListener('DOMContentLoaded', async () => {
                 .eq('id', writeup.id);
             if (error) throw error;
             await loadWriteups();
+            return true;
         } catch (err) {
             alert('Could not delete writeup: ' + (err.message || err));
+            return false;
         }
     }
 
@@ -898,7 +965,11 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     initTheme();
     initSupabase();
-    scheduleBannerAutoMinimize();
+    if (window.matchMedia && window.matchMedia('(max-width: 768px)').matches) {
+        setBannerMinimized(true);
+    } else {
+        scheduleBannerAutoMinimize();
+    }
     await Promise.all([loadSessionAndRole(), loadStaticCatalogs()]);
     await loadWriteups();
 });

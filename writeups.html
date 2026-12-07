@@ -160,6 +160,30 @@
         </section>
     </main>
 
+    <!-- Dedicated Writeup Reader Modal -->
+    <div id="writeup-view-modal" class="custom-modal writeup-view-modal" aria-hidden="true" role="dialog"
+        aria-modal="true" aria-labelledby="writeup-view-modal-title">
+        <div class="custom-modal-backdrop" id="writeup-view-backdrop"></div>
+        <div class="custom-modal-content writeup-view-modal-content">
+            <div class="custom-modal-header writeup-view-header">
+                <div class="writeup-view-header-info">
+                    <div id="writeup-view-raid-badge-wrap"></div>
+                    <h2 class="custom-modal-title writeup-view-title" id="writeup-view-modal-title">Writeup</h2>
+                </div>
+                <button type="button" class="custom-modal-close" id="writeup-view-close-btn"
+                    aria-label="Close reader window">&times;</button>
+            </div>
+            <div class="writeup-view-meta-bar" id="writeup-view-meta-bar"></div>
+            <div class="writeup-view-body-scroll" id="writeup-view-body-scroll">
+                <div id="writeup-view-markdown" class="writeup-markdown-body"></div>
+            </div>
+            <div class="writeup-view-footer" id="writeup-view-footer">
+                <div class="writeup-tags-row" id="writeup-view-tags"></div>
+                <div class="writeup-entry-actions" id="writeup-view-actions"></div>
+            </div>
+        </div>
+    </div>
+
     <!-- Quick Edit Modal for Signed-In Authors / Staff -->
     <div id="writeup-edit-modal" class="custom-modal" aria-hidden="true" role="dialog" aria-modal="true"
         aria-labelledby="writeup-edit-modal-title">
@@ -214,6 +238,8 @@
         </div>
     </footer>
 
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/dompurify/dist/purify.min.js"></script>
     <script src="writeups.js"></script>
 </body>
 
