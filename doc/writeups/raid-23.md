@@ -4,14 +4,14 @@ category: "Conferences / Webinars"
 raid: 23
 date: "2026-12-01"
 venue: "Dhaka, Bangladesh (Exact venue TBA)"
-authors: ["Md. Siam", "MD. Nahin"]
+authors: ["Md. Siam", "MD. Nahin", "Raihana Lashkar"]
 tags: []
-writeup_count: 2
+writeup_count: 3
 ---
 
 # GDG Dhaka DevFest 2026
 
-*Compiled automatically from 2 user writeup(s) by Md. Siam, MD. Nahin.*
+*Compiled automatically from 3 user writeup(s) by Md. Siam, MD. Nahin, Raihana Lashkar.*
 
 ---
 
@@ -46,3 +46,16 @@ A huge thanks to GDG Dhaka and everyone involved in organizing such a wonderful 
 Nur E Alam Nahin
 ID: 04325205101137
 Batch 58th
+
+---
+
+## DevFest Dhaka 2026 Review
+*Author: **Raihana Lashkar** (General) • Date: 2026-12-06*
+
+DevFest Dhaka 2026 
+
+Attending DevFest 2026 was a wonderful and inspiring experience. I learned about various development technologies, AI, app development, and different opportunities in the tech industry. Listening to experienced Google professionals share their career journeys, backgrounds, and work experiences was truly motivating. I also enjoyed meeting new people and receiving the DevFest gift kit. Overall, it was a great learning experience, and I am thankful to the organizers and speakers for inspiring and encouraging us.
+
+Name: Raihana Laskar
+Batch: 58
+Section: 3C
