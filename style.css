@@ -1263,6 +1263,27 @@ body.light-theme .privacy-disclaimer {
     flex: 1;
 }
 
+.resource-quote {
+    margin: -0.75rem 0 1.75rem;
+    padding: 0.75rem 1rem;
+    border-left: 3px solid var(--accent);
+    background-color: rgba(var(--accent-rgb), 0.05);
+    border-radius: 0 8px 8px 0;
+    color: var(--text-secondary);
+    font-size: 0.875rem;
+    line-height: 1.55;
+    font-style: italic;
+}
+
+.resource-quote cite {
+    display: block;
+    margin-top: 0.5rem;
+    font-style: normal;
+    font-weight: 600;
+    font-size: 0.8rem;
+    color: var(--text-primary);
+}
+
 .resource-link-btn {
     display: inline-flex;
     align-items: center;

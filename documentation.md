@@ -136,7 +136,12 @@ events/
 
 ## 4. Version History & Changelog
 
-### 🚀 v1.17.0 — Raid Details Modal & FLIP Expand-Minimize Animation (Current)
+### 🚀 v1.17.1 — Business Competition Bangladesh Resource Card (Current)
+* **Knowledge & Links Section (`index.html`, `style.css`):**
+  * Added a dedicated `.resource-card` for **Business Competition Bangladesh** (`https://businesscompetitionbd.com/`) in `#learn-more`, highlighting deadline tracking, campus teammate matching, flagship cases, and practical guides.
+  * Added `.resource-quote` and `.resource-quote cite` styling in `style.css` to render an attributed quote from post author **Raiyaan Ehab Shams** (Admin, Business Competition Bangladesh) with theme-consistent accent borders.
+
+### 🚀 v1.17.0 — Raid Details Modal & FLIP Expand-Minimize Animation
 * **Expanded Raid Details Modal (`#raid-details-modal`):**
   * Replaced inline bottom-expanding `<details>` bodies on raid cards with a dedicated glassmorphic `#raid-details-modal` dialog (`index.html`, `style.css`, `app.js`).
   * Added an explicit `.raid-expand-btn` on each raid card's title row (while preserving selectable titles, protruding copy-link buttons, and venue map badges).
