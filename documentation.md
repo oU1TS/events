@@ -31,115 +31,263 @@ The project is built entirely on raw, lightweight, and modern web standards: **H
 events/
 ├── .github/
 │   ├── scripts/
-│   │   ├── generate-rss.js      # Automated RSS 2.0 feed generator script
-│   │   └── send-push.js         # OneSignal REST API automated Node.js dispatch script
+│   │   ├── generate-article-pages.js # Static SEO HTML generator for notes/*.html, writeups/*.html, notes/index.html & sitemap.xml
+│   │   ├── generate-raid-previews.js # Static Open Graph & Twitter link preview page generator (active raids/*.html)
+│   │   ├── generate-rss.js          # Automated RSS 2.0 feed generator script
+│   │   ├── send-push.js             # OneSignal REST API automated Node.js dispatch script
+│   │   ├── sync-git-to-supabase.js  # Seeds Git raids.json updates into Supabase submissions table
+│   │   ├── sync-notes-to-git.js     # Saves Admin/Mod Supabase event_notes into doc/notes/ and notes.json
+│   │   ├── sync-supabase-to-git.js  # Fetches approved Supabase proposals & merges into raids.json
+│   │   └── sync-writeups-to-git.js  # Saves Supabase event_writeups into doc/writeups/ and notes.json
 │   └── workflows/
-│       └── notify.yml           # GHA event notification and alerting pipeline
+│       ├── deploy-pages.yml         # Automated GitHub Pages build & deployment pipeline
+│       ├── notify.yml               # GHA event notification, RSS compilation & deadline alert pipeline
+│       ├── sync-database-raids.yml  # Bidirectional GitOps sync pipeline (cron, dispatch, manual)
+│       ├── sync-notes.yml           # Automated Supabase event_notes -> doc/notes/ & notes.json sync pipeline
+│       └── sync-writeups.yml        # Automated Supabase event_writeups -> doc/writeups/ & notes.json sync pipeline
+├── .nojekyll                     # Disables Jekyll processing on GitHub Pages
+├── 404.html                     # Fallback SPA redirector for unsynced /raids/<N>.html paths
+├── env-config.js                # Central Supabase project URL & public anon key configuration
 ├── feed.xml                     # Live RSS 2.0 XML syndication feed
 ├── index.html                   # Main SPA layout and templates (with OneSignal SDK injection & RSS discovery)
-├── style.css                    # Global stylesheet, design system, and custom toast notification CSS
-├── app.js                       # Main router, dynamic JSON loader, caching validation, and local deadline engine
-├── OneSignalSDKWorker.js         # OneSignal background push message registration service worker
+├── pages.js                     # Separated SPA page controllers & renderers (#raids, #notes, calendar, filters)
+├── writeups.html                # Dedicated temporary event writeups & author compilation page
+├── writeups.js                  # Writeups page controller, author filter, local draft auto-save & MD compiler
+├── style.css                    # Global stylesheet, design system, modals, and custom toast notification CSS
+├── app.js                       # Core SPA router, theme controller, caching validation, notifications & auth/CMS/dashboard
+├── OneSignalSDKWorker.js        # OneSignal background push message registration service worker
 ├── tracker.json                 # Metadata synchronization tracking registry
 ├── learning.md                  # Comprehensive JS code learning guide
 ├── notes.json                   # Dynamic data file cataloging event delegation notes & guides
-├── raids.json                   # Dynamic data file storing event lists
+├── raids.json                   # Dynamic data file storing past and upcoming event lists
+├── raids/                       # Auto-generated static Open Graph preview & redirect pages (active raids/<N>.html only)
+├── robots.txt                   # Search engine crawler policy & sitemap discovery pointer
 ├── render.html                  # Local Markdown document rendering viewer
-├── render.js                    # Markdown parser controller & theme syncing
+├── render.js                    # Markdown parser controller, YAML front matter tag search & theme syncing
+├── documentation.md             # Detailed project documentation and architecture specs
 ├── LICENSE                      # Repository license
 ├── README.md                    # Quick-start project readme
 ├── css/
-│   └── render.css               # Markdown viewer stylesheet (KaTeX/Highlight/TOC)
+│   ├── render.css               # Markdown viewer stylesheet (KaTeX/Highlight/TOC)
+│   └── writeups.css             # Dedicated event writeups compilation page stylesheet
 └── doc/
+    ├── db/
+    │   ├── event_raids_schema.sql       # Supabase schema & RLS policies (roles, submissions, writeups)
+    │   └── gitops_two_way_sync_guide.md # PostgreSQL pg_net webhook & GitOps sync setup guide
+    ├── files/                   # Event PDFs, certificates, proposals & community assets
     ├── idea/
     │   └── Website-Prompt-for-Event-Raiders.md   # Initial specs
-    ├── notes/
-    │   └── phoenix-summit-2026.md                # Delegate guidelines markdown
-    └── prompts/
-        ├── 1. Building Event Raiders SPA.md      # Development logs
-        ├── 1.1 implementation_plan.md           # Implementation blueprint
-        ├── 1.2 walkthrough.md                   # Initial release summary
-        └── 1.3 walkthrough.md                   # Updated release summary
+    ├── logic/
+    │   └── 1. endDate in raids.json.md           # Date evaluation logic notes
+    ├── notes/                   # Curated Markdown event delegation notes & directories
+    │   ├── MarXcellence-2026.md
+    │   ├── amd-dev-hackathon-2026.md
+    │   ├── competitions.md
+    │   ├── event_trackers_directory.md
+    │   ├── numo26.md
+    │   ├── phoenix-summit-2026.md
+    │   ├── touchGrass26.md
+    │   └── transcripts/
+    └── prompts/                 # Serialized AI session logs, plans, walkthroughs & transcripts
 ```
 
 ---
 
 ## 3. Core Feature Details
 
-### A. SPA Hash Routing
-* **How it works:** The application listens to `window.location.hash` changes. When a hash is modified (e.g. `#raids`), `app.js` runs `routePage()`.
-* **State Sync:** It adds the `.active` class to the matching section and navbar link while hiding the others. If the hash is empty or invalid, it defaults to `#home`.
-* **Benefits:** Natively supports browser history (back/forward buttons) and makes direct-linking to sections (e.g. sharing the onboarding guide via `#join`) fully bookmarkable.
+### A. SPA Hash Routing & Modular Page Architecture
+* **Modular Separation:** `app.js` serves as the core SPA controller (theme engine, hash routing, mobile navigation, cache validation & toast alerts, Supabase authentication, event proposals, review dashboard, and writeup CMS) and initializes `window.EventRaidersPages` from [`pages.js`](pages.js), which owns `#raids` and `#notes` data loading, filtering, rendering, the calendar modal, and the raid details modal.
+* **How Routing Works:** The application listens to `window.location.hash` changes via `routePage()` in `app.js`. Supported top-level routes are `#home`, `#raids`, `#notes`, `#join`, and `#learn-more` (with legacy `#past-raids` normalized to `#raids`). Invalid or empty hashes default to `#home`.
+* **Deep-Link Prefixes:** Hashes matching `#raid-<number>` route to `#raids`, reset category filters, unhide past raids if necessary, and highlight the target raid card. Hashes matching `#note-<id>` route to `#notes` and smooth-scroll/highlight the target Event Note card (`scrollToNote()`).
+* **Benefits:** Natively supports browser history (back/forward buttons) and makes direct-linking to sections, specific raids, or individual notes fully bookmarkable.
 
-### B. Dynamic JSON Fetching & Dropdown Parsing
-* **Data Separation:** Event records are kept in `raids.json` and fetched asynchronously via the Fetch API.
-* **Metadata Schema Expansion:** Objects in `raids.json` support standard metadata such as `"Type"` (representing categories like Hackathons, Programming, etc.), `"RegEndDate"` (the registration deadline date in YYYY-MM-DD format), `"OutsideDhaka"` (boolean flag for events hosted outside Dhaka), and `"IsOnline"` (boolean flag for virtual/online events).
-* **Collapsible Dropdowns:** The `subEvents` property in `raids.json` is a reusable array of items. `app.js` parses this array and renders semantic HTML5 `<details>` and `<summary>` components inside the schedule card.
-* **XSS Prevention:** Elements (titles, prices, descriptions) are rendered dynamically using `textContent` and basic HTML escaping to block malicious script injections.
-* **Dynamic Registration Status:** `app.js` formats the registration deadline string and dynamically compares it against the local system time. It appends a colored status indicator to the metadata group inside the dropdown—closed deadlines are shown as gray/muted with a `(Closed)` label, and open deadlines are highlighted in green.
+### B. Dynamic JSON Fetching & Raid Details Parsing
+* **Data Separation:** Event records are stored in `raids.json` (with community-approved database proposals merged in via `app.js`) and fetched asynchronously via `loadPastRaids()` in `pages.js`.
+* **Metadata Schema Expansion:** Objects in `raids.json` support metadata such as `"Type"`, `"RegEndDate"` (`YYYY-MM-DD` or `"TBA"`), `"OutsideDhaka"` (boolean), `"IsOnline"` (boolean), `"city"`, `"subEvents"`, and `"links"`.
+* **Collapsible Schedules & XSS Prevention:** Inside `#raid-details-modal`, `subEvents` arrays are rendered as semantic HTML5 `<details class="schedule-dropdown">` items, while all strings (titles, fees, descriptions, links) are escaped via `escapeHTML()` and assigned safely via `textContent`.
+* **Dynamic Registration Status:** `openRaidDetailsModal()` formats `"RegEndDate"` with `formatLocalDate()` and compares it against the local system clock—closed deadlines render muted with `(Closed)` while active deadlines are highlighted in green (`--success-color`).
 
 ### C. Unified Theme Engine
 * **Theme Switching:** Managed by toggling the `.light-theme` class on the `<body>` element.
 * **CSS Custom Properties:** Both dark and light themes share identical variable tokens (e.g. `--bg-primary`, `--accent`) defined in HSL ranges for animations.
-* **Preferences Sync:** The selected theme is stored in `localStorage` and synchronized automatically when loading markdown files in `render.html`. It defaults to the user's system preferences (`prefers-color-scheme`) on initial load.
+* **Preferences Sync:** The selected theme is stored in `localStorage` and synchronized automatically across `index.html`, `render.html`, and `writeups.html`. It defaults to the user's system preferences (`prefers-color-scheme`) on initial load.
 
 ### D. Markdown Notes Renderer
 * **Libraries:** Uses `marked.js` for MD parsing, `DOMPurify` for sanitizing markup, `highlight.js` for syntax highlighting, and `KaTeX` for mathematical LaTeX equations.
-* **Table of Contents (ToC):** Dynamically parses headers (`h1`, `h2`, `h3`, `h4`) and compiles a slide-out navigation panel with sticky header offsets.
+* **YAML Front Matter & Search:** `render.js` strips YAML front matter blocks from the rendered reading pane while parsing `tags` into interactive search pills inside the floating search modal.
+* **Table of Contents (ToC):** Dynamically parses headings (`h1`–`h4`) and compiles a slide-out navigation panel (`#nav-pane` / `#toc-list`) with flex-shrink guards preventing bookmark overlap.
 
-### E. Raid Card Deep Linking & Highlight Animation
-* **Deep Linking**: SPA hash routing intercepts hashes matching `#raid-<number>` (e.g. `#raid-1`), internally redirects the user to the `#raids` section, and identifies the target raid card.
-* **Smooth Scrolling**: Once the dynamic raid data loads and renders, the page automatically performs a smooth scroll centering the targeted card in the viewport.
-* **Highlight Animation**: Applies a brief pulse animation (`highlightPulse`) which scales the card slightly, updates the border to the accent color, and casts a glowing box shadow using the theme's accent color (gold for dark, blue for light).
-* **Copy Link Button**: Each card features a highlighted copy button next to the status badge. Clicking it copies the absolute URL of the specific card to the clipboard and triggers a 2-second visual feedback (checkmark icon change).
+### E. Raid & Note Card Deep Linking & Highlight Animation
+* **Deep Linking:** `#raid-<number>` deep links route to `#raids`, unhide past campaigns if needed, and center/scroll the target card (`scrollToRaid()` with `scroll-margin-top: 100px` for fixed navbar clearance). Similarly, `#note-<id>` deep links route to `#notes` and trigger `scrollToNote()`.
+* **Highlight Animation:** Applies a 2.1s luminous box-shadow glow (`@keyframes highlightPulse` / `.highlighted`) with `animationend` target/name guards (`e.target !== card || e.animationName !== 'highlightPulse'`) and automatic cancellation when a user interacts with the card.
+* **Protruding Copy Link Buttons:** Both `.raid-card-wrapper` and `.note-card-wrapper` attach a protruding top-right `.copy-raid-link-btn` outside the card body via `createCopyLinkButton()`, copying shareable `raids/<N>.html` Open Graph preview URLs (for static raids, falling back to `#raid-<N>` for unsynced DB-only entries) or `#note-<id>` URLs with a 2-second checkmark confirmation.
+* **Static Link Preview Pages (`raids/<N>.html` & `404.html`):** `.github/scripts/generate-raid-previews.js` compiles per-raid static HTML pages from `raids.json` featuring Open Graph (`og:title`, `og:description`, `og:url`) and Twitter Card tags with full event metadata (type, status, dates, venue, fee, registration deadline, details, sub-events, and links) plus an immediate JS redirect to `../#raid-<N>` for human visitors. `404.html` gracefully redirects `/raids/<N>.html` paths for newly approved DB entries before CI sync completes.
 
 ### F. Campaign Calendar View
-* **Campaign Calendar**: An interactive modal-based calendar view matching the `"startDate"` of each raid campaign. Enforces a perfectly square ratio and height of `50vh` (mobile) / `60vh` (desktop) at the body root level to bypass translation containment constraints.
-* **Overlap & Redirection**: Displays event counts at the top-right corner of highlighted day cells when multiple events overlap. Clicking a highlighted cell slides up a vertical list overlay of event titles. Clicking a title closes the modal and deep-links directly to the card using `#raid-<number>`.
-* **Past Date Cell Graying**: Date cells where all campaigns have `"Status": "Past"` are rendered with grayed-out muted styling (`.calendar-day.highlighted.past-only`). If a date cell has multiple overlapping events, it is only grayed out if every event on that date is past; dates with at least one active/future event retain full accent highlight colors. Grayed-out cells remain fully clickable.
+* **Campaign Calendar:** An interactive modal-based calendar (`initCalendar()` in `pages.js`) matching the `"startDate"` of each raid campaign, opening dynamically to the current system month (`new Date()`).
+* **Overlap & Redirection:** Displays event counts at the top-right corner of highlighted day cells when multiple events overlap. Clicking a highlighted cell slides up a vertical list overlay of event titles; clicking a title closes the modal and deep-links directly to `#raid-<number>`.
+* **Past Date Cell Graying:** Date cells where every campaign is past (`isPastRaid(raid)`) are rendered with grayed-out muted styling (`.calendar-day.highlighted.past-only`), while dates with at least one active/future event retain full accent highlight colors. Grayed-out cells remain clickable.
 
 ### G. Event Type Dropdown Filtering & Row Wrapping
-* **Category Filtering:** A custom dropdown button container is placed next to the "Calendar View" button. Selecting a type filters the cards displayed in the DOM dynamically, updating based on categories: Hackathons, Programming, Conferences / Webinars, Congress, Bug Bounties / CTF, Game Jams, Idea & Bizcomps, Olympiad / Carnival.
-* **Deep Link Reset Integration:** Navigating directly to a card via a hash link automatically resets the category filter to "All Types", ensuring the targeted card is present in the DOM and accessible for highlighting and scrolling.
+* **Category Filtering:** A custom dropdown button (`#filter-type-btn`) next to the Calendar button dynamically filters displayed cards across 8 categories: `Hackathons`, `Contests`, `Conferences / Webinars`, `Congress`, `Bug Bounties / CTF`, `Expos / Fairs`, `Idea & Bizcomps`, and `Olympiad / Carnival`.
+* **Deep Link Reset Integration:** Navigating directly to a raid card via `#raid-<number>` calls `pages.resetTypeFilter()` to restore `"All Types"` so the target card is always visible.
 
 ### H. Past Raids Toggle & Auto-Unhide Subsystem
-* **Default Visibility State**: Past raids (events with `"Status": "Past"` or whose `"endDate"` precedes the current system date) are hidden by default (`showPastRaids = false`), presenting users with current and upcoming campaigns first.
-* **Toggle Controls & Dual Sync**: An inline toggle button (`#toggle-past-raids-btn`) and stacked floating eye action button (`#floating-past-raids-btn`) allow users to unhide/hide past raids dynamically. Clicking either button synchronizes active styles, eye/eye-off icons, aria attributes, and triggers re-rendering.
-* **Deep-Link Auto-Unhide**: Opening a past raid via deep-link URL (e.g. `#raid-1`) automatically sets `showPastRaids = true`, updates toggle UI states to "unhide", renders the target card, and scrolls to it.
+* **Default Visibility State:** Past raids (`"Status": "Past"` or `"endDate"` earlier than today) are hidden by default (`showPastRaids = false`) to prioritize current and upcoming campaigns.
+* **Toggle Controls & Dual Sync:** An inline toggle button (`#toggle-past-raids-btn`) and stacked floating eye button (`#floating-past-raids-btn`) synchronize active states, eye/eye-off icons, and `aria-pressed` attributes while triggering re-renders.
+* **Deep-Link Auto-Unhide:** Opening a past raid via `#raid-<number>` automatically sets `showPastRaids = true`, updates toggle UI states, renders the target card, and scrolls to it.
 
 ### I. Raid Card Summary & Expanded Details Modal
-* **Compact Summary Cards**: Each raid item in `#raids-container` is rendered as a `<div class="raid-card parent-raid-card">` inside `.raid-card-wrapper`, displaying `"dateRange"`, `"Type"` tag, `"Status"` badge, selectable `"title"`, protruding copy-link button, bottom-right venue location badge, and an explicit `.raid-expand-btn` button.
-* **Expanded Details Modal (`#raid-details-modal`)**: Clicking the expand button (or card summary) opens `#raid-details-modal` instead of expanding the card downward at the bottom. The modal displays the full description, Venue, Fees, Registration Deadline, collapsible Schedule sub-events, resource links, and Copy Link / Copy Details / Edit actions.
-* **FLIP Expand & Minimize Animation**: `openRaidDetailsModal()` measures the source card's viewport rect and animates the modal from the card's exact position and scale to center; `closeRaidDetailsModal()` reverses the transform to minimize the modal smoothly back to the initial raid card position.
+* **Compact Summary Cards:** Each raid item in `#raids-container` is rendered inside `.raid-card-wrapper` as a `<div class="raid-card parent-raid-card">` displaying `"dateRange"`, `"Status"` badge, authenticated `"Edit"` button, selectable `"title"`, `.raid-expand-btn`, `"Type"` tag, and bottom-right venue badge, with `.copy-raid-link-btn` layered outside on `.raid-card-wrapper`.
+* **Expanded Details Modal (`#raid-details-modal`):** Clicking the card summary, title (when not dragging/selecting text), or `.raid-expand-btn` opens `#raid-details-modal`, displaying the full description, Venue, Fees, Registration Deadline, collapsible `.schedule-dropdown` items, resource/`View Notes` links, **Add Writeup**, **Copy Link**, **Copy Details** (`formatRaidCardText()`), and authenticated **Edit** actions.
+* **FLIP Expand & Minimize Animation:** `openRaidDetailsModal()` measures the source card's viewport bounding box and animates the modal from the card's position/scale to center; `closeRaidDetailsModal()` reverses the transform to minimize the modal back to the card.
 
 ### J. Venue Location Corner Badges & Map Link Integration
-* **Corner Badge Placement**: Positioned at the bottom-right corner of each raid card summary header (`.parent-raid-summary`) using absolute positioning (`.raid-venue-corner-badge`).
-* **Online Badge**: Renders a blue/cyan pill tag with text `"Online"` when `"IsOnline": true` in `raids.json`.
-* **Dynamic OutsideDhaka Badge**: Renders an interactive `<a>` element linking directly to Google Maps (`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(raid.venue)}`). Uses an automated 2-second interval (`setInterval`) with smooth fade transitions toggling between ~~Dhaka~~ (strikethrough text) and `📍` (borderless, backgroundless location pin SVG icon only). Prevents card collapse on click via `e.stopPropagation()`.
-* **Static Dhaka Physical Venue Badge**: Renders a clean borderless & backgroundless location pin icon `📍` linked to Google Maps for in-person events in Dhaka (`"OutsideDhaka": false` & `"IsOnline": false`).
-* **Protruding Copy Link Button**: Relocated `.copy-raid-link-btn` to hang protruded outside the top-right corner (`top: -10px; right: -10px`) attached to `.parent-raid-summary` (`<summary>`), ensuring the button remains permanently visible even when the parent card and all nested dropdowns are collapsed. Styled with a 32px circular shape, theme elevation shadows, and hover scale interactions.
+* **Corner Badge Placement:** Positioned at the bottom-right corner of each raid card summary (`.parent-raid-summary`) via `.raid-venue-corner-badge` (and mirrored in `#raid-modal-badges`).
+* **Online Badge:** Renders a pill tag with `"Online"` when `"IsOnline": true`.
+* **Dynamic OutsideDhaka Badge:** Renders an accessible `<span>` element (`createVenueBadge()`) that opens Google Maps (`https://www.google.com/maps/search/?api=1&query=...`) on click while cycling every 2 seconds (`setInterval`) with smooth fade transitions between `~~Dhaka~~` and a borderless location pin SVG icon.
+* **Static Dhaka Physical Venue Badge:** Renders a static borderless location pin SVG icon linked to Google Maps for in-person events in Dhaka (`"OutsideDhaka": false` & `"IsOnline": false`).
 
 ### K. Caching, Web Push & Deadline Alerting Subsystem
-* **Synchronization & Caching:** The static site loads `tracker.json` with `{ cache: 'no-cache' }` upon DOM load, comparing it against `localStorage` (key: `ev_tracker`). If new events exist (e.g. `eventsCount` is greater), it forces a cache-bypassing reload of `raids.json` using `{ cache: 'no-cache' }`.
-* **On-Screen Toast alerts:** A premium glassmorphic toast notification slide-in warning is rendered dynamically if the client clock is exactly 1 day prior to any `RegEndDate` parsed from `tracker.json`'s `activeReminders` list. Commits a unique token to `localStorage` (e.g. `ev_alert_sent_[raidNum]`) to block duplicate triggers.
-* **OneSignal Web Push Integration:** A pre-built `OneSignalSDKWorker.js` service worker and CDN SDK are loaded to facilitate native background push subscriptions across mobile and desktop devices.
-* **Automated CI/CD Workflows:** When merges occur on `raids.json`, GitHub Actions launches a Node.js process `send-push.js` using repository credentials (`ONESIGNAL_APP_ID`, `ONESIGNAL_REST_API_KEY`) to push alerts. The same pipeline scans deadlines daily at `06:00 AM UTC`, sends alerts for tomorrow's deadlines, and pushes updated `tracker.json` states back to git.
+* **Synchronization & Caching:** `initCacheAndNotifications()` fetches `tracker.json` with `{ cache: 'no-cache' }` upon DOM load, comparing `eventsCount` and `lastUpdated` against `localStorage` (`ev_tracker`). When remote updates are detected, it forces `{ cache: 'no-cache' }` reloads of `raids.json`, `notes.json`, and `event_writeups`.
+* **Toast Notifications & Deadline Alerts:** `createToastNotification()` powers both registration deadline alerts (triggered 1 day prior to any `regEndDate` in `tracker.json`'s `activeReminders`, guarded by `ev_alert_sent_<raidNum>`) and the one-time dismissable **First-Time Visitor Login Prompt** (`maybeShowFirstVisitLoginPrompt()`, persisted via `ev_first_visit_login_prompt_dismissed` in `safeStorage`).
+* **OneSignal Web Push Integration:** Loads `OneSignalSDK.page.js` (with ad-blocker `onerror` and `try...catch` guards) alongside `OneSignalSDKWorker.js` for native push subscriptions.
+* **Automated CI/CD Workflows:** `.github/workflows/notify.yml` runs on pushes to `raids.json` and daily at `06:00 AM UTC`, executing `sync-git-to-supabase.js`, `generate-rss.js`, and `send-push.js`. `.github/workflows/sync-database-raids.yml` handles bidirectional Supabase approvals sync, and `.github/workflows/deploy-pages.yml` deploys the site to GitHub Pages on `main` pushes and completed database sync runs.
 
 ### L. RSS 2.0 Syndication Feed Subsystem
-* **RSS 2.0 Specification Compliance**: Generates a standard XML feed (`feed.xml`) from `raids.json` featuring active/upcoming campaigns with full metadata, sub-event breakdowns, dates, registration deadlines, and deep links.
-* **Automated Feed Generation Script**: `.github/scripts/generate-rss.js` parses `raids.json`, evaluates event statuses dynamically against the system clock, escapes XML entities, formats RFC 822 timestamps, and compiles valid RSS 2.0 channels with `<atom:link rel="self" ...>` discovery.
-* **Browser Auto-Discovery**: Added `<link rel="alternate" type="application/rss+xml" title="UITS Event Raiders RSS Feed" href="feed.xml">` in `index.html` `<head>` for native browser and RSS reader detection.
-* **CI/CD Integration**: The GitHub Actions workflow (`.github/workflows/notify.yml`) runs `node .github/scripts/generate-rss.js` on every push to `raids.json` or daily cron run, automatically committing and pushing the updated `feed.xml` to GitHub Pages.
-* **Cross-Platform Syndication**: Allows third-party platforms (e.g., Discord webhooks via Zapier/MonitoRSS, Telegram broadcast bots, RSS aggregators, or the sister project `b1t-Sched`) to consume active campaigns in real-time.
+* **RSS 2.0 Specification Compliance:** Generates `feed.xml` from `raids.json` featuring active/upcoming campaigns with metadata, sub-event breakdowns, dates, registration deadlines, and deep links.
+* **Automated Feed Generation Script:** `.github/scripts/generate-rss.js` evaluates event statuses dynamically, escapes XML entities, formats RFC 822 timestamps, and compiles valid RSS 2.0 channels with `<atom:link rel="self" ...>` discovery.
+* **Browser Auto-Discovery:** `<link rel="alternate" type="application/rss+xml" title="UITS Event Raiders RSS Feed" href="feed.xml">` in `index.html` enables native reader detection.
+
+### M. Central Supabase Auth, Event Proposals & GitOps Two-Way Sync
+* **Authentication & Roles (`env-config.js`, `app.js`):** Connects to the central oU1TS Supabase instance (`@supabase/supabase-js@2` with `safeStorage` fallback) supporting email/password and Google OAuth, role lookup in `public.event_roles` (`admin`, `mod`, `user`), desktop/mobile auth buttons (`#desktop-auth-btn`, `#mobile-auth-btn`), and Guild Dashboard / Moderator Management modals (`#mod-management-modal`).
+* **Sequential Dashboard Modal Stack (`app.js`):** Dashboard navigation uses `modalHistoryStack` (`openModal()`, `closeModal()`, `closeAllModals()`) so only one modal is shown at a time: opening Proposal (`#event-form-modal`), Writeup CMS (`#writeup-cms-modal`), Review (`#review-dashboard-modal`), or Moderator Management (`#mod-management-modal`) from `#dashboard-modal` pushes `#dashboard-modal` onto the stack and hides it; closing the child modal via `&times;`, `Cancel`, `Close`, or post-submission restores `#dashboard-modal` (refreshing submissions), while closing `#dashboard-modal`, clicking the backdrop outside, or pressing `Escape` closes all modals.
+* **Event Proposals & Gemini JSON Mode (`#event-form-modal`):** Logged-in members can propose new raids or edit existing ones using either **Form Mode** (with sub-events and custom links repeaters) or **Paste JSON Block** mode (with live syntax validation and bidirectional form sync), persisted to `public.event_submissions`.
+* **Review Dashboard & Live Persistence (`#review-dashboard-modal`):** Staff view pending/approved/rejected submissions with side-by-side diffs, approve/reject with notes, and export canonical-key-ordered `raids.json`. Approved submissions are cached in `localStorage` (`event_raids_approved_cache`) and synced from Supabase on load.
+* **Database & RLS Hardening (`doc/db/event_raids_schema.sql`, `doc/db/gitops_two_way_sync_guide.md`):**
+  * Public read traffic queries sanitized PostgreSQL views (`public_approved_submissions`, `public_event_writeups`) that strip PII (`user_email`, `reviewer_email`, `author_email`, `author_student_id`), while base-table `INSERT` enforces `status = 'pending'`, `SECURITY DEFINER` helpers pin `SET search_path = public, pg_temp`, and the `pg_net` GitOps dispatch trigger fetches its GitHub PAT from **Supabase Vault**.
+
+### N. Event Notes Hub & Temporary Writeups CMS (`#notes` & `writeups.html`)
+* **Catalog & Cross-Referencing (`pages.js`):** `renderEventNotes()` combines `notes.json`, custom `links.notes` paths from raids, and `public.event_writeups` records from Supabase—adding **`View Writeups (N)`** buttons beside **`View Notes`** or synthesizing **Community Writeups** cards for raids without canonical Markdown notes yet.
+* **Writeup CMS Modal (`#writeup-cms-modal`) & Local Auto-Save:** Accessible from `#notes`, the Guild Dashboard, and `#raid-details-modal`. Enforces listed-event eligibility (`isRaidEligibleForWriteup()`), provides debounced `localStorage` draft auto-saving (`ev_writeup_drafts_<uid>`), live draft status badges, and **Discard Draft** controls.
+* **Dedicated Author Compilation Page (`writeups.html`, `writeups.js`, `css/writeups.css`):** Displays contributor writeups in minimized, single-open accordion cards filterable by raid (`?raid=<N>`) and author, supports inline edit/delete with edit-draft auto-save (`ev_writeup_edit_draft_<id>`), and compiles all displayed writeups into a YAML-front-mattered Markdown draft via **Copy Markdown Draft** or **Download Draft `.md`**.
 
 ---
 
 ## 4. Version History & Changelog
 
-### 🚀 v1.17.1 — Business Competition Bangladesh Resource Card (Current)
+### 🚀 v1.21.2 — Business Competition Bangladesh Resource Card (Current)
 * **Knowledge & Links Section (`index.html`, `style.css`):**
   * Added a dedicated `.resource-card` for **Business Competition Bangladesh** (`https://businesscompetitionbd.com/`) in `#learn-more`, highlighting deadline tracking, campus teammate matching, flagship cases, and practical guides.
   * Added `.resource-quote` and `.resource-quote cite` styling in `style.css` to render an attributed quote from post author **Raiyaan Ehab Shams** (Admin, Business Competition Bangladesh) with theme-consistent accent borders.
+
+### 📝 v1.21.1 — Dedicated Writeup Reader Modal & Simple Markdown Rendering
+* **Dedicated Writeup Reader Window (`writeups.html`, `css/writeups.css`, `writeups.js`):**
+  * Replaced inline accordion expansion on writeup cards with a dedicated in-page reader modal (`#writeup-view-modal`, `openWriteupModal`, `closeWriteupModal`) triggered by clicking any writeup card.
+  * Added client-side Markdown rendering via `marked` (`gfm: true, breaks: true`) and `DOMPurify` (`renderSimpleMarkdown`) directly inside `writeups.html` (independent of `render.html`), with theme-synchronized `.writeup-markdown-body` styling for headings, lists, blockquotes, code blocks, tables, images, and safe external links.
+  * Preserved tags, **Copy Text**, and role-gated **Edit** / **Delete** actions inside the reader modal footer, with `Escape` key and backdrop close support.
+  * Updated mobile (`<= 768px`) to default the "Event Writeups & Authors" banner to its minimized state and hide `.writeups-toolbar` and `.writeups-banner-links` when minimized; arranged writeup listings in a responsive multi-column CSS grid (`minmax(320px, 1fr)`) on desktop (`>= 769px`).
+
+### 🔍 v1.21.0 — Static SEO Article Pages, `sitemap.xml`, `robots.txt` & Active-Only Raid Previews
+* **Static SEO Article Pre-Rendering & Sitemap (`.github/scripts/generate-article-pages.js`, `.github/workflows/deploy-pages.yml`, `robots.txt`, `.gitignore`):**
+  * Added `.github/scripts/generate-article-pages.js` (zero external dependencies) to pre-render all `doc/notes/*.md` and `doc/writeups/*.md` files into crawlable static HTML pages (`notes/<slug>.html`, `notes/index.html`, and `writeups/<slug>.html`) with full `<article>` body markup, `<link rel="canonical">`, Open Graph tags, `Article` JSON-LD structured data, KaTeX math auto-rendering, and synced Dark/Light theme support.
+  * Generated `sitemap.xml` listing the portal root, `writeups.html`, `notes/`, all generated note/writeup articles, and active `raids/<N>.html` previews, paired with root [`robots.txt`](robots.txt).
+  * Added `/notes/`, `/writeups/`, and `/sitemap.xml` to `.gitignore` so SEO artifacts are generated fresh at deploy time in `.github/workflows/deploy-pages.yml` (triggered on `main` pushes, daily at `06:15 UTC`, and after `Sync Database Approved Raids to Git`, `Sync Event Notes to Git`, and `Sync User Writeups to Git`).
+  * Added **Article Archive** (`notes/`) links in `index.html` (`#notes`) and `writeups.html`, per-card **Article** links in `pages.js`, and smart fallbacks in `404.html` for `/notes/*` and `/writeups/raid-*`.
+* **Active-Only Raid Link Previews (`.github/scripts/generate-raid-previews.js`, `.github/workflows/notify.yml`, `pages.js`):**
+  * Updated `generate-raid-previews.js` with `Asia/Dhaka` (`UTC+6`) date evaluation (`getDhakaTodayIso()`, `isIsoDatePassed()`) to skip past campaigns and automatically prune stale/past `raids/<N>.html` files.
+  * Wired `generate-raid-previews.js` + `git add -A raids` into `.github/workflows/notify.yml`'s daily schedule so expired raid previews are pruned automatically, while `404.html` continues redirecting legacy `/raids/<N>.html` links to `/#raid-<N>` and `pages.js` restricts `staticRaidNums` to active raids.
+
+### 📝 v1.20.0 — Official Event Notes CMS, `notes.json` Writeup Merge, MUN Type & Sync Hardening
+* **Official Event Notes CMS for Admins & Mods (`doc/db/event_raids_schema.sql`, `index.html`, `pages.js`, `app.js`, `render.html`, `render.js`, `.github/scripts/sync-notes-to-git.js`, `.github/workflows/sync-notes.yml`):**
+  * Added `public.event_notes` table with public `SELECT` access and staff-only (`public.is_event_staff(auth.uid())`) `INSERT`/`UPDATE`/`DELETE` RLS policies in `doc/db/event_raids_schema.sql`, and replaced `public_approved_submissions` / `public_event_writeups` views with `SECURITY DEFINER` RPCs (`get_public_approved_submissions()`, `get_public_event_writeups()`) to satisfy Supabase's Security Advisor without exposing PII.
+  * Added `#note-cms-modal` in `index.html` and `openNoteCmsModal()` / `initNoteCmsForm()` in `app.js` with immediate modal opening, Raid auto-fill, `doc/notes/*.md` path validation, existing-file loading, and a manual **Add Writeups at the Bottom** (`#append-writeups-to-note-btn`) button so admins/mods decide when to append writeups.
+  * Added staff-only **Edit Note** / **Add Official Note** buttons on Event Notes cards (`pages.js`) and **Add Event Note** (`#open-note-cms-btn`) in `#notes`, ensured temporary `doc/writeups/` files never render redundant **View Notes** links, and wired live Supabase fallback in `render.js` (`render.html`).
+  * Added `.github/scripts/sync-notes-to-git.js` and `.github/workflows/sync-notes.yml` to commit `doc/notes/*.md` files and merge note metadata into `notes.json` and `tracker.json`.
+* **Newest-First Writeup Ordering & `notes.json` Merge (`pages.js`, `.github/scripts/sync-writeups-to-git.js`, `.github/workflows/sync-writeups.yml`):**
+  * Updated `renderEventNotes()` in `pages.js` to sort cards by latest writeup/note timestamp (`created_at` / `updated_at` / `lastWriteupAt` / `lastUpdated`) descending so newly added writeups appear at the top of `#notes`.
+  * Updated `sync-writeups-to-git.js` and `sync-writeups.yml` to merge `event_writeups` groups into `notes.json` (`source: "writeups"`, pointing to `doc/writeups/raid-<N>.md`) alongside `doc/writeups/` commits, and added a `public_event_writeups` fallback via `env-config.js`.
+* **`"MUN / Diplomacy"` Category, Wrapped JSON Block & Sync Fallback (`index.html`, `style.css`, `.github/scripts/sync-supabase-to-git.js`, `doc/event_glossary.md`, `AGENTS.md`):**
+  * Added `"MUN / Diplomacy"` to the `#raids` filter dropdown and proposal `#form-type` select in `index.html`.
+  * Added top-right **FAQ** buttons (`.section-faq-btn`) and `#section-faq-modal` across `#raids`, `#notes`, `#join`, and `#learn-more` (`index.html`, `style.css`, `app.js`) explaining each page's purpose, proposal/approval rules, and Notes vs. Writeups permissions.
+  * Updated `.json-code-editor` in `style.css` (`white-space: pre-wrap; overflow-wrap: anywhere;`) so overflowing Raid JSON Block lines wrap cleanly.
+  * Added a `public_approved_submissions` fallback via `env-config.js` in `sync-supabase-to-git.js`, synced raids #26–#29 into `raids.json` (29 total), updated `doc/event_glossary.md` to 9 categories / 29 events, and added Section 5 (Event Realizations & Delegation Playbook) to `AGENTS.md`.
+
+### 🛡️ v1.19.2 — Moderator Management Role Sorting & Automated Repo Update Audit Log
+* **Admin & Moderator Prioritization (`app.js`):**
+  * Updated `renderCommunityUsersList()` to sort the `#mod-users-list` directory in `#mod-management-modal` by role priority (`admin` / current admin user first, `mod` second, regular `user` members third) before rendering, preserving relative order within each role group across both initial load and search filtering.
+* **Automated Repository Update Documentation & Admin Dashboard Log (`.github/scripts/record-action-update.js`, `.github/scripts/resolve-staff-actors.js`, `.github/scripts/sync-supabase-to-git.js`, `.github/scripts/sync-writeups-to-git.js`, `.github/workflows/*.yml`, `doc/automation-updates.md`, `index.html`, `app.js`, `style.css`):**
+  * Added `.github/scripts/record-action-update.js` and `doc/automation-updates.md` to maintain a Markdown table of automated and tracked-path repository updates (`raids.json`, `doc/writeups/`, `doc/notes/`, and generated assets) with UTC timestamps, triggering Admin/Mod/source attribution, modified file lists, and direct GitHub commit links.
+  * Added `.github/scripts/resolve-staff-actors.js` so `sync-supabase-to-git.js` and `sync-writeups-to-git.js` resolve the reviewing Admin/Mod (or author) from Supabase `profiles` & `event_roles` for commits that modify files, and wired `.github/workflows/sync-database-raids.yml`, `.github/workflows/sync-writeups.yml`, and `.github/workflows/document-repo-updates.yml` to append rows to `doc/automation-updates.md`.
+  * Added the admin-only `#dash-repo-updates-section` in `#dashboard-modal` (`index.html`, `app.js`, `style.css`) to fetch and render `doc/automation-updates.md` with tracked-file pills, staff attribution, and clickable GitHub commit links.
+
+### 🔒 v1.19.1 — Repository Security Hardening & Credential Redaction
+* **Supabase RLS & PII Isolation (`doc/db/event_raids_schema.sql`, `uits-poets-society/schema.sql`, `app.js`, `pages.js`, `writeups.js`, `uits-poets-society/app.js`):**
+  * Fixed an `event_submissions` `INSERT` RLS bypass by requiring `status = 'pending'`, `reviewer_id IS NULL`, `reviewer_email IS NULL`, and `reviewed_at IS NULL`.
+  * Restricted raw `SELECT` access on `event_submissions`, `event_writeups`, and `poets_bulletin_entries` to owners/staff and introduced sanitized public views (`public_approved_submissions`, `public_event_writeups`, `public_poets_bulletin_entries`) that omit `user_email`, `reviewer_email`, `author_email`, and `author_student_id`.
+  * Scoped `event_roles` `SELECT` to `auth.uid() = user_id OR public.is_event_admin(auth.uid())`, pinned `SET search_path = public, pg_temp` on all `SECURITY DEFINER` RPCs/helpers, revoked `PUBLIC`/`anon` execution, and prevented non-admin/non-staff UUID enumeration via `lookup_user_id`.
+* **GitOps & CI/CD Hardening (`doc/db/gitops_two_way_sync_guide.md`, `.github/workflows/*.yml`, `.github/scripts/*.js`):**
+  * Updated `dispatch_github_sync()` to pin `SET search_path = public, net, vault, pg_temp` and load the Fine-Grained GitHub PAT from `vault.decrypted_secrets` instead of embedding tokens in SQL source code.
+  * Removed hardcoded `anon` JWT fallbacks from CI sync scripts (`sync-git-to-supabase.js`, `sync-supabase-to-git.js`, `sync-writeups-to-git.js`) and workflows (`notify.yml`, `sync-database-raids.yml`, `sync-writeups.yml`), stopped `sync-writeups-to-git.js` from writing `author_email` into `doc/writeups/*.md`, and scoped `contents: write` permissions strictly to the job level.
+* **Client XSS, URL Sanitization, CSP, Onboarding & Prompt Redaction (`pages.js`, `app.js`, `render.js`, `render.html`, `index.html`, `style.css`, `writeups.html`, `.github/scripts/generate-raid-previews.js`):**
+  * Added the direct [WhatsApp](https://chat.whatsapp.com/GWtWidJqEkA8Ak8k8q7JkL) group invite button (`.wa-btn`) to `#join` Step 3 in `index.html` / `style.css` and removed the obsolete "Save Contact" critical note box.
+  * Replaced unsafe `dashAvatar.innerHTML` + inline `onerror` interpolation in `app.js` with `document.createElement('img')` + `addEventListener('error', ...)`.
+  * Added `sanitizeUrl()` in `pages.js` (and `resolvePreviewLinkUrl()` hardening in `generate-raid-previews.js`) to block `javascript:`, `data:`, and `vbscript:` links across raid cards, modal links, and the Staff Review Dashboard.
+  * Tightened `render.js` (`securityLevel: 'strict'` for Mermaid, allowlisted remote Markdown hosts) and replaced `javascript:history.back()` in `render.html` with a progressive-enhancement JS handler.
+  * Added `<meta http-equiv="Content-Security-Policy">` and `<meta name="referrer" content="strict-origin-when-cross-origin">` across `index.html`, `render.html`, `writeups.html`, and `uits-poets-society/index.html`, and redacted raw `anon` JWTs in `doc/prompts/19...` and `doc/prompts/23...` transcripts.
+
+### 🚀 v1.19.0 — Raid Card Link Previews & Sequential Dashboard Modals
+* **Static Raid Link Preview Pages (`.github/scripts/generate-raid-previews.js`, `raids/*.html`, `404.html`):**
+  * Added `.github/scripts/generate-raid-previews.js` to generate static HTML preview pages (`raids/<Raid_Num>.html`) for every event in `raids.json` (and clean up stale numeric HTML files).
+  * Embedded Open Graph (`og:type`, `og:site_name`, `og:title`, `og:description`, `og:url`) and Twitter Card (`twitter:card`, `twitter:title`, `twitter:description`) metadata summarizing `raids.json` fields (type, status, date range, venue, fee, registration deadline, and details) alongside a styled fallback card displaying sub-events and resource links, plus an immediate JS redirect (`window.location.replace("../#raid-<N>")`) for human visitors.
+  * Added base Open Graph & Twitter Card tags to `index.html`, added root `404.html` fallback redirection for unsynced `/raids/<N>.html` paths, updated `pages.js` (`getRaidShareUrl()`) and `.github/scripts/generate-rss.js` to reference `raids/<N>.html` for static raids, and wired the generator into `.github/workflows/deploy-pages.yml` and `.github/workflows/sync-database-raids.yml`.
+* **Sequential Single-Modal Stack for Guild Dashboard (`app.js`):**
+  * Introduced `STACKABLE_MODAL_IDS`, `modalHistoryStack`, and `closeAllModals()` in `app.js` so dashboard-launched modals (`#event-form-modal`, `#writeup-cms-modal`, `#review-dashboard-modal`, `#mod-management-modal`) render one at a time in sequence.
+  * Closing a child modal via `&times;`, `Cancel`, `Close`, or proposal submission pops `#dashboard-modal` back into view and refreshes user submission history / staff counts.
+  * Clicking outside on `.custom-modal-backdrop`, pressing `Escape`, logging out, or closing `#dashboard-modal` clears the modal stack and closes all modals.
+* **Raid Card Deep-Link Highlight Glow Anti-Flicker Fix (`pages.js`, `style.css`):**
+  * Added `rawRaidsJsonSnapshot` comparison in `loadPastRaids({ forceFresh: true })` before in-memory mutations (`isPastRaid` status updates and cached approved submission merges) to eliminate redundant grid re-renders during deep-link pulse animations.
+  * Added `activeHighlightState` elapsed-time tracking in `scrollToRaid()` and `renderRaids()` using negative CSS `animationDelay` (`-${elapsed}ms`) so any legitimate re-render (e.g. auth state resolving `Edit` buttons) continues the glow seamlessly without restarting from `0%`.
+  * Removed `border-color: var(--accent) !important;` from `.raid-card.highlighted` and `#notes-container .resource-card.highlighted` in `style.css` so `@keyframes highlightPulse` smoothly fades the border color back to `var(--border-color)` at `100%` without snapping when `.highlighted` is removed.
+* **Writeups Page Mobile Responsiveness, Auto-Minimizing Header & Streamlined Filters (`writeups.html`, `css/writeups.css`, `writeups.js`):**
+  * Added responsive breakpoints (`@media (max-width: 768px)`, `640px`, `440px`) in `css/writeups.css` for header navigation wrapping, full-width filter selects (`min-width: 0`), flexible action buttons, text wrapping on raid pills/URLs, and natural sticky-header top spacing.
+  * Added automatic minimizing of the top overview banner (`#writeups-hero-banner.minimized`) after 3.5 seconds via `scheduleBannerAutoMinimize()` (pausing if focused inside the banner, with a manual `#toggle-banner-btn` expand/collapse toggle).
+  * Removed the redundant separate `#authors-panel` ("Contributing Authors" chip strip), keeping `#writeups-author-filter` as the single author filter control.
+  * Scoped **Copy Markdown Draft** and **Download Draft .md** actions strictly to event-filtered views (`selectedRaidNum !== null`), hiding `.writeups-compile-actions` when no event filter is selected.
+  * Added a **Copy Text** button (`[data-copy-id]`) to every writeup card footer in `writeups.js` for copying individual writeup text with 2-second confirmation feedback.
+  * Added `profiles.project_tags` admin/mod role fallback in `writeups.js` (`loadSessionAndRole()`) and `doc/db/event_raids_schema.sql` (`is_event_admin()`, `is_event_staff()`) so admins can edit any contributor's writeup.
+* **Automated Writeups-to-Git Sync (`.github/scripts/sync-writeups-to-git.js`, `.github/workflows/sync-writeups.yml`):**
+  * Added a GitHub Actions workflow (`sync-writeups.yml`, running every 6 hours, on `repository_dispatch`, or manually via `workflow_dispatch`) and Node script (`sync-writeups-to-git.js`) that fetches `public.event_writeups` from Supabase, groups entries by `raid_num`, and saves compiled YAML-front-mattered Markdown files under `doc/writeups/raid-<N>.md` (matching the `doc/notes/` structure).
+* **Moderator Management User Directory & Scrollable Guild Dashboard (`doc/db/event_raids_schema.sql`, `app.js`, `index.html`, `style.css`):**
+  * Added `public.get_event_community_users()` (`SECURITY DEFINER` RPC) in `doc/db/event_raids_schema.sql` and wired `fetchCommunityUsers()` in `app.js` to use it (with contributor merge fallback from `event_submissions`/`event_writeups`) so Admins see all registered students instead of only their own `profiles` RLS row.
+  * Wrapped `#dashboard-modal` body sections in `.dashboard-scroll-body` (`flex: 1; min-height: 0; overflow-y: auto;`) and removed the 160px `max-height` cap on `.user-submissions-list` so the Guild Dashboard scrolls vertically as a whole.
+
+### 🚀 v1.18.0 — Temporary Event Writeups CMS & Author Compilation Hub
+* **Event Writeup CMS (`#writeup-cms-modal`):**
+  * Added an authenticated CMS modal accessible from the `#notes` section toolbar (`#open-writeup-cms-btn`), Guild Dashboard (`#dash-add-writeup-btn`), and Raid Details Modal (`#raid-modal-add-writeup-btn`).
+  * Enforced listed-event eligibility (`isRaidEligibleForWriteup()`): logged-in users can only publish writeups for raids listed in `raids.json` or approved in Supabase `event_submissions`.
+  * Added debounced `localStorage` draft auto-saving (`ev_writeup_drafts_<uid>` in `app.js` and `ev_writeup_edit_draft_<id>` in `writeups.js`) scoped per raid/edit target, with automatic restoration on reopen, live status badge (`#writeup-draft-status`), `beforeunload`/modal-close flushing, **Discard Draft** controls, and automatic cleanup upon publishing.
+  * Stored temporary writeups in a new `public.event_writeups` Supabase table (`doc/db/event_raids_schema.sql`) with public read access, authenticated author inserts, and author/staff edit & delete RLS policies.
+* **Event Notes Card Integration (`#notes`):**
+  * Updated `renderEventNotes()` in `pages.js` to cross-reference `public.event_writeups` by `raid_num`.
+  * Existing `notes.json` / `doc/notes/*.md` cards automatically display a **`View Writeups (N)`** button beside **`View Notes`** whenever temporary writeups exist for that raid, preserving both buttons even after canonical notes are published.
+  * Raids that have temporary writeups without an official `doc/notes/*.md` file yet receive synthesized **Community Writeups** cards in `#notes` with a **`View Writeups (N)`** button.
+  * Wrapped every Event Note card in `.note-card-wrapper` with a protruding top-right **Copy Link** button (`createCopyLinkButton()`) generating `#note-<id>` URLs, and added `#note-<id>` SPA hash routing + `scrollToNote()` highlight pulse support in `app.js` / `pages.js`.
+* **First-Time Visitor Login Prompt (`app.js`):**
+  * Added a one-time dismissable glassmorphic toast prompt (`maybeShowFirstVisitLoginPrompt()`) for unauthenticated first-time visitors inviting them to log in if they want to propose events or contribute writeups.
+  * Clicking **Log In** opens `#auth-modal` and marks `ev_first_visit_login_prompt_dismissed` in `safeStorage`; clicking **Dismiss** or `&times;` hides it permanently across visits.
+  * Extracted a reusable `createToastNotification()` helper shared by deadline alerts and the first-time visitor prompt.
+* **Dedicated Writeups & Author Compilation Page (`writeups.html`, `writeups.js`, `css/writeups.css`):**
+  * Created a standalone page (distinct from `render.html`) displaying all contributing authors and their temporary writeups together, filterable by event (`?raid=<N>`) and author.
+  * Writeup cards render **minimized by default** (showing author, timestamp, title, and raid tag) and operate as a **single-open accordion**—expanding one writeup automatically collapses any previously expanded entry to keep long lists compact and fast to scan.
+  * Added **Copy Markdown Draft** and **Download Draft `.md`** tools to compile all author writeups for an event into a YAML-front-mattered Markdown draft ready for `doc/notes/`.
+
+### 🚀 v1.17.1 — Separated Page-Specific JS Logic (`pages.js`)
+* **Modular JS Separation:**
+  * Extracted all page-specific JavaScript logic for `#raids` and `#notes` out of `app.js` into a dedicated [`pages.js`](pages.js) module (`window.EventRaidersPages`), keeping `index.html` SPA sections inline as before.
+  * Moved Raid Campaigns data loading/filtering/rendering (`loadPastRaids`, `filterAndRenderRaids`, `renderRaids`, `scrollToRaid`, `createVenueBadge`, `openRaidDetailsModal`, `closeRaidDetailsModal`), Campaign Calendar (`initCalendar`), Event Type Dropdown Filter (`initDropdownFilter`, `resetTypeFilter`), Past Raids Toggle (`initPastRaidsToggle`, `updatePastRaidsToggleUI`), Event Notes (`loadEventNotes`, `renderEventNotes`), and dataset export helpers (`downloadRaidsJsonFile`, `downloadNotesJsonFile`) into `pages.js`.
+  * Refactored `app.js` to serve as the core SPA controller (theme management, hash routing, mobile navigation, cache validation & deadline alerts, Supabase auth/proposals/review dashboard) and initialize `window.EventRaidersPages.init(...)` with clean state/callback hooks.
+  * Added `<script src="pages.js"></script>` before `<script src="app.js"></script>` in `index.html`, and consolidated duplicate `escapeHTML` helpers across both scripts.
 
 ### 🚀 v1.17.0 — Raid Details Modal & FLIP Expand-Minimize Animation
 * **Expanded Raid Details Modal (`#raid-details-modal`):**

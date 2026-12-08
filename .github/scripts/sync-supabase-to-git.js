@@ -5,6 +5,7 @@
 
 const fs = require('fs');
 const path = require('path');
+const { resolveStaffActors, writeAuditMeta } = require('./resolve-staff-actors');
 
 // Determine file paths relative to script location
 const repoRoot = path.resolve(__dirname, '..', '..');
@@ -16,8 +17,29 @@ const trackerPath = fs.existsSync(path.join(repoRoot, 'tracker.json'))
   ? path.join(repoRoot, 'tracker.json')
   : path.join(repoRoot, 'events', 'tracker.json');
 
-const supabaseUrl = process.env.SUPABASE_URL || 'https://bennnocwssmcpiqradvc.supabase.co';
-const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJlbm5ub2N3c3NtY3BpcXJhZHZjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODk3Mjk0MjAsImV4cCI6MjEwNTMwNTQyMH0.fOi4e7zdQDkPGA94a9__MgN_Q4u57Pj4-fBl4zz56Bc';
+const envConfigPath = fs.existsSync(path.join(repoRoot, 'env-config.js'))
+  ? path.join(repoRoot, 'env-config.js')
+  : path.join(repoRoot, 'events', 'env-config.js');
+
+function readEnvConfigFallback() {
+  if (!fs.existsSync(envConfigPath)) return {};
+  try {
+    const raw = fs.readFileSync(envConfigPath, 'utf8');
+    const urlMatch = raw.match(/SUPABASE_URL\s*:\s*["']([^"']+)["']/);
+    const anonMatch = raw.match(/SUPABASE_ANON_KEY\s*:\s*["']([^"']+)["']/);
+    return {
+      url: urlMatch ? urlMatch[1] : '',
+      anonKey: anonMatch ? anonMatch[1] : ''
+    };
+  } catch (e) {
+    return {};
+  }
+}
+
+const envFallback = readEnvConfigFallback();
+const supabaseUrl = process.env.SUPABASE_URL || envFallback.url;
+const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+const supabaseAnonKey = process.env.SUPABASE_ANON_KEY || envFallback.anonKey;
 
 const canonicalKeys = [
   'Raid_Num',
@@ -51,23 +73,62 @@ function normalizeRaidKeyOrder(raid) {
 }
 
 async function fetchApprovedSubmissions() {
-  const endpoint = `${supabaseUrl}/rest/v1/event_submissions?status=eq.approved&select=*&order=created_at.asc`;
-  const res = await fetch(endpoint, {
+  if (supabaseKey) {
+    const endpoint = `${supabaseUrl}/rest/v1/event_submissions?status=eq.approved&select=*&order=created_at.asc`;
+    const res = await fetch(endpoint, {
+      headers: {
+        'apikey': supabaseKey,
+        'Authorization': `Bearer ${supabaseKey}`
+      }
+    });
+
+    if (res.ok) {
+      return await res.json();
+    }
+    const text = await res.text();
+    console.warn(`[Sync DB -> Git] Service-role query failed (HTTP ${res.status}): ${text}; trying public_approved_submissions view...`);
+  }
+
+  if (!supabaseAnonKey) {
+    throw new Error('Neither SUPABASE_SERVICE_ROLE_KEY nor SUPABASE_ANON_KEY is available.');
+  }
+
+  const rpcEndpoint = `${supabaseUrl}/rest/v1/rpc/get_public_approved_submissions`;
+  const rpcRes = await fetch(rpcEndpoint, {
+    method: 'POST',
     headers: {
-      'apikey': supabaseKey,
-      'Authorization': `Bearer ${supabaseKey}`
+      'apikey': supabaseAnonKey,
+      'Authorization': `Bearer ${supabaseAnonKey}`,
+      'Content-Type': 'application/json'
+    },
+    body: '{}'
+  });
+
+  if (rpcRes.ok) {
+    return await rpcRes.json();
+  }
+
+  const publicEndpoint = `${supabaseUrl}/rest/v1/public_approved_submissions?select=*&order=created_at.asc`;
+  const publicRes = await fetch(publicEndpoint, {
+    headers: {
+      'apikey': supabaseAnonKey,
+      'Authorization': `Bearer ${supabaseAnonKey}`
     }
   });
 
-  if (!res.ok) {
-    const text = await res.text();
-    throw new Error(`Failed to query Supabase (HTTP ${res.status}): ${text}`);
+  if (!publicRes.ok) {
+    const text = await publicRes.text();
+    throw new Error(`Failed to query get_public_approved_submissions / public_approved_submissions (HTTP ${publicRes.status}): ${text}`);
   }
 
-  return await res.json();
+  return await publicRes.json();
 }
 
 async function main() {
+  if (!supabaseUrl || (!supabaseKey && !supabaseAnonKey)) {
+    console.warn('[Sync DB -> Git] SUPABASE_URL or Supabase API key is not set; skipping database sync.');
+    return;
+  }
   console.log('[Sync DB -> Git] Starting sync from Supabase to raids.json...');
   if (!fs.existsSync(raidsPath)) {
     throw new Error(`raids.json not found at: ${raidsPath}`);
@@ -85,29 +146,50 @@ async function main() {
   }
 
   let hasChanges = false;
+  const changedActorEntries = [];
 
   approvedSubmissions.forEach(sub => {
     if (!sub || !sub.data) return;
     const raidPayload = sub.data;
     const targetRaidNum = sub.raid_num || raidPayload.Raid_Num;
+    let subChanged = false;
 
     if (sub.submission_type === 'update') {
       const idx = localRaids.findIndex(r => r.Raid_Num === targetRaidNum);
       if (idx !== -1) {
-        localRaids[idx] = Object.assign({}, localRaids[idx], raidPayload);
-        hasChanges = true;
-        console.log(`[Sync DB -> Git] Merged update to Raid #${targetRaidNum}`);
+        const beforeStr = JSON.stringify(normalizeRaidKeyOrder(localRaids[idx]));
+        const merged = Object.assign({}, localRaids[idx], raidPayload);
+        const afterStr = JSON.stringify(normalizeRaidKeyOrder(merged));
+        localRaids[idx] = merged;
+        if (beforeStr !== afterStr) {
+          subChanged = true;
+          hasChanges = true;
+          console.log(`[Sync DB -> Git] Merged update to Raid #${targetRaidNum}`);
+        }
       }
     } else {
       // New raid
       const idx = localRaids.findIndex(r => r.Raid_Num === raidPayload.Raid_Num);
       if (idx !== -1) {
-        localRaids[idx] = Object.assign({}, localRaids[idx], raidPayload);
+        const beforeStr = JSON.stringify(normalizeRaidKeyOrder(localRaids[idx]));
+        const merged = Object.assign({}, localRaids[idx], raidPayload);
+        const afterStr = JSON.stringify(normalizeRaidKeyOrder(merged));
+        localRaids[idx] = merged;
+        if (beforeStr !== afterStr) subChanged = true;
       } else {
         localRaids.unshift(raidPayload);
+        subChanged = true;
         console.log(`[Sync DB -> Git] Added new Raid #${raidPayload.Raid_Num}: "${raidPayload.title}"`);
       }
-      hasChanges = true;
+      if (subChanged) hasChanges = true;
+    }
+
+    if (subChanged && (sub.reviewer_id || sub.reviewer_email)) {
+      changedActorEntries.push({
+        userId: sub.reviewer_id || null,
+        fallbackEmail: sub.reviewer_email || '',
+        defaultRole: 'mod'
+      });
     }
   });
 
@@ -132,6 +214,15 @@ async function main() {
       console.warn('[Sync DB -> Git] Could not update tracker.json:', te);
     }
   }
+
+  const actors = supabaseKey
+    ? await resolveStaffActors(supabaseUrl, supabaseKey, changedActorEntries)
+    : [];
+  writeAuditMeta({
+    workflow: 'Sync Approved Raids',
+    trigger: process.env.GITHUB_EVENT_NAME || 'sync_raids_from_db',
+    actors
+  });
 
   console.log('[Sync DB -> Git] Completed synchronization successfully.');
 }

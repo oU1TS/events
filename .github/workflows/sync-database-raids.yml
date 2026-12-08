@@ -9,12 +9,14 @@ on:
     - cron: '0 */6 * * *'
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   sync-database-to-git:
     name: Sync Supabase Approved Raids
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
 
     steps:
       - name: Checkout Repository
@@ -29,23 +31,29 @@ jobs:
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL || 'https://bennnocwssmcpiqradvc.supabase.co' }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJlbm5ub2N3c3NtY3BpcXJhZHZjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODk3Mjk0MjAsImV4cCI6MjEwNTMwNTQyMH0.fOi4e7zdQDkPGA94a9__MgN_Q4u57Pj4-fBl4zz56Bc' }}
         run: |
           node .github/scripts/sync-supabase-to-git.js
           node .github/scripts/generate-rss.js
+          node .github/scripts/generate-raid-previews.js
 
       - name: Commit and Push Synchronization Updates
         run: |
           git config --global user.name "github-actions[bot]"
           git config --global user.email "github-actions[bot]@users.noreply.github.com"
           
-          git add raids.json tracker.json feed.xml || true
+          git add raids.json tracker.json feed.xml raids || true
           if [ -d "events" ]; then
-            git add events/raids.json events/tracker.json events/feed.xml || true
+            git add events/raids.json events/tracker.json events/feed.xml events/raids || true
           fi
 
           if ! git diff --cached --quiet; then
             git commit -m "chore(sync): update raids.json from database approvals [skip ci]"
+            DATA_SHA=$(git rev-parse HEAD)
+            COMMIT_SHA="$DATA_SHA" WORKFLOW_NAME="Sync Approved Raids" node .github/scripts/record-action-update.js
+            git add doc/automation-updates.md || true
+            if ! git diff --cached --quiet; then
+              git commit -m "docs(audit): log automated raids sync [skip ci]"
+            fi
             git push
             echo "Successfully committed and pushed database updates to git."
           else

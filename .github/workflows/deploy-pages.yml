@@ -4,9 +4,15 @@ on:
   push:
     branches:
       - main
+  schedule:
+    # Rebuild daily after notify.yml (06:00 UTC) so expired raids are pruned and articles stay fresh
+    - cron: '15 6 * * *'
   workflow_dispatch:
   workflow_run:
-    workflows: ["Sync Database Approved Raids to Git"]
+    workflows:
+      - "Sync Database Approved Raids to Git"
+      - "Sync Event Notes to Git"
+      - "Sync User Writeups to Git"
     types:
       - completed
 
@@ -28,6 +34,17 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 18
+
+      - name: Generate Raid Link Preview Pages
+        run: node .github/scripts/generate-raid-previews.js
+
+      - name: Generate Static SEO Article Pages & Sitemap
+        run: node .github/scripts/generate-article-pages.js
 
       - name: Setup Pages
         uses: actions/configure-pages@v5

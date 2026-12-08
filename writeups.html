@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="referrer" content="strict-origin-when-cross-origin">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https: data: blob:; connect-src 'self' https://*.supabase.co wss://*.supabase.co;">
+    <meta name="description"
+        content="UITS Event Raiders - Temporary contributor event writeups and author compilation workspace.">
+    <title>Event Writeups | UITS Event Raiders</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b0d14'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-size='34' fill='%23d4af37'%3E%E2%9A%94%3C/text%3E%3C/svg%3E">
+
+    <!-- Google Fonts: Outfit (headings) and Inter (body) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@500;600;700;800;900&display=swap"
+        rel="stylesheet">
+
+    <!-- Shared Design Tokens & Dedicated Writeups Stylesheet -->
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="css/writeups.css">
+
+    <!-- Supabase Environment Configuration & Client SDK -->
+    <script src="env-config.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+
+<body>
+    <!-- Header -->
+    <header class="header">
+        <div class="header-container">
+            <a href="index.html#notes" class="logo" aria-label="Back to UITS Event Raiders">
+                <span class="logo-accent">&lt;</span>UITS Event Raiders<span class="logo-accent">/&gt;</span>
+            </a>
+
+            <div class="writeups-header-actions">
+                <a href="index.html#notes" class="writeups-back-link">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="19" y1="12" x2="5" y2="12"></line>
+                        <polyline points="12 19 5 12 12 5"></polyline>
+                    </svg>
+                    <span>Event Notes</span>
+                </a>
+                <a href="index.html#raids" class="writeups-back-link">
+                    <span>Raids</span>
+                </a>
+                <a href="notes/" class="writeups-back-link">
+                    <span>Article Archive</span>
+                </a>
+
+                <!-- Theme Toggle Switch -->
+                <div class="theme-toggle-wrapper">
+                    <button id="theme-toggle" class="theme-toggle-btn" aria-label="Toggle Theme">
+                        <span class="theme-toggle-indicator">
+                            <svg class="icon sun-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="12" cy="12" r="5"></circle>
+                                <line x1="12" y1="1" x2="12" y2="3"></line>
+                                <line x1="12" y1="21" x2="12" y2="23"></line>
+                                <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                                <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                                <line x1="1" y1="12" x2="3" y2="12"></line>
+                                <line x1="21" y1="12" x2="23" y2="12"></line>
+                                <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+                                <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+                            </svg>
+                            <svg class="icon moon-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+                            </svg>
+                        </span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="writeups-main">
+        <!-- Context & Compilation Toolbar -->
+        <section class="writeups-hero-banner" id="writeups-hero-banner" aria-labelledby="writeups-page-heading">
+            <div class="writeups-banner-top">
+                <div class="writeups-banner-heading-group">
+                    <div class="writeups-banner-title-row">
+                        <div>
+                            <span class="section-tag" id="writeups-scope-tag">Temporary Field Notes</span>
+                            <h1 class="writeups-title" id="writeups-page-heading">Event Writeups &amp; Authors</h1>
+                        </div>
+                        <button type="button" id="toggle-banner-btn" class="writeups-banner-toggle-btn"
+                            aria-expanded="true" aria-controls="writeups-banner-collapsible"
+                            title="Minimize or expand overview" aria-label="Minimize overview">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                <polyline points="18 15 12 9 6 15"></polyline>
+                            </svg>
+                        </button>
+                    </div>
+                    <div class="writeups-banner-collapsible" id="writeups-banner-collapsible">
+                        <div class="writeups-banner-collapsible-inner">
+                            <p class="writeups-subtitle" id="writeups-page-subtitle">
+                                Review temporary writeups contributed by all event authors together before compiling them into a
+                                canonical markdown article in <code>doc/notes/</code>.
+                            </p>
+                            <div class="writeups-event-meta" id="writeups-event-meta"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="writeups-banner-links" id="writeups-banner-links"></div>
+            </div>
+
+            <div class="writeups-toolbar">
+                <div class="writeups-filters">
+                    <div class="writeups-filter-group">
+                        <label for="writeups-raid-filter">Filter by Listed Event</label>
+                        <select id="writeups-raid-filter" class="form-input">
+                            <option value="all">All Events with Writeups</option>
+                        </select>
+                    </div>
+                    <div class="writeups-filter-group">
+                        <label for="writeups-author-filter">Filter by Author</label>
+                        <select id="writeups-author-filter" class="form-input">
+                            <option value="all">All Contributing Authors</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="writeups-compile-actions">
+                    <button type="button" id="copy-compiled-md-btn" class="btn btn-secondary btn-sm"
+                        title="Copy all displayed author writeups formatted as a doc/notes markdown draft">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                        </svg>
+                        <span>Copy Markdown Draft</span>
+                    </button>
+                    <button type="button" id="download-compiled-md-btn" class="btn btn-primary btn-sm"
+                        title="Download compiled markdown draft for doc/notes/">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                            <polyline points="7 10 12 15 17 10"></polyline>
+                            <line x1="12" y1="15" x2="12" y2="3"></line>
+                        </svg>
+                        <span>Download Draft .md</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Writeups Feed -->
+        <section id="writeups-feed" class="writeups-feed" aria-live="polite">
+            <div class="writeups-empty-state">
+                <h3>Loading Event Writeups...</h3>
+                <p>Fetching temporary contributor writeups from the community database.</p>
+            </div>
+        </section>
+    </main>
+
+    <!-- Dedicated Writeup Reader Modal -->
+    <div id="writeup-view-modal" class="custom-modal writeup-view-modal" aria-hidden="true" role="dialog"
+        aria-modal="true" aria-labelledby="writeup-view-modal-title">
+        <div class="custom-modal-backdrop" id="writeup-view-backdrop"></div>
+        <div class="custom-modal-content writeup-view-modal-content">
+            <div class="custom-modal-header writeup-view-header">
+                <div class="writeup-view-header-info">
+                    <div id="writeup-view-raid-badge-wrap"></div>
+                    <h2 class="custom-modal-title writeup-view-title" id="writeup-view-modal-title">Writeup</h2>
+                </div>
+                <button type="button" class="custom-modal-close" id="writeup-view-close-btn"
+                    aria-label="Close reader window">&times;</button>
+            </div>
+            <div class="writeup-view-meta-bar" id="writeup-view-meta-bar"></div>
+            <div class="writeup-view-body-scroll" id="writeup-view-body-scroll">
+                <div id="writeup-view-markdown" class="writeup-markdown-body"></div>
+            </div>
+            <div class="writeup-view-footer" id="writeup-view-footer">
+                <div class="writeup-tags-row" id="writeup-view-tags"></div>
+                <div class="writeup-entry-actions" id="writeup-view-actions"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Edit Modal for Signed-In Authors / Staff -->
+    <div id="writeup-edit-modal" class="custom-modal" aria-hidden="true" role="dialog" aria-modal="true"
+        aria-labelledby="writeup-edit-modal-title">
+        <div class="custom-modal-backdrop" id="writeup-edit-backdrop"></div>
+        <div class="custom-modal-content writeup-cms-modal-content">
+            <div class="custom-modal-header">
+                <div class="modal-header-tag">
+                    <span class="auth-icon-badge">✍️</span>
+                    <h3 class="custom-modal-title" id="writeup-edit-modal-title">Edit Event Writeup</h3>
+                </div>
+                <button type="button" class="custom-modal-close" id="writeup-edit-close-btn"
+                    aria-label="Close modal">&times;</button>
+            </div>
+            <div id="writeup-edit-alert" class="modal-alert" style="display: none;"></div>
+            <form id="writeup-edit-form" class="custom-form-scrollable">
+                <input type="hidden" id="edit-writeup-id">
+                <div class="form-row">
+                    <div class="form-group" style="flex: 2;">
+                        <label for="edit-writeup-title">Writeup Title *</label>
+                        <input type="text" id="edit-writeup-title" class="form-input" required maxlength="160">
+                    </div>
+                    <div class="form-group" style="flex: 1;">
+                        <label for="edit-writeup-tags">Tags (comma-separated)</label>
+                        <input type="text" id="edit-writeup-tags" class="form-input">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <div class="writeup-draft-bar">
+                        <label for="edit-writeup-content">Writeup Content *</label>
+                        <div class="writeup-draft-controls">
+                            <span id="edit-writeup-draft-status" class="writeup-draft-badge">Auto-save ready</span>
+                            <button type="button" id="discard-edit-writeup-draft-btn" class="writeup-discard-draft-btn"
+                                style="display: none;">Discard Draft</button>
+                        </div>
+                    </div>
+                    <textarea id="edit-writeup-content" class="form-input form-textarea" rows="8" required></textarea>
+                </div>
+                <div class="form-actions modal-footer-actions">
+                    <button type="button" class="btn btn-secondary" id="writeup-edit-cancel-btn">Cancel</button>
+                    <button type="submit" class="btn btn-primary" id="writeup-edit-save-btn">
+                        <span>Save Changes</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <footer class="footer">
+        <div class="footer-container">
+            <p><a href="index.html#notes">Back to Event Notes</a> &bull; &copy; 2026 <a
+                    href="https://ou1ts.github.io/" target="_blank" rel="noopener noreferrer">oU1TS Community</a></p>
+        </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/dompurify/dist/purify.min.js"></script>
+    <script src="writeups.js"></script>
+</body>
+
+</html>

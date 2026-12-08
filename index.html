@@ -4,9 +4,24 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="referrer" content="strict-origin-when-cross-origin">
+    <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; base-uri 'self'; object-src 'none'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://*.onesignal.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://*.onesignal.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https: data: blob:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.onesignal.com; frame-src 'self' https://*.onesignal.com; worker-src 'self' blob:;">
     <meta name="description"
         content="UITS Event Raiders - Sharing event news and raiding academic, tech, and cultural events together. Join our community today!">
     <title>UITS Event Raiders</title>
+
+    <!-- Open Graph & Twitter Card Metadata -->
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="UITS Event Raiders">
+    <meta property="og:title" content="UITS Event Raiders">
+    <meta property="og:description"
+        content="Sharing event news and raiding academic, tech, and cultural events together — hackathons, programming contests, workshops, and olympiads.">
+    <meta property="og:url" content="https://ou1ts.github.io/events/">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="UITS Event Raiders">
+    <meta name="twitter:description"
+        content="Sharing event news and raiding academic, tech, and cultural events together — hackathons, programming contests, workshops, and olympiads.">
 
     <!-- Google Fonts: Outfit (headings) and Inter (body) -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -26,7 +41,8 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
     <!-- OneSignal Web Push Integration -->
-    <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer onerror="window.__onesignal_blocked=true;"></script>
+    <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer
+        onerror="window.__onesignal_blocked=true;"></script>
     <script>
         window.OneSignalDeferred = window.OneSignalDeferred || [];
         OneSignalDeferred.push(async function (OneSignal) {
@@ -266,6 +282,18 @@
 
         <!-- 2. PAST RAIDS & FUTURE CAMPAIGNS SECTION -->
         <section id="raids" class="section">
+            <div class="section-faq-bar">
+                <button type="button" class="section-faq-btn" data-faq-section="raids"
+                    aria-label="Open FAQ for Past Raids &amp; Future Campaigns" title="Page FAQ &amp; Guide">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
+                        <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                    </svg>
+                    <span>FAQ</span>
+                </button>
+            </div>
             <div class="section-header">
                 <span class="section-tag">Logbook & Roadmap</span>
                 <h2 class="section-title">Past Raids & Future Campaigns</h2>
@@ -324,6 +352,8 @@
                                 aria-selected="false">Idea & Bizcomps</button></li>
                         <li><button class="dropdown-item" data-value="Olympiad / Carnival" role="option"
                                 aria-selected="false">Olympiad / Carnival</button></li>
+                        <li><button class="dropdown-item" data-value="MUN / Diplomacy" role="option"
+                                aria-selected="false">MUN / Diplomacy</button></li>
                     </ul>
                 </div>
 
@@ -362,11 +392,58 @@
 
         <!-- Event Notes Section -->
         <section id="notes" class="section">
+            <div class="section-faq-bar">
+                <button type="button" class="section-faq-btn" data-faq-section="notes"
+                    aria-label="Open FAQ for Event Notes" title="Page FAQ &amp; Guide">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
+                        <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                    </svg>
+                    <span>FAQ</span>
+                </button>
+            </div>
             <div class="section-header">
                 <span class="section-tag">Reports & Writeups</span>
                 <h2 class="section-title">Event Notes</h2>
                 <p class="section-desc">Browse local notes and guides prepared by our team for specific events we
                     raided.</p>
+            </div>
+
+            <!-- Event Notes & Writeup CMS Action Bar -->
+            <div class="notes-actions-bar">
+                <button type="button" id="open-writeup-cms-btn" class="btn btn-primary"
+                    aria-label="Add or manage temporary event writeups">
+                    <svg class="btn-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 20h9"></path>
+                        <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+                    </svg>
+                    <span>Add Event Writeup</span>
+                </button>
+                <a href="writeups.html" id="view-all-writeups-btn" class="btn btn-secondary"
+                    aria-label="Browse all contributor writeups">
+                    <svg class="btn-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                        <circle cx="9" cy="7" r="4"></circle>
+                        <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                        <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                    </svg>
+                    <span>View All Writeups</span>
+                </a>
+                <button type="button" id="open-note-cms-btn" class="btn btn-secondary staff-only"
+                    style="display: none;" aria-label="Add or edit official event notes">
+                    <svg class="btn-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                        <polyline points="14 2 14 8 20 8"></polyline>
+                        <line x1="12" y1="18" x2="12" y2="12"></line>
+                        <line x1="9" y1="15" x2="15" y2="15"></line>
+                    </svg>
+                    <span>Add Event Note</span>
+                </button>
             </div>
 
             <!-- Action Bar: Download notes.json -->
@@ -390,10 +467,34 @@
                 <div class="resource-card skeleton"></div>
                 <div class="resource-card skeleton"></div>
             </div>
+
+            <div class="notes-actions-bar" style="margin-top: 2rem; margin-bottom: 0;">
+                <a href="notes/" id="view-article-archive-btn" class="btn btn-secondary"
+                    aria-label="Open static search-indexed article archive" style="font-size: 0.88rem; opacity: 0.85;">
+                    <svg class="btn-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+                        <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+                    </svg>
+                    <span>Article Archive</span>
+                </a>
+            </div>
         </section>
 
         <!-- 3. JOIN US SECTION -->
         <section id="join" class="section">
+            <div class="section-faq-bar">
+                <button type="button" class="section-faq-btn" data-faq-section="join"
+                    aria-label="Open FAQ for Join the Guild" title="Page FAQ &amp; Guide">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
+                        <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                    </svg>
+                    <span>FAQ</span>
+                </button>
+            </div>
             <div class="section-header">
                 <span class="section-tag">Onboarding</span>
                 <h2 class="section-title">Join the Guild</h2>
@@ -402,41 +503,13 @@
             </div>
 
             <div class="join-steps-container">
-                <!-- Step 1 -->
+                <!-- Merged Onboarding Step -->
                 <div class="step-card">
                     <div class="step-badge">01</div>
                     <div class="step-content">
-                        <h3>Reach Out to a Maintainer</h3>
-                        <p>Initiate contact with one of our community maintainers. For the quickest response, please
-                            message us directly on our official Facebook Page.</p>
-
-                        <div class="social-links-wrapper">
-                            <a href="https://tinyurl.com/bdhsf7b4" class="social-link-btn fb-btn" target="_blank"
-                                rel="noopener noreferrer">
-                                <svg class="social-icon" viewBox="0 0 24 24" fill="currentColor">
-                                    <path
-                                        d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z" />
-                                </svg>
-                                <span>Official Facebook Page</span>
-                            </a>
-                            <a href="https://github.com/oU1TS" class="social-link-btn gh-btn" target="_blank"
-                                rel="noopener noreferrer">
-                                <svg class="social-icon" viewBox="0 0 24 24" fill="currentColor">
-                                    <path
-                                        d="M12 0C5.37 0 0 5.37 0 12c0 5.3 3.438 9.8 8.205 11.385.6.11.82-.26.82-.577v-2.234c-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.43.372.82 1.102.82 2.222v3.293c0 .319.22.694.825.576C20.565 21.795 24 17.3 24 12c0-6.63-5.37-12-12-12z" />
-                                </svg>
-                                <span>GitHub Organization</span>
-                            </a>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Step 2 -->
-                <div class="step-card">
-                    <div class="step-badge">02</div>
-                    <div class="step-content">
-                        <h3>Identity & Affiliation Check</h3>
-                        <p>To verify that you are an active student, send the following materials to the maintainer:</p>
+                        <h3>Identity, Affiliation Check &amp; Join</h3>
+                        <p>To verify that you are an active student, initiate contact with a maintainer (message us on
+                            our official Facebook Page for the quickest response) and send the following materials:</p>
                         <ul class="step-checklist">
                             <li>
                                 <svg class="check-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -458,20 +531,33 @@
                             <span class="helper-text">This helps us keep the group safe, secure, and hyper-focused on
                                 student collaboration.</span>
                         </div>
-                    </div>
-                </div>
-
-                <!-- Step 3 -->
-                <div class="step-card">
-                    <div class="step-badge">03</div>
-                    <div class="step-content">
-                        <h3>Save Contact & Join</h3>
-                        <p>Once verified, the maintainer will share their phone number and send you the group link.</p>
-                        <div class="important-note-box">
-                            <span class="note-badge">CRITICAL NOTE</span>
-                            <p><strong>You must add the maintainer's phone number to your contacts before
-                                    joining.</strong> WhatsApp security protocol only synchronizes and shares group chat
-                                history to contacts saved in your address book upon adding you to the group.</p>
+                        <p style="margin-top: 1.5rem;">Once verified, join our official WhatsApp group or reach out via
+                            the links below.</p>
+                        <div class="social-links-wrapper">
+                            <a href="https://chat.whatsapp.com/GWtWidJqEkA8Ak8k8q7JkL" class="social-link-btn wa-btn"
+                                target="_blank" rel="noopener noreferrer">
+                                <svg class="social-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                                    <path
+                                        d="M20.52 3.48A11.86 11.86 0 0 0 12.06 0C5.5 0 .16 5.34.16 11.9c0 2.1.55 4.15 1.59 5.96L0 24l6.31-1.65a11.86 11.86 0 0 0 5.75 1.47h.01c6.56 0 11.9-5.34 11.9-11.9 0-3.18-1.24-6.17-3.45-8.44zM12.07 21.8h-.01a9.86 9.86 0 0 1-5.03-1.38l-.36-.21-3.74.98 1-3.65-.24-.37a9.85 9.85 0 0 1-1.51-5.27c0-5.44 4.43-9.87 9.88-9.87 2.64 0 5.12 1.03 6.98 2.9a9.8 9.8 0 0 1 2.89 6.97c0 5.45-4.43 9.9-9.86 9.9zm5.41-7.4c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.49-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.61-.92-2.21-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48 0 1.46 1.06 2.88 1.21 3.08.15.2 2.09 3.19 5.06 4.47.71.31 1.26.49 1.69.63.71.23 1.35.2 1.86.12.57-.08 1.76-.72 2.01-1.41.25-.7.25-1.3.17-1.42-.07-.12-.27-.2-.57-.35z" />
+                                </svg>
+                                <span>WhatsApp</span>
+                            </a>
+                            <a href="https://tinyurl.com/bdhsf7b4" class="social-link-btn fb-btn" target="_blank"
+                                rel="noopener noreferrer">
+                                <svg class="social-icon" viewBox="0 0 24 24" fill="currentColor">
+                                    <path
+                                        d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z" />
+                                </svg>
+                                <span>Official Facebook Page</span>
+                            </a>
+                            <a href="https://github.com/oU1TS" class="social-link-btn gh-btn" target="_blank"
+                                rel="noopener noreferrer">
+                                <svg class="social-icon" viewBox="0 0 24 24" fill="currentColor">
+                                    <path
+                                        d="M12 0C5.37 0 0 5.37 0 12c0 5.3 3.438 9.8 8.205 11.385.6.11.82-.26.82-.577v-2.234c-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.43.372.82 1.102.82 2.222v3.293c0 .319.22.694.825.576C20.565 21.795 24 17.3 24 12c0-6.63-5.37-12-12-12z" />
+                                </svg>
+                                <span>GitHub Organization</span>
+                            </a>
                         </div>
                     </div>
                 </div>
@@ -495,6 +581,18 @@
 
         <!-- 4. LEARN MORE SECTION -->
         <section id="learn-more" class="section">
+            <div class="section-faq-bar">
+                <button type="button" class="section-faq-btn" data-faq-section="learn-more"
+                    aria-label="Open FAQ for Knowledge &amp; Links" title="Page FAQ &amp; Guide">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
+                        <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                    </svg>
+                    <span>FAQ</span>
+                </button>
+            </div>
             <div class="section-header">
                 <span class="section-tag">Resources</span>
                 <h2 class="section-title">Knowledge & Links</h2>
@@ -539,14 +637,24 @@
                     </a>
                 </div>
 
-                <!-- Secondary Link 1 -->
+                <!-- CS Events Repository & Tracker -->
                 <div class="resource-card">
-                    <h3 class="resource-title">CS Events Repository</h3>
-                    <p class="resource-desc">Some of the competitions that a CSE Student of Bangladesh can participate
-                        during his undergrad life. </p>
+                    <h3 class="resource-title">CS Events Repository &amp; Tracker</h3>
+                    <p class="resource-desc">Competitions a CSE student in Bangladesh can participate in during
+                        undergrad, alongside a comprehensive, ranked master directory of global event trackers,
+                        hackathons, competitive programming platforms, and data science arenas.</p>
                     <a href="render.html?file=doc%2Fnotes%2Fcompetitions.md" class="resource-link-btn"
                         rel="noopener noreferrer">
-                        <span>Read list</span>
+                        <span>CS Events Repository</span>
+                        <svg class="link-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                            stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="7" y1="17" x2="17" y2="7"></line>
+                            <polyline points="7 7 17 7 17 17"></polyline>
+                        </svg>
+                    </a>
+                    <a href="render.html?file=doc%2Fnotes%2Fevent_trackers_directory.md" class="resource-link-btn"
+                        rel="noopener noreferrer">
+                        <span>CS Events Tracker</span>
                         <svg class="link-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                             stroke-linecap="round" stroke-linejoin="round">
                             <line x1="7" y1="17" x2="17" y2="7"></line>
@@ -562,33 +670,22 @@
                             <polyline points="7 7 17 7 17 17"></polyline>
                         </svg>
                     </a>
-
                 </div>
 
-                <!-- Secondary Link 2 -->
+                <!-- Event Glossary -->
                 <div class="resource-card">
-                    <h3 class="resource-title">CS Events Tracker</h3>
-                    <p class="resource-desc">A comprehensive, ranked master repository of global event trackers,
-                        hackathons, competitive programming platforms, and data science arenas. </p>
-                    <a href="render.html?file=doc%2Fnotes%2Fevent_trackers_directory.md" class="resource-link-btn"
+                    <h3 class="resource-title">Event Glossary</h3>
+                    <p class="resource-desc">An overview of all 9 event categories in raids.json, explaining what each
+                        event type means, its purpose, and the cataloged raids under each category.</p>
+                    <a href="render.html?file=doc%2Fevent_glossary.md" class="resource-link-btn"
                         rel="noopener noreferrer">
-                        <span>Read list</span>
+                        <span>Read glossary</span>
                         <svg class="link-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                             stroke-linecap="round" stroke-linejoin="round">
                             <line x1="7" y1="17" x2="17" y2="7"></line>
                             <polyline points="7 7 17 7 17 17"></polyline>
                         </svg>
                     </a>
-                    <!-- <a href="https://tamimehsan.github.io/interview-questions-bangladesh/companies/competitions"
-                        class="resource-link-btn" rel="noopener noreferrer" target="_blank">
-                        <span>Visit "Interview BD"</span>
-                        <svg class="link-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                            stroke-linecap="round" stroke-linejoin="round">
-                            <line x1="7" y1="17" x2="17" y2="7"></line>
-                            <polyline points="7 7 17 7 17 17"></polyline>
-                        </svg>
-                    </a> -->
-
                 </div>
 
                 <!-- Secondary Link 3 -->
@@ -913,59 +1010,86 @@
                     aria-label="Close modal">&times;</button>
             </div>
 
-            <!-- User Profile Summary Card -->
-            <div class="dashboard-user-card">
-                <div class="dashboard-avatar" id="dash-avatar">U</div>
-                <div class="dashboard-user-info">
-                    <div class="dashboard-name-row">
-                        <h4 id="dash-user-name" class="dashboard-user-name">Loading...</h4>
-                        <span id="dash-role-badge" class="role-badge role-user">Member</span>
-                    </div>
-                    <p id="dash-user-email" class="dashboard-user-email">email@example.com</p>
-                    <div class="dashboard-meta-tags">
-                        <span id="dash-student-id" class="meta-tag">ID: -</span>
-                        <span id="dash-dept" class="meta-tag">Dept: -</span>
+            <div class="dashboard-scroll-body">
+                <!-- User Profile Summary Card -->
+                <div class="dashboard-user-card">
+                    <div class="dashboard-avatar" id="dash-avatar">U</div>
+                    <div class="dashboard-user-info">
+                        <div class="dashboard-name-row">
+                            <h4 id="dash-user-name" class="dashboard-user-name">Loading...</h4>
+                            <span id="dash-role-badge" class="role-badge role-user">Member</span>
+                        </div>
+                        <p id="dash-user-email" class="dashboard-user-email">email@example.com</p>
+                        <div class="dashboard-meta-tags">
+                            <span id="dash-student-id" class="meta-tag">ID: -</span>
+                            <span id="dash-dept" class="meta-tag">Dept: -</span>
+                        </div>
                     </div>
                 </div>
-            </div>
 
-            <!-- Operations / Actions Grid -->
-            <div class="dashboard-actions-grid">
-                <button id="dash-propose-event-btn" class="dashboard-action-card">
-                    <div class="action-card-icon">➕</div>
-                    <div class="action-card-text">
-                        <h5>Propose / Update Event</h5>
-                        <p>Submit a new event or propose updates to existing raids.</p>
-                    </div>
-                </button>
-
-                <!-- Admin & Mod Only: Review Dashboard -->
-                <button id="dash-review-btn" class="dashboard-action-card staff-only" style="display: none;">
-                    <div class="action-card-icon">📋</div>
-                    <div class="action-card-text">
-                        <div class="action-heading-with-badge">
-                            <h5>Review Submissions</h5>
-                            <span id="pending-reviews-count-badge" class="count-badge">0</span>
+                <!-- Operations / Actions Grid -->
+                <div class="dashboard-actions-grid">
+                    <button id="dash-propose-event-btn" class="dashboard-action-card">
+                        <div class="action-card-icon">➕</div>
+                        <div class="action-card-text">
+                            <h5>Propose / Update Event</h5>
+                            <p>Submit a new event or propose updates to existing raids.</p>
                         </div>
-                        <p>Review community event submissions and approve updates.</p>
-                    </div>
-                </button>
+                    </button>
 
-                <!-- Admin Only: Mod Management -->
-                <button id="dash-mods-btn" class="dashboard-action-card admin-only" style="display: none;">
-                    <div class="action-card-icon">🛡️</div>
-                    <div class="action-card-text">
-                        <h5>Manage Moderators</h5>
-                        <p>Select and appoint guild moderators from logged-in users.</p>
-                    </div>
-                </button>
-            </div>
+                    <button id="dash-add-writeup-btn" class="dashboard-action-card">
+                        <div class="action-card-icon">✍️</div>
+                        <div class="action-card-text">
+                            <h5>Add Event Writeup</h5>
+                            <p>Contribute temporary field notes for listed raid campaigns.</p>
+                        </div>
+                    </button>
 
-            <!-- User's own submission history -->
-            <div class="dashboard-user-submissions">
-                <h5 class="sub-heading">Your Recent Submissions</h5>
-                <div id="user-submissions-list" class="user-submissions-list">
-                    <p class="empty-list-text">No submissions yet. Propose an event to get started!</p>
+                    <!-- Admin & Mod Only: Review Dashboard -->
+                    <button id="dash-review-btn" class="dashboard-action-card staff-only" style="display: none;">
+                        <div class="action-card-icon">📋</div>
+                        <div class="action-card-text">
+                            <div class="action-heading-with-badge">
+                                <h5>Review Submissions</h5>
+                                <span id="pending-reviews-count-badge" class="count-badge">0</span>
+                            </div>
+                            <p>Review community event submissions and approve updates.</p>
+                        </div>
+                    </button>
+
+                    <!-- Admin Only: Mod Management -->
+                    <button id="dash-mods-btn" class="dashboard-action-card admin-only" style="display: none;">
+                        <div class="action-card-icon">🛡️</div>
+                        <div class="action-card-text">
+                            <h5>Manage Moderators</h5>
+                            <p>Select and appoint guild moderators from logged-in users.</p>
+                        </div>
+                    </button>
+                </div>
+
+                <!-- User's own submission history -->
+                <div class="dashboard-user-submissions">
+                    <h5 class="sub-heading">Your Recent Submissions</h5>
+                    <div id="user-submissions-list" class="user-submissions-list">
+                        <p class="empty-list-text">No submissions yet. Propose an event to get started!</p>
+                    </div>
+                </div>
+
+                <!-- Admin Only: Automated Repository Updates Log -->
+                <div id="dash-repo-updates-section" class="dashboard-user-submissions admin-only"
+                    style="display: none; flex-direction: column;">
+                    <div class="dash-section-header-row">
+                        <h5 class="sub-heading">Automated Repository Updates</h5>
+                        <div class="dash-section-actions">
+                            <a href="render.html?file=doc/automation-updates.md" class="dash-log-link"
+                                title="Open full Markdown audit log">Full Log ↗</a>
+                            <button type="button" id="refresh-repo-updates-btn" class="dash-refresh-btn"
+                                title="Refresh update log" aria-label="Refresh automated repository updates">↻</button>
+                        </div>
+                    </div>
+                    <div id="dash-repo-updates-list" class="dash-repo-updates-list">
+                        <p class="empty-list-text">Loading automated repository updates...</p>
+                    </div>
                 </div>
             </div>
 
@@ -1057,6 +1181,7 @@
                                 <option value="Expos / Fairs">Expos / Fairs</option>
                                 <option value="Idea & Bizcomps">Idea & Bizcomps</option>
                                 <option value="Olympiad / Carnival">Olympiad / Carnival</option>
+                                <option value="MUN / Diplomacy">MUN / Diplomacy</option>
                                 <option value="Showcases">Showcases</option>
                                 <option value="Bootcamps / Workshops">Bootcamps / Workshops</option>
                                 <option value="Academic">Academic</option>
@@ -1245,6 +1370,29 @@
         </div>
     </div>
 
+    <!-- 9. SECTION FAQ MODAL -->
+    <div id="section-faq-modal" class="custom-modal" aria-hidden="true" role="dialog" aria-modal="true"
+        aria-labelledby="section-faq-modal-title">
+        <div class="custom-modal-backdrop" data-close-modal="section-faq-modal"></div>
+        <div class="custom-modal-content section-faq-modal-content">
+            <div class="custom-modal-header">
+                <div class="modal-header-tag">
+                    <span class="auth-icon-badge">❓</span>
+                    <div>
+                        <h3 class="custom-modal-title" id="section-faq-modal-title">Page FAQ</h3>
+                        <p class="modal-sub-label" id="section-faq-modal-subtitle">How this section works</p>
+                    </div>
+                </div>
+                <button class="custom-modal-close" data-close-modal="section-faq-modal"
+                    aria-label="Close modal">&times;</button>
+            </div>
+            <div id="section-faq-body" class="section-faq-body"></div>
+            <div class="form-actions modal-footer-actions">
+                <button type="button" class="btn btn-secondary" data-close-modal="section-faq-modal">Close</button>
+            </div>
+        </div>
+    </div>
+
     <!-- 4. REVIEW DASHBOARD MODAL (Admin & Mods Only) -->
     <div id="review-dashboard-modal" class="custom-modal" aria-hidden="true">
         <div class="custom-modal-backdrop" data-close-modal="review-dashboard-modal"></div>
@@ -1383,22 +1531,274 @@
             </div>
 
             <div class="raid-modal-footer">
-                <button type="button" class="raid-modal-copy-content-btn" id="raid-modal-copy-content-btn"
-                    title="Copy card contents (formatted text)" aria-label="Copy card contents in formatted text">
-                    <svg class="copy-icon" width="14" height="14" viewBox="0 0 24 24" fill="none"
-                        stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                        <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
-                        <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
-                    </svg>
-                    <span>Copy Details</span>
-                </button>
+                <div class="raid-modal-footer-left">
+                    <button type="button" class="raid-modal-copy-content-btn" id="raid-modal-copy-content-btn"
+                        title="Copy card contents (formatted text)" aria-label="Copy card contents in formatted text">
+                        <svg class="copy-icon" width="14" height="14" viewBox="0 0 24 24" fill="none"
+                            stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                        </svg>
+                        <span>Copy Details</span>
+                    </button>
+                    <button type="button" class="raid-modal-action-btn" id="raid-modal-add-writeup-btn"
+                        title="Add a temporary event writeup for this raid"
+                        aria-label="Add a temporary event writeup for this raid">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 20h9"></path>
+                            <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+                        </svg>
+                        <span>Add Writeup</span>
+                    </button>
+                    <a href="writeups.html" class="raid-modal-action-btn" id="raid-modal-view-writeups-link"
+                        style="display: none; text-decoration: none;" title="View contributor writeups for this raid">
+                        <span>View Writeups</span>
+                    </a>
+                </div>
                 <button type="button" class="btn btn-secondary raid-modal-minimize-btn"
                     data-close-modal="raid-details-modal">Close</button>
             </div>
         </div>
     </div>
 
-    <!-- Core SPA Router & App Scripts -->
+    <!-- 7. EVENT WRITEUP CMS MODAL (Authenticated Users Only) -->
+    <div id="writeup-cms-modal" class="custom-modal" aria-hidden="true" role="dialog" aria-modal="true"
+        aria-labelledby="writeup-cms-modal-title">
+        <div class="custom-modal-backdrop" data-close-modal="writeup-cms-modal"></div>
+        <div class="custom-modal-content writeup-cms-modal-content">
+            <div class="custom-modal-header">
+                <div class="modal-header-tag">
+                    <span class="auth-icon-badge">✍️</span>
+                    <div>
+                        <h3 class="custom-modal-title" id="writeup-cms-modal-title">Event Writeup CMS</h3>
+                        <p class="modal-sub-label">Add temporary writeups for listed raids before compilation into
+                            doc/notes</p>
+                    </div>
+                </div>
+                <button class="custom-modal-close" data-close-modal="writeup-cms-modal"
+                    aria-label="Close modal">&times;</button>
+            </div>
+
+            <div id="writeup-cms-alert" class="modal-alert" style="display: none;"></div>
+
+            <form id="writeup-cms-form" class="custom-form-scrollable">
+                <input type="hidden" id="writeup-edit-id" value="">
+
+                <div class="form-group">
+                    <label for="writeup-raid-select">Listed Event / Raid Campaign *</label>
+                    <select id="writeup-raid-select" class="form-input" required>
+                        <option value="">Select a listed raid campaign...</option>
+                    </select>
+                    <p class="form-hint" style="margin-top: 0.35rem;">Only events listed in <code>raids.json</code> or
+                        approved in the database are eligible.</p>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group" style="flex: 2;">
+                        <label for="writeup-title">Writeup Title *</label>
+                        <input type="text" id="writeup-title" class="form-input"
+                            placeholder="e.g. Key Takeaways from Track 2 & Networking" required maxlength="160">
+                    </div>
+                    <div class="form-group" style="flex: 1;">
+                        <label for="writeup-tags">Tags (comma-separated)</label>
+                        <input type="text" id="writeup-tags" class="form-input"
+                            placeholder="e.g. Cybersecurity, Tips, Venue">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <div class="writeup-draft-bar">
+                        <label for="writeup-content">Your Event Writeup / Field Notes *</label>
+                        <div class="writeup-draft-controls">
+                            <span id="writeup-draft-status" class="writeup-draft-badge">Auto-save ready</span>
+                            <button type="button" id="discard-writeup-draft-btn" class="writeup-discard-draft-btn"
+                                style="display: none;">Discard Draft</button>
+                        </div>
+                    </div>
+                    <textarea id="writeup-content" class="form-input form-textarea" rows="7"
+                        placeholder="Share what happened, key speakers, problems faced, takeaways, links, or tips for future raiders..."
+                        required></textarea>
+                </div>
+
+                <div class="form-actions modal-footer-actions">
+                    <button type="button" class="btn btn-secondary" id="cancel-writeup-edit-btn"
+                        style="display: none;">Cancel Edit</button>
+                    <button type="button" class="btn btn-secondary" data-close-modal="writeup-cms-modal">Close</button>
+                    <button type="submit" id="submit-writeup-btn" class="btn btn-primary">
+                        <span>Publish Writeup</span>
+                    </button>
+                </div>
+
+                <div class="my-writeups-section">
+                    <div class="sub-section-header" style="margin-bottom: 0.75rem;">
+                        <label>Your Contributed Writeups</label>
+                        <a href="writeups.html" class="raid-link" style="font-size: 0.8rem;">Open Dedicated Writeups
+                            Page &rarr;</a>
+                    </div>
+                    <div id="my-writeups-list" class="my-writeups-list">
+                        <p class="empty-list-text">Loading your writeups...</p>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 9. SECTION FAQ MODAL -->
+    <div id="section-faq-modal" class="custom-modal" aria-hidden="true" role="dialog" aria-modal="true"
+        aria-labelledby="section-faq-modal-title">
+        <div class="custom-modal-backdrop" data-close-modal="section-faq-modal"></div>
+        <div class="custom-modal-content section-faq-modal-content">
+            <div class="custom-modal-header">
+                <div class="modal-header-tag">
+                    <span class="auth-icon-badge">❓</span>
+                    <div>
+                        <h3 class="custom-modal-title" id="section-faq-modal-title">Page FAQ</h3>
+                        <p class="modal-sub-label" id="section-faq-modal-subtitle">How this section works</p>
+                    </div>
+                </div>
+                <button class="custom-modal-close" data-close-modal="section-faq-modal"
+                    aria-label="Close modal">&times;</button>
+            </div>
+            <div id="section-faq-body" class="section-faq-body"></div>
+            <div class="form-actions modal-footer-actions">
+                <button type="button" class="btn btn-secondary" data-close-modal="section-faq-modal">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 8. OFFICIAL EVENT NOTE CMS MODAL (Admins & Mods Only) -->
+    <div id="note-cms-modal" class="custom-modal" aria-hidden="true" role="dialog" aria-modal="true"
+        aria-labelledby="note-cms-modal-title">
+        <div class="custom-modal-backdrop" data-close-modal="note-cms-modal"></div>
+        <div class="custom-modal-content writeup-cms-modal-content">
+            <div class="custom-modal-header">
+                <div class="modal-header-tag">
+                    <span class="auth-icon-badge">📝</span>
+                    <div>
+                        <h3 class="custom-modal-title" id="note-cms-modal-title">Official Event Note CMS</h3>
+                        <p class="modal-sub-label">Add or edit canonical event notes for <code>doc/notes/</code> &amp;
+                            <code>notes.json</code> (Admin &amp; Mod)
+                        </p>
+                    </div>
+                </div>
+                <button class="custom-modal-close" data-close-modal="note-cms-modal"
+                    aria-label="Close modal">&times;</button>
+            </div>
+
+            <div id="note-cms-alert" class="modal-alert" style="display: none;"></div>
+
+            <form id="note-cms-form" class="custom-form-scrollable">
+                <input type="hidden" id="note-cms-db-id" value="">
+
+                <div class="form-row">
+                    <div class="form-group" style="flex: 1;">
+                        <label for="note-raid-select">Linked Event / Raid Campaign (optional)</label>
+                        <select id="note-raid-select" class="form-input">
+                            <option value="">General / Unlinked Note</option>
+                        </select>
+                    </div>
+                    <div class="form-group" style="flex: 1;">
+                        <label for="note-category">Category *</label>
+                        <input type="text" id="note-category" class="form-input" list="note-category-suggestions"
+                            placeholder="e.g. Delegation Notes" required maxlength="80">
+                        <datalist id="note-category-suggestions">
+                            <option value="Delegation Notes">
+                            <option value="Community Notes">
+                            <option value="Hackathon Notes">
+                            <option value="Conference Notes">
+                            <option value="Olympiad Notes">
+                            <option value="Competition Notes">
+                            <option value="Directory & Guide">
+                        </datalist>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group" style="flex: 1;">
+                        <label for="note-id-input">Note ID / Slug *</label>
+                        <input type="text" id="note-id-input" class="form-input"
+                            placeholder="e.g. bmupr-2026" required pattern="[a-zA-Z0-9_-]+" maxlength="100">
+                    </div>
+                    <div class="form-group" style="flex: 1;">
+                        <label for="note-file-path">Markdown File Path (doc/notes/*.md) *</label>
+                        <input type="text" id="note-file-path" class="form-input"
+                            placeholder="doc/notes/bmupr-2026.md" required maxlength="180">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="note-title">Event Note Title *</label>
+                    <input type="text" id="note-title" class="form-input"
+                        placeholder="e.g. BMUPR 2026 Delegation Notes" required maxlength="180">
+                </div>
+
+                <div class="form-group">
+                    <label for="note-description">Card Summary / Description *</label>
+                    <textarea id="note-description" class="form-input form-textarea" rows="2"
+                        placeholder="Short summary displayed on the Event Notes card and in notes.json..."
+                        required maxlength="400"></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label for="note-tags">Tags (comma-separated)</label>
+                    <input type="text" id="note-tags" class="form-input"
+                        placeholder="e.g. MUN, Diplomacy, Delegation Notes, Dhaka University">
+                </div>
+
+                <div class="form-group">
+                    <div class="writeup-draft-bar">
+                        <label for="note-content">Markdown Content (saved to <code>doc/notes/</code>) *</label>
+                        <div class="writeup-draft-controls">
+                            <button type="button" id="append-writeups-to-note-btn"
+                                class="btn btn-secondary btn-xs" style="display: none;"
+                                title="Manually append contributor writeups for this raid at the bottom of the Markdown note">
+                                <span>Add Writeups at the Bottom</span>
+                            </button>
+                        </div>
+                    </div>
+                    <textarea id="note-content" class="form-input form-textarea json-code-editor" rows="11"
+                        placeholder="# Event Note Title&#10;&#10;Write canonical Markdown notes here (YAML frontmatter optional; auto-generated on sync if omitted)..."
+                        required></textarea>
+                </div>
+
+                <div class="form-actions modal-footer-actions">
+                    <button type="button" class="btn-danger-outline" id="delete-note-cms-btn"
+                        style="display: none; margin-right: auto;">Delete DB Entry</button>
+                    <button type="button" class="btn btn-secondary" data-close-modal="note-cms-modal">Close</button>
+                    <button type="submit" id="submit-note-cms-btn" class="btn btn-primary">
+                        <span>Save Event Note</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 9. SECTION FAQ MODAL -->
+    <div id="section-faq-modal" class="custom-modal" aria-hidden="true" role="dialog" aria-modal="true"
+        aria-labelledby="section-faq-modal-title">
+        <div class="custom-modal-backdrop" data-close-modal="section-faq-modal"></div>
+        <div class="custom-modal-content section-faq-modal-content">
+            <div class="custom-modal-header">
+                <div class="modal-header-tag">
+                    <span class="auth-icon-badge">❓</span>
+                    <div>
+                        <h3 class="custom-modal-title" id="section-faq-modal-title">Page FAQ</h3>
+                        <p class="modal-sub-label" id="section-faq-modal-subtitle">How this section works</p>
+                    </div>
+                </div>
+                <button class="custom-modal-close" data-close-modal="section-faq-modal"
+                    aria-label="Close modal">&times;</button>
+            </div>
+            <div id="section-faq-body" class="section-faq-body"></div>
+            <div class="form-actions modal-footer-actions">
+                <button type="button" class="btn btn-secondary" data-close-modal="section-faq-modal">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Core SPA Router, Page Modules & App Scripts -->
+    <script src="pages.js"></script>
     <script src="app.js"></script>
 </body>
 

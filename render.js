@@ -33,7 +33,7 @@
                 mermaid.initialize({
                     startOnLoad: false,
                     theme: currentTheme === 'light' ? 'default' : 'dark',
-                    securityLevel: 'loose'
+                    securityLevel: 'strict'
                 });
             }
         }
@@ -112,9 +112,22 @@
                 filePathEl.textContent = 'Local File';
                 document.title = `${fileNameEl.textContent} | Reader`;
             } else {
-                let fetchUrl = filePath;
-                if (filePath.startsWith('http://') || filePath.startsWith('https://')) {
-                    fetchUrl = convertGitHubUrl(filePath);
+                let fetchUrl = filePath.trim();
+                const isExplicitUrl = /^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(fetchUrl) || fetchUrl.startsWith('//');
+                if (isExplicitUrl) {
+                    let parsed;
+                    try {
+                        parsed = new URL(fetchUrl, window.location.origin);
+                    } catch (e) {
+                        showError("Invalid file URL.", "The requested markdown URL could not be parsed.");
+                        return;
+                    }
+                    const allowedHosts = new Set([window.location.hostname, 'github.com', 'raw.githubusercontent.com']);
+                    if ((parsed.protocol !== 'https:' && parsed.protocol !== 'http:') || !allowedHosts.has(parsed.hostname)) {
+                        showError("Blocked untrusted remote file.", "Only local repository markdown files or GitHub URLs are permitted.");
+                        return;
+                    }
+                    fetchUrl = convertGitHubUrl(parsed.href);
                 }
 
                 filename = fetchUrl.split('/').pop().split('#')[0].split('?')[0];
@@ -122,10 +135,40 @@
                 filePathEl.textContent = filePath;
                 document.title = `${fileNameEl.textContent} | Reader`;
 
+                async function fetchEventNoteFromSupabase(notePath) {
+                    const env = window.__ENV || {};
+                    if (!env.SUPABASE_URL || !env.SUPABASE_ANON_KEY) return null;
+                    const normalized = String(notePath || '').replace(/^\/+/, '');
+                    if (!normalized.startsWith('doc/notes/')) return null;
+                    try {
+                        const endpoint = `${env.SUPABASE_URL}/rest/v1/event_notes?file_path=eq.${encodeURIComponent(normalized)}&select=title,content&limit=1`;
+                        const res = await fetch(endpoint, {
+                            headers: {
+                                'apikey': env.SUPABASE_ANON_KEY,
+                                'Authorization': `Bearer ${env.SUPABASE_ANON_KEY}`
+                            }
+                        });
+                        if (!res.ok) return null;
+                        const rows = await res.json();
+                        return (Array.isArray(rows) && rows[0] && rows[0].content) ? rows[0] : null;
+                    } catch (e) {
+                        return null;
+                    }
+                }
+
                 try {
-                    const response = await fetch(fetchUrl);
-                    if (!response.ok) throw new Error(`Failed to load file: ${response.statusText}`);
-                    rawMarkdown = await response.text();
+                    const dbNote = !isExplicitUrl ? await fetchEventNoteFromSupabase(filePath) : null;
+                    if (dbNote) {
+                        rawMarkdown = dbNote.content;
+                        if (dbNote.title) {
+                            fileNameEl.textContent = dbNote.title;
+                            document.title = `${dbNote.title} | Reader`;
+                        }
+                    } else {
+                        const response = await fetch(fetchUrl);
+                        if (!response.ok) throw new Error(`Failed to load file: ${response.statusText}`);
+                        rawMarkdown = await response.text();
+                    }
                 } catch (error) {
                     console.error(error);
                     showError("Could not load the file.", error.message);
@@ -997,6 +1040,16 @@
         // Initial Load
         syncTheme();
         setupEventListeners();
+
+        const breadcrumbBack = document.getElementById('breadcrumb-back');
+        if (breadcrumbBack) {
+            breadcrumbBack.addEventListener('click', (e) => {
+                if (window.history.length > 1) {
+                    e.preventDefault();
+                    window.history.back();
+                }
+            });
+        }
 
         window.addEventListener('popstate', () => {
             const urlParams = new URLSearchParams(window.location.search);

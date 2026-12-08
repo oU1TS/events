@@ -1,0 +1,56 @@
+name: Document Tracked Repository Updates
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'raids.json'
+      - 'doc/writeups/**'
+      - 'doc/notes/**'
+      - 'events/raids.json'
+      - 'events/doc/writeups/**'
+      - 'events/doc/notes/**'
+
+permissions:
+  contents: read
+
+jobs:
+  document-updates:
+    name: Log Tracked File Changes
+    runs-on: ubuntu-latest
+    if: github.actor != 'github-actions[bot]'
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 18
+
+      - name: Record Update in doc/automation-updates.md
+        env:
+          COMMIT_SHA: ${{ github.sha }}
+          WORKFLOW_NAME: "Tracked Files Update"
+          FILTER_TRACKED_ONLY: "true"
+        run: node .github/scripts/record-action-update.js
+
+      - name: Commit and Push Audit Log
+        run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "github-actions[bot]@users.noreply.github.com"
+
+          git add doc/automation-updates.md || true
+          if ! git diff --cached --quiet; then
+            git commit -m "docs(audit): log tracked file updates [skip ci]"
+            git push
+            echo "Successfully logged tracked file updates."
+          else
+            echo "No new audit log entries to commit."
+          fi

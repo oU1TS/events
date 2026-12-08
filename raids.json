@@ -1,6 +1,223 @@
 [
   {
+    "Raid_Num": 30,
+    "title": "RUET CSE FEST 2K27",
+    "Status": "Future",
+    "Type": "Olympiad / Carnival",
+    "dateRange": "1 – 2 January 2027",
+    "startDate": "2027-01-01",
+    "endDate": "2027-01-02",
+    "RegEndDate": "2026-12-12",
+    "venue": "Rajshahi University of Engineering & Technology (RUET), Rajshahi, Bangladesh",
+    "fee": "Varies by event (shown on individual registration forms)",
+    "details": "Presented by Pubali Bank PLC and organized by the Department of Computer Science & Engineering at Rajshahi University of Engineering & Technology (RUET), RUET CSE FEST 2K27 is a two-day collegiate tech festival in Rajshahi bringing together programmers, security players, data analysts, and AI builders alongside an industry meet. The festival features 2,855 listed participants across 161 universities, with prize pools for individual competitions to be announced and technical support from sponsors including DSi, GOTMYHOST, Poridhi, and Generation XYZ.",
+    "subEvents": [
+      {
+        "title": "Inter-University Programming Contest (IUPC)",
+        "details": "Collegiate algorithmic programming contest with team registration closing on Saturday, December 12, 2026."
+      },
+      {
+        "title": "Byte City AI Hackathon",
+        "details": "AI hackathon track scheduled for January 1, 2027, with preliminary round registration open."
+      },
+      {
+        "title": "Datathon",
+        "details": "Data competition scheduled for January 1, 2027 (pre-registration noted from November 26)."
+      },
+      {
+        "title": "Capture the Flag (CTF)",
+        "details": "Cybersecurity CTF competition rescheduled from January 1 to Saturday, January 2, 2027."
+      },
+      {
+        "title": "Industry Meet & Talk",
+        "details": "Sessions and conversations featuring engineers and technology companies (speakers and partner companies to be announced)."
+      }
+    ],
+    "links": {
+      "Email": "mailto:csefest@cse.ruet.ac.bd",
+      "Registration": "https://csefest.ruet.ac.bd/register",
+      "Event Website": "https://csefest.ruet.ac.bd/",
+      "Facebook Event": "https://www.facebook.com/ruetcsefest"
+    },
+    "OutsideDhaka": true,
+    "IsOnline": false,
+    "city": "Rajshahi"
+  },
+  {
+    "Raid_Num": 29,
+    "title": "MU CSE Fest 2026",
+    "Status": "Past",
+    "Type": "Olympiad / Carnival",
+    "dateRange": "3 – 6 December 2026",
+    "startDate": "2026-12-03",
+    "endDate": "2026-12-06",
+    "RegEndDate": "2026-12-03",
+    "venue": "Metropolitan University Campus, Bateshwar, Sylhet-3104, Bangladesh",
+    "fee": "MU General Fest Pass: BDT 500; National IUPC: BDT 5,100 per team; National 24H Hackathon: BDT 3,099 per team; Internal Arena Games: BDT 50–300",
+    "details": "Organized by the CSE Society under the Department of Computer Science & Engineering at Metropolitan University, Sylhet, MU CSE Fest 2026 is a 4-day national and campus-wide technology festival featuring a guaranteed BDT 350,000+ total prize pool across 10+ competitions, 130+ participating institutions, and 1,000+ participants. The festival combines open national inter-university arenas (IUPC and a 24-Hour AI Builders Hackathon) with MU-exclusive campus challenges, esports knockouts, outdoor sports, and a Cultural Night. General fest registration (BDT 500 for MU students) includes an official fest T-shirt, water bottle, notepad, pen, food, free access to select campus games, and Cultural Night entry, supported by free university shuttle buses running every 20 minutes across Sylhet city.",
+    "subEvents": [
+      {
+        "title": "Inter-University Programming Contest (IUPC)",
+        "details": "A premier national algorithmic programming competition bringing together university teams from across Bangladesh to compete on-site at the Advanced Computing Labs and Central Auditorium (BDT 5,100 team registration fee)."
+      },
+      {
+        "title": "24-Hour AI Builders Hackathon",
+        "details": "A national 24-hour software innovation sprint for teams of 3–4 undergraduate students (BDT 3,099 final fee after free pre-registration requiring a 3-page AI project PDF proposal, team leader's GitHub URL, and 5-minute pitch video)."
+      },
+      {
+        "title": "Esports & Outdoor Sports Arenas",
+        "details": "Competitive knockout tournaments featuring PUBG Mobile and eFootball 2026 alongside outdoor campus sports and team challenges."
+      },
+      {
+        "title": "MU Campus Festival Arenas & Cultural Night",
+        "details": "Exclusively for Metropolitan University students: Student of the Fest (5-player team, BDT 300), Treasure Hunt (4 players, BDT 200), Red Light Green Light (2 players, BDT 100), Bhaiya Bolechen (1 player, BDT 50 / free with fest pass), IN & OUT (1 player, BDT 50 / free with fest pass), and the closing Cultural Night."
+      }
+    ],
+    "links": {
+      "Email": "mailto:csesociety@metrouni.edu.bd",
+      "Facebook Post": "https://www.facebook.com/share/1JRUVSZNRw/",
+      "Official Fest Portal": "https://mucsefest.com/"
+    },
+    "OutsideDhaka": true,
+    "IsOnline": false,
+    "city": "Sylhet"
+  },
+  {
+    "Raid_Num": 28,
+    "title": "Youth Converge 2026 – Skill Festival",
+    "Status": "Future",
+    "Type": "Olympiad / Carnival",
+    "dateRange": "20 December 2026 (Probable)",
+    "startDate": "2026-12-20",
+    "endDate": "2026-12-20",
+    "RegEndDate": "2026-12-19",
+    "venue": "Agargaon, Dhaka, Bangladesh (Probable)",
+    "fee": "Early Bird: BDT 450 (until 7 December 2026); Regular: BDT 650 (until 19 December 2026) — Full all-access pass",
+    "details": "Youth Converge 2026 – Skill Festival is a full-day youth gathering blending skill development, creativity, networking, and live entertainment under the motto 'Where Skills Meet Creativity, Opportunities & Entertainment!' Featuring 5+ renowned personalities, guest speakers, and special performers, a single all-inclusive registration grants full access to every segment without extra fees. Participants receive lunch, a seminar kit, a participation certificate, and access to interactive contests, gifts, and crests.",
+    "subEvents": [
+      {
+        "title": "Special Seminars & Networking",
+        "details": "Keynote talks and interactive learning sessions featuring 5+ renowned personalities, distinguished guests, and guest speakers alongside peer networking opportunities."
+      },
+      {
+        "title": "Competitions & Interactive Activities",
+        "details": "Includes a Quiz Competition, Band Logo Battle, and interactive games with prizes and crests for winners."
+      },
+      {
+        "title": "Cultural Program & Live Band Concert",
+        "details": "Features a special cultural showcase, live band concert performances, special guest appearances, and a grand prize-giving ceremony."
+      }
+    ],
+    "links": {
+      "Official Event Website": "https://youth-converge-2026.netlify.app/"
+    },
+    "OutsideDhaka": false,
+    "IsOnline": false,
+    "city": "Dhaka"
+  },
+  {
+    "Raid_Num": 27,
+    "title": "Advent of Code 2026",
+    "Status": "Future",
+    "Type": "Contests",
+    "dateRange": "1 – 12 December 2026",
+    "startDate": "2026-12-01",
+    "endDate": "2026-12-12",
+    "RegEndDate": "2026-12-12",
+    "venue": "Online",
+    "fee": "Free",
+    "details": "Created by Eric Wastl, Advent of Code 2026 is an annual December algorithmic programming challenge running for 12 days (December 1–12), featuring a two-part puzzle each day (24 stars total). Set around helping the North Pole Elves load and repair a giant Christmas train before December 12 due to grounded supply planes, the event challenges developers of all skill levels to sharpen their raw problem-solving skills, practice new programming languages, and collaborate with peer communities.",
+    "subEvents": [
+      {
+        "title": "Daily Two-Part Programming Puzzles (Dec 1 – Dec 12)",
+        "details": "A new two-part algorithmic puzzle unlocks daily at midnight EST (UTC-5), where solving Part 1 unlocks Part 2—awarding one star per part up to 24 stars total."
+      }
+    ],
+    "links": {
+      "Official Event Portal": "https://adventofcode.com/2026/",
+      "Beginner Guide (Uthsob Dev)": "https://www.uthsob.dev/blog/advent-of-code-intro-to-programming-puzzles-and-problem-solving-delights-3bhk",
+      "Community Thread (Telegram)": "https://t.me/c/1309427554/180606"
+    },
+    "OutsideDhaka": false,
+    "IsOnline": true
+  },
+  {
+    "Raid_Num": 26,
+    "title": "Bangladesh Model Universal Periodic Review (BMUPR) 2026",
+    "Status": "Future",
+    "Type": "MUN / Diplomacy",
+    "dateRange": "11, 13 & 14 December 2026",
+    "startDate": "2026-12-11",
+    "endDate": "2026-12-14",
+    "RegEndDate": "2026-12-05",
+    "venue": "University of Dhaka, Dhaka, Bangladesh",
+    "fee": "TBA",
+    "details": "Organized at the University of Dhaka in partnership with Geneva-based NGO UPR Info, DIGLab, and the United Nations Youth and Students Association of Bangladesh (UNYSAB), the First Bangladesh Model Universal Periodic Review (BMUPR) 2026 brings together young leaders, policymakers, human rights advocates, academics, and development partners for three days of dialogue, learning, and diplomatic simulation. Inaugurated on December 11 by Chief Guest Honourable State Minister for Foreign Affairs Humaiun Kabir, the program trains students in the UN Human Rights Council's UPR mechanism, negotiation, policy analysis, and stakeholder advocacy.",
+    "subEvents": [
+      {
+        "title": "Day 1: Opening Ceremony & Youth Congress on Human Rights (11 December 2026)",
+        "details": "Features the inaugural session with State Minister Humaiun Kabir, the launch of a youth perception study, four thematic plenary sessions on contemporary human rights issues, an interactive DIGLab Question Time with policymakers, and the adoption of the Bangladesh Model UPR Congress Declaration."
+      },
+      {
+        "title": "Day 2: Academic Simulation (13 December 2026)",
+        "details": "A full day of diplomatic engagement where delegates represent States under Review (SuR), Recommending States (RS), and stakeholders to conduct human rights reviews and formulate policy recommendations."
+      },
+      {
+        "title": "Day 3: Academic Simulation, Prize Giving & Closing Ceremony (14 December 2026)",
+        "details": "Continuation of the formal Model UPR simulations, followed by award recognition for outstanding delegates and the closing ceremony."
+      }
+    ],
+    "links": {
+      "Organizer (UNYSAB)": "https://unysab.org/",
+      "Partner (UPR Info)": "https://www.upr-info.org/",
+      "Registration Form (Primary)": "https://forms.gle/9mff4Nuq8z6wL8VG9",
+      "Registration Form (Extended)": "https://forms.gle/UTwDtykGSXKhoLSq6"
+    },
+    "OutsideDhaka": false,
+    "IsOnline": false,
+    "city": "Dhaka"
+  },
+  {
     "Raid_Num": 25,
+    "title": "InfoMetrics Volume-1.0",
+    "Status": "Future",
+    "Type": "Hackathons",
+    "dateRange": "04 January – 16 January 2027",
+    "startDate": "2027-01-04",
+    "endDate": "2027-01-16",
+    "RegEndDate": "2027-01-03",
+    "venue": "University of Dhaka (Hybrid: Online Round 1 & On-Campus Finale)",
+    "fee": "BDT 499 per team",
+    "details": "Presented by the Dhaka University MIS Club and title-sponsored by Odoo, InfoMetrics Volume-1.0 is a nationwide inter-university data analytics and business strategy competition for undergraduate students across Bangladesh (teams of 2–4 members; cross-university teams permitted). The tournament challenges participants to decode complex datasets, build interactive dashboards, and pitch actionable business recommendations across a 48-hour online sprint and an on-campus finale. Features a BDT 110,000 total prize pool: Champion (BDT 50,000), 1st Runner-up (BDT 35,000), and 2nd Runner-up (BDT 25,000).",
+    "subEvents": [
+      {
+        "title": "Online Workshop & Round 1: The Data Rush (04 January 2027)",
+        "details": "Starts with an online orientation workshop followed by an intense 48-hour online data analytics challenge where teams analyze a real-world dataset to solve a business problem."
+      },
+      {
+        "title": "Offline Workshop (13 January 2027)",
+        "details": "An in-person preparatory session for teams advancing past Round 1."
+      },
+      {
+        "title": "Round 2: The Data Hackathon & Finale (16 January 2027)",
+        "details": "Shortlisted teams gather at the University of Dhaka campus for an on-site data hackathon, presenting their analytical findings, interactive dashboards, and strategic recommendations before a panel of judges."
+      }
+    ],
+    "links": {
+      "Email": "mailto:dhakauniversitymisclub@gmail.com",
+      "notes": "doc/notes/touchGrass26.md",
+      "More Details": "https://thepenguins.club/events/touch-grass/",
+      "Registration": "https://ezyform.app/2dd2387c-b399-46fd-bd02-44c06cc17858",
+      "Organizer Page": "https://www.facebook.com/dumisclub",
+      "Registration Form": "https://forms.gle/mmfoMjrbhKryMnEm9",
+      "Facebook Share Link": "https://www.facebook.com/share/1CRNhrov5e/"
+    },
+    "OutsideDhaka": false,
+    "IsOnline": true,
+    "city": "Dhaka"
+  },
+  {
+    "Raid_Num": 24,
     "title": "Touch Grass: The Penguins Club 9th Birthday Party",
     "Status": "Past",
     "Type": "Conferences / Webinars",
@@ -26,43 +243,13 @@
       }
     ],
     "links": {
-      "Registration": "https://ezyform.app/2dd2387c-b399-46fd-bd02-44c06cc17858",
+      "notes": "doc/notes/touchGrass26.md",
       "More Details": "https://thepenguins.club/events/touch-grass/",
-      "notes": "doc/notes/touchGrass26.md"
+      "Registration": "https://ezyform.app/2dd2387c-b399-46fd-bd02-44c06cc17858"
     },
     "OutsideDhaka": false,
     "IsOnline": false,
     "city": "Dhaka"
-  },
-  {
-    "Raid_Num": 24,
-    "title": "International Quantum Olympiad (IQO) 2026",
-    "Status": "Future",
-    "Type": "Olympiad / Carnival",
-    "dateRange": "27 - 29 December 2026",
-    "startDate": "2026-12-27",
-    "endDate": "2026-12-29",
-    "RegEndDate": "2026-11-30",
-    "venue": "Kuala Lumpur Convention Centre (KLCC), Kuala Lumpur, Malaysia",
-    "fee": "Primary Application: Free; Grand Finale: USD $3,500 per qualifying team (self-funded or institutional/corporate sponsorship)",
-    "details": "Organized by Qubit Education and International Education Summit under the theme 'Think Quantum, Solve Quantum!' to coincide with the International Year of Quantum (2025–2026), the inaugural International Quantum Olympiad (IQO) 2026 invites Senior Category teams (3 undergraduate or postgraduate students aged 18–25 as of December 2026) to compete on a global stage. Endorsed for UITS CSE students by Head of Department Mostafijur Rahman and coordinated regionally by Nazia Tahsin, the competition evaluates participants across six core quantum domains.",
-    "subEvents": [
-      {
-        "title": "Primary Online Application & Nomination",
-        "details": "Free online registration closing on November 30, 2026, for 3-member student teams nominated by their respective university departments."
-      },
-      {
-        "title": "Grand Finale (Kuala Lumpur, Malaysia)",
-        "details": "Held from December 27–29, 2026 (website also notes December 28–31, 2026) at KLCC, examining finalists across six domains: Quantum Mechanics and Foundations, Quantum Computing and Algorithms, Quantum Information Theory, Quantum Optics and Photonics, Condensed Matter and Quantum Materials, and Experimental Design and Quantum Sensing."
-      }
-    ],
-    "links": {
-      "Event Website": "https://www.quantumolympiad.com/",
-      "Secretariat Email": "mailto:info@quantumolympiad.com"
-    },
-    "OutsideDhaka": true,
-    "IsOnline": false,
-    "city": "Kuala Lumpur"
   },
   {
     "Raid_Num": 23,

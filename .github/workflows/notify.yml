@@ -14,12 +14,14 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   dispatch-notifications:
     name: Dispatch Alerts & Sync
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
 
     steps:
       - name: Checkout Code
@@ -35,7 +37,6 @@ jobs:
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL || 'https://bennnocwssmcpiqradvc.supabase.co' }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJlbm5ub2N3c3NtY3BpcXJhZHZjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODk3Mjk0MjAsImV4cCI6MjEwNTMwNTQyMH0.fOi4e7zdQDkPGA94a9__MgN_Q4u57Pj4-fBl4zz56Bc' }}
         run: |
           node .github/scripts/sync-git-to-supabase.js
 
@@ -46,6 +47,7 @@ jobs:
           PLATFORM_BASE_URL: 'https://ou1ts.github.io/events/' # Customize to your production domain
         run: |
           node .github/scripts/generate-rss.js
+          node .github/scripts/generate-raid-previews.js
           if [ "${{ github.event_name }}" = "schedule" ]; then
             node .github/scripts/send-push.js --deadline-check
           else
@@ -77,6 +79,11 @@ jobs:
           fi
           if [ -n "$FEED_FILE" ]; then
             git add "$FEED_FILE"
+          fi
+          if [ -d "raids" ]; then
+            git add -A raids
+          elif [ -d "events/raids" ]; then
+            git add -A events/raids
           fi
 
           # Commit only if changes exist
