@@ -1,5 +1,47 @@
 [
   {
+    "Raid_Num": 30,
+    "title": "RUET CSE FEST 2K27",
+    "Status": "Future",
+    "Type": "Olympiad / Carnival",
+    "dateRange": "1 – 2 January 2027",
+    "startDate": "2027-01-01",
+    "endDate": "2027-01-02",
+    "RegEndDate": "2026-12-12",
+    "venue": "Rajshahi University of Engineering & Technology (RUET), Rajshahi, Bangladesh",
+    "fee": "Varies by event (shown on individual registration forms)",
+    "details": "Presented by Pubali Bank PLC and organized by the Department of Computer Science & Engineering at Rajshahi University of Engineering & Technology (RUET), RUET CSE FEST 2K27 is a two-day collegiate tech festival in Rajshahi bringing together programmers, security players, data analysts, and AI builders alongside an industry meet. The festival features 2,855 listed participants across 161 universities, with prize pools for individual competitions to be announced and technical support from sponsors including DSi, GOTMYHOST, Poridhi, and Generation XYZ.",
+    "subEvents": [
+      {
+        "title": "Inter-University Programming Contest (IUPC)",
+        "details": "Collegiate algorithmic programming contest with team registration closing on Saturday, December 12, 2026."
+      },
+      {
+        "title": "Byte City AI Hackathon",
+        "details": "AI hackathon track scheduled for January 1, 2027, with preliminary round registration open."
+      },
+      {
+        "title": "Datathon",
+        "details": "Data competition scheduled for January 1, 2027 (pre-registration noted from November 26)."
+      },
+      {
+        "title": "Capture the Flag (CTF)",
+        "details": "Cybersecurity CTF competition rescheduled from January 1 to Saturday, January 2, 2027."
+      },
+      {
+        "title": "Industry Meet & Talk",
+        "details": "Sessions and conversations featuring engineers and technology companies (speakers and partner companies to be announced)."
+      }
+    ],
+    "links": {
+      "Email": "mailto:csefest@cse.ruet.ac.bd",
+      "Official Fest Portal": "https://csefest.ruet.ac.bd/"
+    },
+    "OutsideDhaka": true,
+    "IsOnline": false,
+    "city": "Rajshahi"
+  },
+  {
     "Raid_Num": 29,
     "title": "MU CSE Fest 2026",
     "Status": "Past",

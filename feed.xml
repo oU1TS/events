@@ -5,8 +5,25 @@
     <link>https://ou1ts.github.io/events/</link>
     <description>Live feed of active tech contests, hackathons, olympiads, and symposiums for UITS students.</description>
     <language>en-us</language>
-    <lastBuildDate>Tue, 08 Dec 2026 05:54:19 GMT</lastBuildDate>
+    <lastBuildDate>Tue, 08 Dec 2026 08:23:17 GMT</lastBuildDate>
     <atom:link href="https://ou1ts.github.io/events/feed.xml" rel="self" type="application/rss+xml" />
+
+    <item>
+      <title><![CDATA[[Olympiad / Carnival] RUET CSE FEST 2K27]]></title>
+      <link>https://ou1ts.github.io/events/raids/30.html</link>
+      <guid isPermaLink="false">uits-raid-30</guid>
+      <pubDate>Fri, 01 Jan 2027 00:00:00 GMT</pubDate>
+      <category><![CDATA[Olympiad / Carnival]]></category>
+      <description><![CDATA[<p><strong>Category:</strong> Olympiad / Carnival</p>
+      <p><strong>Date:</strong> 1 – 2 January 2027</p>
+      <p><strong>Registration Deadline:</strong> 2026-12-12</p>
+      <p><strong>Venue:</strong> Rajshahi University of Engineering &amp; Technology (RUET), Rajshahi, Bangladesh</p>
+      <p><strong>Fee:</strong> Varies by event (shown on individual registration forms)</p>
+      <p><strong>Details:</strong> Presented by Pubali Bank PLC and organized by the Department of Computer Science &amp; Engineering at Rajshahi University of Engineering &amp; Technology (RUET), RUET CSE FEST 2K27 is a two-day collegiate tech festival in Rajshahi bringing together programmers, security players, data analysts, and AI builders alongside an industry meet. The festival features 2,855 listed participants across 161 universities, with prize pools for individual competitions to be announced and technical support from sponsors including DSi, GOTMYHOST, Poridhi, and Generation XYZ.</p>
+      <h4>Sub-Events:</h4><ul><li><strong>Inter-University Programming Contest (IUPC):</strong> Collegiate algorithmic programming contest with team registration closing on Saturday, December 12, 2026.</li><li><strong>Byte City AI Hackathon:</strong> AI hackathon track scheduled for January 1, 2027, with preliminary round registration open.</li><li><strong>Datathon:</strong> Data competition scheduled for January 1, 2027 (pre-registration noted from November 26).</li><li><strong>Capture the Flag (CTF):</strong> Cybersecurity CTF competition rescheduled from January 1 to Saturday, January 2, 2027.</li><li><strong>Industry Meet &amp; Talk:</strong> Sessions and conversations featuring engineers and technology companies (speakers and partner companies to be announced).</li></ul>
+      <h4>Related Links:</h4><ul><li><a href="mailto:csefest@cse.ruet.ac.bd">Email</a></li><li><a href="https://csefest.ruet.ac.bd/">Official Fest Portal</a></li></ul>
+      <p><a href="https://ou1ts.github.io/events/raids/30.html">View Full Raid on UITS Event Raiders &rarr;</a></p>]]></description>
+    </item>
 
     <item>
       <title><![CDATA[[Olympiad / Carnival] Youth Converge 2026 – Skill Festival]]></title>
