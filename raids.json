@@ -35,7 +35,9 @@
     ],
     "links": {
       "Email": "mailto:csefest@cse.ruet.ac.bd",
-      "Official Fest Portal": "https://csefest.ruet.ac.bd/"
+      "Registration": "https://csefest.ruet.ac.bd/register",
+      "Event Website": "https://csefest.ruet.ac.bd/",
+      "Facebook Event": "https://www.facebook.com/ruetcsefest"
     },
     "OutsideDhaka": true,
     "IsOnline": false,
