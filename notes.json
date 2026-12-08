@@ -1,5 +1,23 @@
 [
   {
+    "id": "writeups-raid-26",
+    "title": "Bangladesh Model Universal Periodic Review (BMUPR) 2026 — Writeups",
+    "category": "Community Writeups",
+    "description": "2 temporary writeups contributed by b1tranger.",
+    "writeupsFile": "doc/writeups/raid-26.md",
+    "handnote": "doc/notes/handnotes/Bangladesh Model UPR 2026/Key Notes and Insights - Training Session - Marzuka.pdf",
+    "raidNum": 26,
+    "tags": [
+      "MUN / Diplomacy",
+      "tips",
+      "insight"
+    ],
+    "lastUpdated": "2026-12-07",
+    "lastWriteupAt": "2026-12-07T12:43:28.526Z",
+    "writeupCount": 2,
+    "source": "writeups"
+  },
+  {
     "id": "writeups-raid-23",
     "title": "GDG Dhaka DevFest 2026 — Writeups",
     "category": "Community Writeups",
@@ -12,23 +30,6 @@
     "lastUpdated": "2026-12-06",
     "lastWriteupAt": "2026-12-06T15:45:09.455Z",
     "writeupCount": 3,
-    "source": "writeups"
-  },
-  {
-    "id": "writeups-raid-26",
-    "title": "Bangladesh Model Universal Periodic Review (BMUPR) 2026 — Writeups",
-    "category": "Community Writeups",
-    "description": "1 temporary writeup contributed by b1tranger.",
-    "writeupsFile": "doc/writeups/raid-26.md",
-    "handnote": "doc/notes/handnotes/Bangladesh Model UPR 2026/Key Notes and Insights - Training Session - Marzuka.pdf",
-    "raidNum": 26,
-    "tags": [
-      "MUN / Diplomacy",
-      "tips"
-    ],
-    "lastUpdated": "2026-12-06",
-    "lastWriteupAt": "2026-12-06T11:54:49.400Z",
-    "writeupCount": 1,
     "source": "writeups"
   },
   {
