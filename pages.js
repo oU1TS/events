@@ -42,6 +42,7 @@ window.EventRaidersPages = (() => {
         openEventFormModal: () => { },
         openWriteupCmsModal: () => { },
         openNoteCmsModal: () => { },
+        openModal: () => { },
         generateUpdatedRaidsJson: () => JSON.stringify(pastRaidsData || [], null, 2)
     };
 
@@ -375,6 +376,125 @@ window.EventRaidersPages = (() => {
     /* ==========================================================================
        #notes Page: Asynchronous Event Notes Loading & Rendering (from notes.json)
        ========================================================================== */
+    function normalizeHandnoteEntries(rawHandnote) {
+        if (!rawHandnote) return [];
+        const items = Array.isArray(rawHandnote) ? rawHandnote : [rawHandnote];
+        const normalized = [];
+
+        items.forEach(item => {
+            let rawUrl = '';
+            let customLabel = '';
+
+            if (typeof item === 'string') {
+                rawUrl = item;
+            } else if (item && typeof item === 'object') {
+                rawUrl = item.url || item.path || item.file || item.href || '';
+                customLabel = item.title || item.label || item.name || '';
+            }
+
+            const safeUrl = sanitizeUrl(rawUrl);
+            if (!safeUrl || safeUrl === '#') return;
+
+            const cleanPath = safeUrl.split(/[?#]/)[0];
+            const rawFilename = cleanPath.split('/').pop() || safeUrl;
+            let decodedName = rawFilename;
+            try {
+                decodedName = decodeURIComponent(rawFilename);
+            } catch (e) {
+                decodedName = rawFilename;
+            }
+
+            const extMatch = decodedName.match(/\.([a-zA-Z0-9]{1,8})$/);
+            const ext = extMatch ? extMatch[1].toUpperCase() : '';
+            const baseName = extMatch ? decodedName.slice(0, -extMatch[0].length) : decodedName;
+            const displayName = (customLabel && String(customLabel).trim()) || baseName || decodedName;
+
+            normalized.push({
+                url: safeUrl,
+                name: displayName,
+                ext
+            });
+        });
+
+        return normalized;
+    }
+
+    function openHandnotesModal(entries, noteTitle) {
+        const titleEl = document.getElementById('handnotes-modal-title');
+        const subtitleEl = document.getElementById('handnotes-modal-subtitle');
+        const listEl = document.getElementById('handnotes-modal-list');
+        if (!listEl) return;
+
+        if (titleEl) {
+            titleEl.textContent = `Handnotes (${entries.length})`;
+        }
+        if (subtitleEl) {
+            subtitleEl.textContent = noteTitle || 'Linked documents';
+        }
+
+        listEl.innerHTML = '';
+        entries.forEach((entry, index) => {
+            const itemLink = document.createElement('a');
+            itemLink.className = 'handnote-list-item';
+            itemLink.href = encodeURI(entry.url);
+            itemLink.target = '_blank';
+            itemLink.rel = 'noopener noreferrer';
+            itemLink.setAttribute('role', 'listitem');
+            itemLink.title = entry.name;
+
+            const mainDiv = document.createElement('div');
+            mainDiv.className = 'handnote-list-item-main';
+
+            const iconSpan = document.createElement('span');
+            iconSpan.className = 'handnote-list-item-icon';
+            iconSpan.setAttribute('aria-hidden', 'true');
+            iconSpan.innerHTML = `
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                    <polyline points="14 2 14 8 20 8"></polyline>
+                    <line x1="16" y1="13" x2="8" y2="13"></line>
+                    <line x1="16" y1="17" x2="8" y2="17"></line>
+                </svg>
+            `;
+
+            const nameSpan = document.createElement('span');
+            nameSpan.className = 'handnote-list-item-name';
+            nameSpan.textContent = entry.name || `Handnote ${index + 1}`;
+
+            mainDiv.appendChild(iconSpan);
+            mainDiv.appendChild(nameSpan);
+
+            const metaDiv = document.createElement('div');
+            metaDiv.className = 'handnote-list-item-meta';
+
+            if (entry.ext) {
+                const extBadge = document.createElement('span');
+                extBadge.className = 'handnote-list-item-ext';
+                extBadge.textContent = entry.ext;
+                metaDiv.appendChild(extBadge);
+            }
+
+            const extIcon = document.createElement('span');
+            extIcon.setAttribute('aria-hidden', 'true');
+            extIcon.innerHTML = `
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+                    <polyline points="15 3 21 3 21 9"></polyline>
+                    <line x1="10" y1="14" x2="21" y2="3"></line>
+                </svg>
+            `;
+            metaDiv.appendChild(extIcon);
+
+            itemLink.appendChild(mainDiv);
+            itemLink.appendChild(metaDiv);
+            listEl.appendChild(itemLink);
+        });
+
+        if (appContext.openModal) {
+            appContext.openModal('handnotes-modal', { clearStack: true });
+        }
+    }
+
     async function loadEventNotes(options = {}) {
         if (eventNotesData && !options.forceFresh) return eventNotesData;
         if (isNotesLoading) return;
@@ -838,27 +958,45 @@ window.EventRaidersPages = (() => {
                 actionContainer.appendChild(articleLink);
             }
 
-            // Show "Handnote" button only when a handnote file is linked in notes.json
-            if (note.handnote && typeof note.handnote === 'string' && note.handnote.trim()) {
-                const safeHandnote = sanitizeUrl(note.handnote);
-                if (safeHandnote && safeHandnote !== '#') {
-                    const handnoteLink = document.createElement('a');
-                    handnoteLink.className = 'raid-link raid-handnote-link';
-                    handnoteLink.href = encodeURI(safeHandnote);
-                    handnoteLink.target = '_blank';
-                    handnoteLink.rel = 'noopener noreferrer';
-                    handnoteLink.title = 'Open linked handnote document';
-                    handnoteLink.innerHTML = `
-                        <span>Handnote</span>
-                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-                            <polyline points="14 2 14 8 20 8"></polyline>
-                            <line x1="16" y1="13" x2="8" y2="13"></line>
-                            <line x1="16" y1="17" x2="8" y2="17"></line>
-                        </svg>
-                    `;
-                    actionContainer.appendChild(handnoteLink);
-                }
+            // Show "Handnote" button when one or more handnote files are linked in notes.json
+            const handnoteEntries = normalizeHandnoteEntries(note.handnote);
+            if (handnoteEntries.length === 1) {
+                const entry = handnoteEntries[0];
+                const handnoteLink = document.createElement('a');
+                handnoteLink.className = 'raid-link raid-handnote-link';
+                handnoteLink.href = encodeURI(entry.url);
+                handnoteLink.target = '_blank';
+                handnoteLink.rel = 'noopener noreferrer';
+                handnoteLink.title = entry.name || 'Open linked handnote document';
+                handnoteLink.innerHTML = `
+                    <span>Handnote</span>
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                        <polyline points="14 2 14 8 20 8"></polyline>
+                        <line x1="16" y1="13" x2="8" y2="13"></line>
+                        <line x1="16" y1="17" x2="8" y2="17"></line>
+                    </svg>
+                `;
+                actionContainer.appendChild(handnoteLink);
+            } else if (handnoteEntries.length > 1) {
+                const handnotesBtn = document.createElement('button');
+                handnotesBtn.type = 'button';
+                handnotesBtn.className = 'raid-link raid-handnote-link';
+                handnotesBtn.title = `View ${handnoteEntries.length} linked handnotes`;
+                handnotesBtn.innerHTML = `
+                    <span>Handnotes (${handnoteEntries.length})</span>
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                        <polyline points="14 2 14 8 20 8"></polyline>
+                        <line x1="16" y1="13" x2="8" y2="13"></line>
+                        <line x1="16" y1="17" x2="8" y2="17"></line>
+                    </svg>
+                `;
+                handnotesBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    openHandnotesModal(handnoteEntries, note.title);
+                });
+                actionContainer.appendChild(handnotesBtn);
             }
 
             // Link to the corresponding raid card in the #raids section (if associated with a raid)

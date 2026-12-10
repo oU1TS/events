@@ -4945,3 +4945,86 @@ body.light-theme .raid-link.raid-writeups-link:hover {
         margin-bottom: 0.75rem;
     }
 }
+
+/* Handnotes List Modal */
+.handnotes-modal-content {
+    max-width: 460px;
+}
+
+.handnotes-modal-list {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+    padding: 0.15rem 0.2rem 0.25rem 0;
+    margin-bottom: 1rem;
+}
+
+.handnote-list-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.75rem 0.9rem;
+    background: var(--bg-tertiary);
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    color: var(--text-primary);
+    text-decoration: none;
+    transition: border-color 0.2s ease, background-color 0.2s ease, transform 0.2s ease;
+}
+
+.handnote-list-item:hover {
+    border-color: var(--accent);
+    background: rgba(var(--accent-rgb, 56, 189, 248), 0.08);
+    transform: translateY(-1px);
+}
+
+.handnote-list-item-main {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    min-width: 0;
+    flex: 1;
+}
+
+.handnote-list-item-icon {
+    flex-shrink: 0;
+    color: var(--accent);
+    display: inline-flex;
+    align-items: center;
+}
+
+.handnote-list-item-name {
+    font-size: 0.9rem;
+    font-weight: 600;
+    line-height: 1.35;
+    color: var(--text-primary);
+    overflow-wrap: anywhere;
+}
+
+.handnote-list-item-meta {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    flex-shrink: 0;
+    color: var(--text-muted);
+}
+
+.handnote-list-item-ext {
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    padding: 0.15rem 0.45rem;
+    border-radius: 999px;
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-color);
+    color: var(--text-secondary);
+}
+
+.handnote-list-item:hover .handnote-list-item-meta {
+    color: var(--accent);
+}

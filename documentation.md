@@ -176,7 +176,12 @@ events/
 
 ## 4. Version History & Changelog
 
-### 🚀 v1.21.2 — Business Competition Bangladesh Resource Card (Current)
+### 📄 v1.21.3 — Multiple Handnotes List Modal (Current)
+* **Event Notes Multi-Handnote Support (`index.html`, `style.css`, `pages.js`, `app.js`):**
+  * Added `#handnotes-modal` (`.handnotes-modal-content`, `.handnotes-modal-list`, `.handnote-list-item`) to display a compact vertical list of linked handnote documents when `notes.json` specifies `handnote` as an array of multiple paths or entries.
+  * Added `normalizeHandnoteEntries()` and `openHandnotesModal()` in `pages.js` (wired with `openModal` via `app.js`) so single-string or 1-item `handnote` values keep opening directly in a new tab, while 2+ items render a `Handnotes (N)` button that opens the vertical list modal with sanitized links, file extension badges, and `Escape`/backdrop close support.
+
+### 🚀 v1.21.2 — Business Competition Bangladesh Resource Card
 * **Knowledge & Links Section (`index.html`, `style.css`):**
   * Added a dedicated `.resource-card` for **Business Competition Bangladesh** (`https://businesscompetitionbd.com/`) in `#learn-more`, highlighting deadline tracking, campus teammate matching, flagship cases, and practical guides.
   * Added `.resource-quote` and `.resource-quote cite` styling in `style.css` to render an attributed quote from post author **Raiyaan Ehab Shams** (Admin, Business Competition Bangladesh) with theme-consistent accent borders.

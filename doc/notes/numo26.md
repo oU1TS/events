@@ -48,7 +48,11 @@ The delegation arrived at BRAC University (Dhaka North campus) for the 17th Nati
 
 ## 3. The Olympiad Experience & Problem Breakdown
 
-Re-constructed Question Papers & Ideas: [link](https://drive.google.com/drive/u/1/folders/16vlLmD04mgDvFpaioZ_2xfIV1E_2j7UM) / [backup](doc/files/NUMO/v5_NUMO26-reconstruct.pdf)  
+Re-constructed Question Papers & Ideas: 
+- [link](https://drive.google.com/drive/u/1/folders/16vlLmD04mgDvFpaioZ_2xfIV1E_2j7UM) / [backup](doc/files/NUMO/v5_NUMO26-reconstruct.pdf)  
+- [Selection_Round](doc/files/NUMO/Question_NUMO%202026%20Selection%20Round.pdf)
+- [Final_Round](doc/files/NUMO/Question_NUMO%202026%20Final%20Round.pdf)
+
 Previous Question Bank (For Practice): [link](https://drive.google.com/drive/folders/1odKI8XoueNBcHzuBZXQZMCqAyKLapZqZ?usp=drive_link) / [backup](doc/files/NUMO/Question-bank-for-NUMO-2019.pdf)
 
 * **Strategy & Mindset:** Answering questions in reverse helped with time management, but a noticeable gap in core theory made certain advanced sections challenging. Solving past question papers beforehand is essential preparation. 

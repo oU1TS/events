@@ -3957,6 +3957,7 @@ document.addEventListener('DOMContentLoaded', () => {
         openEventFormModal: (mode, raid) => window.openEventFormModal && window.openEventFormModal(mode, raid),
         openWriteupCmsModal: (raidNum) => openWriteupCmsModal(raidNum),
         openNoteCmsModal: (opts) => openNoteCmsModal(opts),
+        openModal: (modalId, options) => openModal(modalId, options),
         getUserRole: () => currentUserRole,
         generateUpdatedRaidsJson
     });

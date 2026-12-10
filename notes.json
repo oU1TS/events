@@ -5,7 +5,10 @@
     "category": "Community Writeups",
     "description": "2 temporary writeups contributed by b1tranger.",
     "writeupsFile": "doc/writeups/raid-26.md",
-    "handnote": "doc/notes/handnotes/Bangladesh Model UPR 2026/Key Notes and Insights - Training Session - Marzuka.pdf",
+    "handnote": [
+      "doc/notes/handnotes/Bangladesh Model UPR 2026/Key Notes and Insights - Training Session - Marzuka.pdf",
+      "doc/notes/handnotes/Bangladesh Model UPR 2026/UK_National_Report_WG06_Kazi_Marzuka_Iffat.pdf"
+    ],
     "raidNum": 26,
     "tags": [
       "MUN / Diplomacy",
@@ -38,6 +41,11 @@
     "category": "Olympiad Notes",
     "description": "Delegation notes, problem breakdown, audio logs, BRACU venue observations, and keynote takeaways by Prof. Mohammad Kaykobad from the 17th National Undergraduate Mathematics Olympiad 2026.",
     "file": "doc/notes/numo26.md",
+    "handnote": [
+      "doc/files/NUMO/Question_NUMO 2026 Final Round.pdf",
+      "doc/files/NUMO/Question_NUMO 2026 Selection Round.pdf",
+      "doc/files/NUMO/Question-bank-for-NUMO-2019.pdf"
+    ],
     "raidNum": 22,
     "tags": [
       "Mathematics",
