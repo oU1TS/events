@@ -5,8 +5,25 @@
     <link>https://ou1ts.github.io/events/</link>
     <description>Live feed of active tech contests, hackathons, olympiads, and symposiums for UITS students.</description>
     <language>en-us</language>
-    <lastBuildDate>Thu, 10 Dec 2026 15:47:35 GMT</lastBuildDate>
+    <lastBuildDate>Thu, 10 Dec 2026 19:13:16 GMT</lastBuildDate>
     <atom:link href="https://ou1ts.github.io/events/feed.xml" rel="self" type="application/rss+xml" />
+
+    <item>
+      <title><![CDATA[[Contests] UI Design Challenge Competition]]></title>
+      <link>https://ou1ts.github.io/events/raids/32.html</link>
+      <guid isPermaLink="false">uits-raid-32</guid>
+      <pubDate>Mon, 07 Dec 2026 00:00:00 GMT</pubDate>
+      <category><![CDATA[Contests]]></category>
+      <description><![CDATA[<p><strong>Category:</strong> Contests</p>
+      <p><strong>Date:</strong> 7 – 31 December 2026</p>
+      <p><strong>Registration Deadline:</strong> 2026-12-31</p>
+      <p><strong>Venue:</strong> Online (National Innovation Repository / challenge.gov.bd)</p>
+      <p><strong>Fee:</strong> Free</p>
+      <p><strong>Details:</strong> Organized by Aspire to Innovate (a2i) under the ICT Division, Government of Bangladesh, the UI Design Challenge Competition invites currently enrolled university students in Bangladesh and registered freelancers (freelancers.gov.bd)—individually or in teams of up to 3 members—to redesign Bangladesh government websites into modern, card- and tile-based, accessible user interfaces. The top three winners (individuals or teams) will each receive a high-performance GPU alongside national-level recognition.</p>
+      <h4>Sub-Events:</h4><ul><li><strong>UI Design &amp; Prototyping Submission (7 – 31 December 2026):</strong> Participants submit 4 editable Figma designs—Desktop and Mobile versions of both a Homepage and an Inner Page—compiled into a single 4-page PDF accompanied by a public view-access Figma link via the National Innovation Repository portal.</li></ul>
+      <h4>Related Links:</h4><ul><li><a href="mailto:innovation@a2i.gov.bd">Support Email</a></li><li><a href="https://www.freelancers.gov.bd">Freelancer Registry</a></li><li><a href="https://challenge.gov.bd/challenges/uichallenge">Official Challenge Portal</a></li></ul>
+      <p><a href="https://ou1ts.github.io/events/raids/32.html">View Full Raid on UITS Event Raiders &rarr;</a></p>]]></description>
+    </item>
 
     <item>
       <title><![CDATA[[Olympiad / Carnival] BCS ICT Fest 2026]]></title>

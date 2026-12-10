@@ -1,5 +1,31 @@
 [
   {
+    "Raid_Num": 32,
+    "title": "UI Design Challenge Competition",
+    "Status": "Future",
+    "Type": "Contests",
+    "dateRange": "7 – 31 December 2026",
+    "startDate": "2026-12-07",
+    "endDate": "2026-12-31",
+    "RegEndDate": "2026-12-31",
+    "venue": "Online (National Innovation Repository / challenge.gov.bd)",
+    "fee": "Free",
+    "details": "Organized by Aspire to Innovate (a2i) under the ICT Division, Government of Bangladesh, the UI Design Challenge Competition invites currently enrolled university students in Bangladesh and registered freelancers (freelancers.gov.bd)—individually or in teams of up to 3 members—to redesign Bangladesh government websites into modern, card- and tile-based, accessible user interfaces. The top three winners (individuals or teams) will each receive a high-performance GPU alongside national-level recognition.",
+    "subEvents": [
+      {
+        "title": "UI Design & Prototyping Submission (7 – 31 December 2026)",
+        "details": "Participants submit 4 editable Figma designs—Desktop and Mobile versions of both a Homepage and an Inner Page—compiled into a single 4-page PDF accompanied by a public view-access Figma link via the National Innovation Repository portal."
+      }
+    ],
+    "links": {
+      "Support Email": "mailto:innovation@a2i.gov.bd",
+      "Freelancer Registry": "https://www.freelancers.gov.bd",
+      "Official Challenge Portal": "https://challenge.gov.bd/challenges/uichallenge"
+    },
+    "OutsideDhaka": false,
+    "IsOnline": true
+  },
+  {
     "Raid_Num": 31,
     "title": "BCS ICT Fest 2026",
     "Status": "Future",
