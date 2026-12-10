@@ -1,5 +1,44 @@
 [
   {
+    "Raid_Num": 31,
+    "title": "BCS ICT Fest 2026",
+    "Status": "Future",
+    "Type": "Olympiad / Carnival",
+    "dateRange": "11 December 2026",
+    "startDate": "2026-12-11",
+    "endDate": "2026-12-11",
+    "RegEndDate": "2026-12-11",
+    "venue": "International Mother Language Institute (IMLI), Dhaka, Bangladesh",
+    "fee": "Not Specified",
+    "details": "Organized by the Bangladesh Computer Society (BCS) under the theme 'Connecting Talent, Ideas and Opportunity in ICT', BCS ICT Fest 2026 is a multi-module technology conference, exhibition, and competition held on Friday, December 11, 2026 at the International Mother Language Institute (IMLI) in Dhaka. Spanning 15 structured modules, the festival brings together government policymakers, industry leaders, startups, academics, and students for technical talks, panels, pavilions, expo and startup stalls, a CTF, National ICT Olympiad recognition, project and poster showcases, 75+ excellence awards, and a 50-student career and fellowship track.",
+    "subEvents": [
+      {
+        "title": "Conference, Panels & Technical Tracks (Modules 01–06)",
+        "details": "Includes the Opening Ceremony & Government Collaboration, 24 Presentations, 18 limited-seat Technical Sessions, 8 Panel Discussions, 5 Industry Insight Hours, and 4 limited/invited Workshops."
+      },
+      {
+        "title": "Pavilions, Expo & Startup Stalls (Modules 07–09)",
+        "details": "Features 4 pavilions and 4 mini pavilions alongside 20+ expo stalls and 20+ selected startup stalls for product demos, brand showcases, and investor/partner networking."
+      },
+      {
+        "title": "Competitions & Excellence Awards (Modules 10–14)",
+        "details": "Includes an online BCS CTF Contest, National ICT Olympiad (across 8 divisions with Top 50 recognition at the fest), 30 Project Showcases, 30 Poster Design entries, and 75+ BCS ICT Excellence Awards 2026."
+      },
+      {
+        "title": "Career, Networking & Fellowship (Module 15)",
+        "details": "Offers internships, CV drop, scholarship and BCS membership pathways, and full fellowship support for 50 students."
+      }
+    ],
+    "links": {
+      "Registration": "https://ticketclub.my/",
+      "Event Website": "https://bcsictfest.com/",
+      "Facebook Event": "https://www.facebook.com/bcsictfest/"
+    },
+    "OutsideDhaka": false,
+    "IsOnline": false,
+    "city": "Dhaka"
+  },
+  {
     "Raid_Num": 30,
     "title": "RUET CSE FEST 2K27",
     "Status": "Future",
