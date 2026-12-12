@@ -101,6 +101,7 @@
                 <a href="#home" class="nav-link active" data-section="home">Home</a>
                 <a href="#raids" class="nav-link" data-section="raids">Raid Campaigns</a>
                 <a href="#notes" class="nav-link" data-section="notes">Event Notes</a>
+                <a href="#teams" class="nav-link" data-section="teams">Teams</a>
                 <a href="#join" class="nav-link" data-section="join">Join Us</a>
                 <a href="#learn-more" class="nav-link" data-section="learn-more">Learn More</a>
 
@@ -478,6 +479,86 @@
                     </svg>
                     <span>Article Archive</span>
                 </a>
+            </div>
+        </section>
+
+        <!-- Teams Section -->
+        <section id="teams" class="section">
+            <div class="section-faq-bar">
+                <button type="button" class="section-faq-btn" data-faq-section="teams"
+                    aria-label="Open FAQ for Teams" title="Page FAQ &amp; Guide">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
+                        <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                    </svg>
+                    <span>FAQ</span>
+                </button>
+            </div>
+            <div class="section-header">
+                <span class="section-tag">Coordination</span>
+                <h2 class="section-title">Teams</h2>
+                <p class="section-desc">A directory of interested raiders organized by event type to find teammates,
+                    streamline update sharing, and coordinate event participation. To attend events together, join our
+                    WhatsApp group on the <a href="#join" class="team-join-inline">Join Us</a> page.</p>
+            </div>
+
+            <!-- Teams Filter & Actions Bar -->
+            <div class="teams-controls">
+                <div class="teams-search-wrapper">
+                    <svg class="teams-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none"
+                        stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"
+                        aria-hidden="true">
+                        <circle cx="11" cy="11" r="8"></circle>
+                        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                    </svg>
+                    <input type="search" id="teams-search-input" class="teams-search-input"
+                        placeholder="Search member, role, or details..."
+                        aria-label="Search teams by member name, role, or details">
+                </div>
+
+                <!-- Event Type Filter Dropdown -->
+                <div class="dropdown-filter-container" id="teams-category-filter-container">
+                    <button id="teams-filter-btn" class="btn btn-secondary" aria-label="Filter Teams by Event Type"
+                        aria-haspopup="listbox" aria-expanded="false">
+                        <svg class="btn-icon" width="16" height="16" viewBox="0 0 24 24" fill="none"
+                            stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"
+                            style="margin-right: 4px;">
+                            <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon>
+                        </svg>
+                        <span id="teams-filter-btn-text">All Categories</span>
+                        <svg class="dropdown-arrow" width="12" height="12" viewBox="0 0 24 24" fill="none"
+                            stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"
+                            style="margin-left: 8px;">
+                            <polyline points="6 9 12 15 18 9"></polyline>
+                        </svg>
+                    </button>
+                    <ul class="dropdown-menu" id="teams-filter-menu" role="listbox" aria-label="Team Categories">
+                        <li><button class="dropdown-item active" data-value="all" role="option"
+                                aria-selected="true">All Categories</button></li>
+                    </ul>
+                </div>
+
+                <!-- Download teams.json Button -->
+                <button id="download-teams-json-section-btn" class="btn btn-secondary"
+                    aria-label="Download teams.json dataset" title="Download active teams.json dataset">
+                    <svg class="btn-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                        <polyline points="7 10 12 15 17 10"></polyline>
+                        <line x1="12" y1="15" x2="12" y2="3"></line>
+                    </svg>
+                    <span>Download teams.json</span>
+                </button>
+            </div>
+
+            <!-- Dynamic Grid for Teams by Event Type -->
+            <div id="teams-container" class="teams-grid">
+                <!-- Skeleton loader states while fetching teams.json -->
+                <div class="resource-card skeleton"></div>
+                <div class="resource-card skeleton"></div>
+                <div class="resource-card skeleton"></div>
             </div>
         </section>
 

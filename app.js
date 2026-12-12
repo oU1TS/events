@@ -18,7 +18,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const mainNav = document.getElementById('main-nav');
 
     // Available SPA Routes
-    const validRoutes = ['#home', '#raids', '#notes', '#join', '#learn-more'];
+    const validRoutes = ['#home', '#raids', '#notes', '#teams', '#join', '#learn-more'];
 
     /* ==========================================================================
        1. Theme Management (Light / Dark Mode)
@@ -158,6 +158,16 @@ document.addEventListener('DOMContentLoaded', () => {
             if (window.enableFloatingCalendarBtn) {
                 window.enableFloatingCalendarBtn(true);
             }
+        } else if (currentHash === '#teams') {
+            const teamsData = pages.getTeamsData();
+            if (teamsData) {
+                pages.renderTeams();
+            } else {
+                pages.loadTeams();
+            }
+            if (window.enableFloatingCalendarBtn) {
+                window.enableFloatingCalendarBtn(false);
+            }
         } else {
             if (window.enableFloatingCalendarBtn) {
                 window.enableFloatingCalendarBtn(false);
@@ -238,7 +248,8 @@ document.addEventListener('DOMContentLoaded', () => {
                     pages.loadPastRaids({ forceFresh: true }),
                     pages.loadEventNotes({ forceFresh: true }),
                     pages.loadEventNotesFromDb({ forceFresh: true }),
-                    pages.loadEventWriteups({ forceFresh: true })
+                    pages.loadEventWriteups({ forceFresh: true }),
+                    pages.loadTeams({ forceFresh: true })
                 ]);
             } else {
                 // Load using standard cache profile
@@ -246,7 +257,8 @@ document.addEventListener('DOMContentLoaded', () => {
                     pages.loadPastRaids(),
                     pages.loadEventNotes(),
                     pages.loadEventNotesFromDb(),
-                    pages.loadEventWriteups()
+                    pages.loadEventWriteups(),
+                    pages.loadTeams()
                 ]);
             }
 
@@ -3878,6 +3890,24 @@ document.addEventListener('DOMContentLoaded', () => {
                 {
                     q: 'How are Event Notes cards ordered and viewed?',
                     a: 'Cards are sorted so the most recently added writeups and notes appear at the top. Click <strong>View Notes</strong> to read official Markdown notes in the document viewer, or <strong>View Writeups (N)</strong> to read all contributor writeups for that event.'
+                }
+            ]
+        },
+        teams: {
+            title: 'Teams by Event Type — FAQ',
+            subtitle: 'Finding interested raiders & coordinating updates',
+            items: [
+                {
+                    q: 'What is the purpose of this page?',
+                    a: 'Teams groups interested raiders by event type and interest area so everyone can quickly find teammates, share targeted updates, and coordinate participation.'
+                },
+                {
+                    q: 'Where is the team directory stored?',
+                    a: 'All categories and member entries live in <code>teams.json</code> at the repository root. You can export the current dataset using <strong>Download teams.json</strong>.'
+                },
+                {
+                    q: 'How do I get listed under a category?',
+                    a: 'Verify and join our community via <strong>Join Us</strong> (or message a maintainer on the official Facebook Page / GitHub) with the event categories you are interested in and your preferred role or contact link.'
                 }
             ]
         },

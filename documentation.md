@@ -176,7 +176,13 @@ events/
 
 ## 4. Version History & Changelog
 
-### 📄 v1.21.3 — Multiple Handnotes List Modal (Current)
+### 📄 v1.21.4 — Teams Section Organized by Event Type (Current)
+* **Teams Directory (`teams.json`, `index.html`, `style.css`, `pages.js`, `app.js`):**
+  * Added root `teams.json` storing 10 interest/event categories (`Hackathons`, `Conferences / Seminars`, `Programming Contests`, `MUN / Diplomacy`, `Machine Learning`, `CTF and Bug Bounty`, `Robotics`, `Olympiad`, `Expo`, `Game Jams`) with `category`, `description`, and populated `members` arrays to organize interested raiders for update sharing and coordination.
+  * Added the **Teams** navigation link and `<section id="teams">` SPA view in `index.html` with a live search bar (`#teams-search-input`), category filter dropdown (`#teams-filter-btn`), **Download teams.json** export button, FAQ modal trigger (`data-faq-section="teams"`), and responsive `#teams-container` grid.
+  * Implemented `loadTeams()`, `populateTeamsCategoryMenu()`, `renderTeams()`, `initTeamsControls()`, and `downloadTeamsJsonFile()` in `pages.js`, wired `#teams` routing and cache-sync loading in `app.js`, and added dark/light glassmorphic styling in `style.css`.
+
+### 📄 v1.21.3 — Multiple Handnotes List Modal
 * **Event Notes Multi-Handnote Support (`index.html`, `style.css`, `pages.js`, `app.js`):**
   * Added `#handnotes-modal` (`.handnotes-modal-content`, `.handnotes-modal-list`, `.handnote-list-item`) to display a compact vertical list of linked handnote documents when `notes.json` specifies `handnote` as an array of multiple paths or entries.
   * Added `normalizeHandnoteEntries()` and `openHandnotesModal()` in `pages.js` (wired with `openModal` via `app.js`) so single-string or 1-item `handnote` values keep opening directly in a new tab, while 2+ items render a `Handnotes (N)` button that opens the vertical list modal with sanitized links, file extension badges, and `Escape`/backdrop close support.

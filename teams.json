@@ -1,0 +1,234 @@
+{
+  "Social": {
+    "Abu Nasim": "https://www.facebook.com/manasim.bakky",
+    "Ashraf Rahman": "https://www.facebook.com/mdashrafur.rahman.524",
+    "Gaus Saraf Murady": "https://www.facebook.com/b1tranger",
+    "Helal Uddin Patwary (Shakil)": "https://www.facebook.com/shakilpatwary086",
+    "Jarif Jawad": "https://www.facebook.com/Ownerdied.jar",
+    "Labib": "https://www.facebook.com/sheikh.labib.7165",
+    "Marzuka": "https://www.facebook.com/profile.php?id=61593418622851",
+    "Nusaiba Reza protha": "https://www.facebook.com/profile.php?id=61591470822768",
+    "Nusrat Jahan": "https://www.facebook.com/nu5r4t.jahan",
+    "Raihana Laskar": "https://www.facebook.com/raina.laskar.00",
+    "Shawok Rahman": "https://www.facebook.com/shawok19"
+  },
+  "details": {
+    "Abu Nasim": "CSE-54, UITS",
+    "Ashraf Rahman": "CSE-60, UITS",
+    "Gaus Saraf Murady": "CSE-55, UITS",
+    "Helal Uddin Patwary (Shakil)": "CSE55, UITS",
+    "Jarif Jawad": "CSE-60, UITS",
+    "Labib": "CSE-56, UITS",
+    "Marzuka": "CSE-60, UITS",
+    "Nusaiba Reza protha": "CSE-60, UITS",
+    "Nusrat Jahan": "CSE-60, UITS",
+    "Raihana Laskar": "CSE-58, UITS",
+    "Shawok Rahman": "CSE-55, UITS"
+  },
+  "categories": [
+    {
+      "category": "Game Jams",
+      "description": "Time-boxed game creation challenges focused on rapid prototyping, mechanics design, and creative execution.",
+      "members": [
+        {
+          "name": "Gaus Saraf Murady"
+        }
+      ]
+    },
+    {
+      "category": "Expo",
+      "description": "Exhibition-style gatherings connecting attendees directly with universities, counsellors, organizations, or product booths.",
+      "members": [
+        {
+          "name": "Ashraf Rahman"
+        },
+        {
+          "name": "Jarif Jawad"
+        }
+      ]
+    },
+    {
+      "category": "Robotics",
+      "description": "Robotics, embedded systems, rover summits, and hardware engineering competitions.",
+      "members": [
+        {
+          "name": "Ashraf Rahman"
+        },
+        {
+          "name": "Nusrat Jahan"
+        },
+        {
+          "name": "Shawok Rahman"
+        }
+      ]
+    },
+    {
+      "category": "Olympiad",
+      "description": "Academic olympiads and analytical problem-solving competitions across mathematics, science, and computing.",
+      "members": [
+        {
+          "name": "Helal Uddin Patwary (Shakil)"
+        },
+        {
+          "name": "Marzuka"
+        },
+        {
+          "name": "Raihana Laskar"
+        }
+      ]
+    },
+    {
+      "category": "CTF and Bug Bounty",
+      "description": "Hands-on cybersecurity competitions (Capture The Flag) and vulnerability discovery testing offensive and defensive skills.",
+      "members": [
+        {
+          "name": "Jarif Jawad"
+        },
+        {
+          "name": "Labib"
+        },
+        {
+          "name": "Marzuka"
+        },
+        {
+          "name": "Nusaiba Reza protha"
+        }
+      ]
+    },
+    {
+      "category": "MUN / Diplomacy",
+      "description": "Model United Nations and policy/human-rights review simulations developing negotiation, diplomacy, and stakeholder advocacy skills.",
+      "members": [
+        {
+          "name": "Ashraf Rahman"
+        },
+        {
+          "name": "Gaus Saraf Murady"
+        },
+        {
+          "name": "Helal Uddin Patwary (Shakil)"
+        },
+        {
+          "name": "Labib"
+        },
+        {
+          "name": "Marzuka"
+        }
+      ]
+    },
+    {
+      "category": "Machine Learning",
+      "description": "AI, data science, and machine learning challenges, competitions, and collaborative research tracks.",
+      "members": [
+        {
+          "name": "Ashraf Rahman"
+        },
+        {
+          "name": "Jarif Jawad"
+        },
+        {
+          "name": "Marzuka"
+        },
+        {
+          "name": "Nusrat Jahan"
+        },
+        {
+          "name": "Shawok Rahman"
+        }
+      ]
+    },
+    {
+      "category": "Programming Contests",
+      "description": "Algorithmic and competitive programming contests sharpening problem-solving speed, accuracy, and teamwork.",
+      "members": [
+        {
+          "name": "Abu Nasim"
+        },
+        {
+          "name": "Ashraf Rahman"
+        },
+        {
+          "name": "Gaus Saraf Murady"
+        },
+        {
+          "name": "Marzuka"
+        },
+        {
+          "name": "Nusrat Jahan"
+        },
+        {
+          "name": "Raihana Laskar"
+        },
+        {
+          "name": "Shawok Rahman"
+        }
+      ]
+    },
+    {
+      "category": "Hackathons",
+      "description": "Time-boxed, team-based building of working software, AI, hardware, or data prototypes to solve real-world prompts.",
+      "members": [
+        {
+          "name": "Ashraf Rahman"
+        },
+        {
+          "name": "Gaus Saraf Murady"
+        },
+        {
+          "name": "Helal Uddin Patwary (Shakil)"
+        },
+        {
+          "name": "Jarif Jawad"
+        },
+        {
+          "name": "Labib"
+        },
+        {
+          "name": "Marzuka"
+        },
+        {
+          "name": "Nusaiba Reza protha"
+        },
+        {
+          "name": "Nusrat Jahan"
+        },
+        {
+          "name": "Shawok Rahman"
+        }
+      ]
+    },
+    {
+      "category": "Conferences / Seminars",
+      "description": "Knowledge sharing, industry talks, panels, workshops, and networking across tech, AI, cybersecurity, and open-source communities.",
+      "members": [
+        {
+          "name": "Ashraf Rahman"
+        },
+        {
+          "name": "Gaus Saraf Murady"
+        },
+        {
+          "name": "Helal Uddin Patwary (Shakil)"
+        },
+        {
+          "name": "Jarif Jawad"
+        },
+        {
+          "name": "Labib"
+        },
+        {
+          "name": "Marzuka"
+        },
+        {
+          "name": "Nusrat Jahan"
+        },
+        {
+          "name": "Raihana Laskar"
+        },
+        {
+          "name": "Shawok Rahman"
+        }
+      ]
+    }
+  ]
+}

@@ -22,6 +22,14 @@ window.EventRaidersPages = (() => {
     let eventWriteupsData = [];
     let isWriteupsLoading = false;
     let hasLoadedWriteups = false;
+    let teamsData = null;
+    let teamsRawPayload = null;
+    let teamsSocialLinks = {};
+    let teamsDetailsMap = {};
+    let isTeamsLoading = false;
+    let teamsContainer = null;
+    let currentTeamsCategory = 'all';
+    let currentTeamsSearch = '';
     let currentFilterType = 'all';
     let showPastRaids = false;
 
@@ -2345,6 +2353,285 @@ window.EventRaidersPages = (() => {
         }
     }
 
+    /* ==========================================================================
+       #teams Page: Load, Filter & Render Teams by Event Type
+       ========================================================================== */
+    async function loadTeams(options = {}) {
+        const forceFresh = Boolean(options && options.forceFresh);
+        if (isTeamsLoading && !forceFresh) return;
+        isTeamsLoading = true;
+
+        try {
+            const response = await fetch('teams.json', { cache: forceFresh ? 'no-cache' : 'default' });
+            if (!response.ok) {
+                throw new Error(`HTTP error! status: ${response.status}`);
+            }
+            const data = await response.json();
+            teamsRawPayload = data;
+            if (Array.isArray(data)) {
+                teamsSocialLinks = {};
+                teamsDetailsMap = {};
+                teamsData = data;
+            } else if (data && typeof data === 'object') {
+                teamsSocialLinks = (data.Social && typeof data.Social === 'object' && !Array.isArray(data.Social))
+                    ? data.Social
+                    : {};
+                teamsDetailsMap = (data.details && typeof data.details === 'object' && !Array.isArray(data.details))
+                    ? data.details
+                    : {};
+                teamsData = Array.isArray(data.categories) ? data.categories : [];
+            } else {
+                teamsSocialLinks = {};
+                teamsDetailsMap = {};
+                teamsData = [];
+            }
+            populateTeamsCategoryMenu();
+            renderTeams();
+        } catch (error) {
+            console.error('Error loading teams.json:', error);
+            if (teamsContainer) {
+                teamsContainer.innerHTML = `
+                    <div class="team-empty-card">
+                        <h3>Unable to load teams directory</h3>
+                        <p>Please check that <code>teams.json</code> is accessible and valid JSON.</p>
+                    </div>
+                `;
+            }
+        } finally {
+            isTeamsLoading = false;
+        }
+    }
+
+    function populateTeamsCategoryMenu() {
+        const menu = document.getElementById('teams-filter-menu');
+        if (!menu || !Array.isArray(teamsData)) return;
+
+        const categories = teamsData
+            .map(entry => (entry && typeof entry.category === 'string' ? entry.category.trim() : ''))
+            .filter(Boolean);
+
+        const itemsHtml = [
+            `<li><button class="dropdown-item ${currentTeamsCategory === 'all' ? 'active' : ''}" data-value="all" role="option" aria-selected="${currentTeamsCategory === 'all'}">All Categories</button></li>`,
+            ...categories.map(cat => {
+                const isActive = currentTeamsCategory === cat;
+                return `<li><button class="dropdown-item ${isActive ? 'active' : ''}" data-value="${escapeHTML(cat)}" role="option" aria-selected="${isActive}">${escapeHTML(cat)}</button></li>`;
+            })
+        ].join('');
+
+        menu.innerHTML = itemsHtml;
+
+        const btnText = document.getElementById('teams-filter-btn-text');
+        const container = document.getElementById('teams-category-filter-container');
+        const btn = document.getElementById('teams-filter-btn');
+
+        menu.querySelectorAll('.dropdown-item').forEach(item => {
+            item.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const value = item.getAttribute('data-value') || 'all';
+                currentTeamsCategory = value;
+                menu.querySelectorAll('.dropdown-item').forEach(el => {
+                    el.classList.remove('active');
+                    el.setAttribute('aria-selected', 'false');
+                });
+                item.classList.add('active');
+                item.setAttribute('aria-selected', 'true');
+                if (btnText) btnText.textContent = value === 'all' ? 'All Categories' : value;
+                if (container) container.classList.remove('open');
+                menu.classList.remove('show');
+                if (btn) btn.setAttribute('aria-expanded', 'false');
+                renderTeams();
+            });
+        });
+    }
+
+    function lookupMemberMeta(map, name) {
+        if (!name || typeof name !== 'string' || !map) return '';
+        const trimmed = name.trim();
+        if (!trimmed) return '';
+        if (typeof map[trimmed] === 'string' && map[trimmed].trim()) {
+            return map[trimmed].trim();
+        }
+        const lower = trimmed.toLowerCase();
+        for (const [key, value] of Object.entries(map)) {
+            if (key.trim().toLowerCase() === lower && typeof value === 'string' && value.trim()) {
+                return value.trim();
+            }
+        }
+        return '';
+    }
+
+    function getSocialLinkForMember(name) {
+        return lookupMemberMeta(teamsSocialLinks, name);
+    }
+
+    function getDetailsForMember(member) {
+        if (member && typeof member.details === 'string' && member.details.trim()) {
+            return member.details.trim();
+        }
+        if (member && typeof member.interests === 'string' && member.interests.trim()) {
+            return member.interests.trim();
+        }
+        return lookupMemberMeta(teamsDetailsMap, member && member.name);
+    }
+
+    function memberMatchesSearch(member, categoryName, query) {
+        if (!query) return true;
+        const resolvedDetails = getDetailsForMember(member);
+        const fields = [
+            categoryName,
+            member && member.name,
+            member && member.role,
+            member && member.handle,
+            resolvedDetails,
+            member && member.note
+        ];
+        return fields.some(val => typeof val === 'string' && val.toLowerCase().includes(query));
+    }
+
+    function renderTeamMember(member) {
+        const rawName = (member && member.name) ? member.name : 'Unnamed Raider';
+        const name = escapeHTML(rawName);
+        const role = (member && member.role) ? escapeHTML(member.role) : '';
+        const handle = (member && member.handle) ? escapeHTML(member.handle) : '';
+        const details = escapeHTML(getDetailsForMember(member));
+        const rawContact = (member && typeof member.contact === 'string' && member.contact.trim())
+            ? member.contact.trim()
+            : getSocialLinkForMember(rawName);
+        const safeContact = rawContact ? sanitizeUrl(rawContact, { allowRelative: false }) : '#';
+        const hasContact = safeContact !== '#';
+
+        const metaParts = [];
+        if (handle) metaParts.push(`<span class="team-member-handle">${handle}</span>`);
+        if (details) metaParts.push(`<span class="team-member-details">${details}</span>`);
+
+        return `
+            <li class="team-member-item">
+                <div class="team-member-main">
+                    <div class="team-member-header">
+                        <span class="team-member-name">${name}</span>
+                        ${role ? `<span class="team-member-role">${role}</span>` : ''}
+                    </div>
+                    ${metaParts.length > 0 ? `<div class="team-member-meta">${metaParts.join('')}</div>` : ''}
+                </div>
+                ${hasContact ? `
+                    <a href="${escapeHTML(safeContact)}" class="team-member-contact" target="_blank" rel="noopener noreferrer" aria-label="Contact ${name}">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <line x1="7" y1="17" x2="17" y2="7"></line>
+                            <polyline points="7 7 17 7 17 17"></polyline>
+                        </svg>
+                    </a>
+                ` : ''}
+            </li>
+        `;
+    }
+
+    function renderTeams() {
+        if (!teamsContainer) {
+            teamsContainer = document.getElementById('teams-container');
+        }
+        if (!teamsContainer || !Array.isArray(teamsData)) return;
+
+        const query = currentTeamsSearch.trim().toLowerCase();
+
+        const filteredGroups = teamsData
+            .filter(group => currentTeamsCategory === 'all' || group.category === currentTeamsCategory)
+            .map(group => {
+                const rawMembers = Array.isArray(group.members) ? group.members : [];
+                const categoryMatches = !query || (group.category || '').toLowerCase().includes(query) || (group.description || '').toLowerCase().includes(query);
+                const matchedMembers = (query
+                    ? (categoryMatches && rawMembers.length === 0 ? [] : rawMembers.filter(m => memberMatchesSearch(m, group.category || '', query)))
+                    : rawMembers.slice()
+                ).sort((a, b) => String((a && a.name) || '').localeCompare(String((b && b.name) || ''), undefined, { sensitivity: 'base' }));
+                const keepGroup = !query || categoryMatches || matchedMembers.length > 0;
+                return { group, members: matchedMembers, totalCount: rawMembers.length, keepGroup };
+            })
+            .filter(item => item.keepGroup)
+            .sort((a, b) => a.totalCount - b.totalCount);
+
+        if (filteredGroups.length === 0) {
+            teamsContainer.innerHTML = `
+                <div class="team-empty-card">
+                    <h3>No matching teams or members</h3>
+                    <p>Try clearing your search or selecting <strong>All Categories</strong>.</p>
+                </div>
+            `;
+            return;
+        }
+
+        teamsContainer.innerHTML = filteredGroups.map(({ group, members, totalCount }) => {
+            const category = escapeHTML(group.category || 'Uncategorized');
+            const description = escapeHTML(group.description || '');
+            const countLabel = query && members.length !== totalCount
+                ? `${members.length} / ${totalCount}`
+                : `${totalCount} ${totalCount === 1 ? 'Member' : 'Members'}`;
+
+            const membersHtml = members.length > 0
+                ? `<ul class="team-members-list">${members.map(renderTeamMember).join('')}</ul>`
+                : `<div class="team-empty-state">
+                        <span>No members listed yet.</span>
+                        <a href="#join" class="team-join-inline">Join to coordinate &rarr;</a>
+                   </div>`;
+
+            return `
+                <article class="team-card">
+                    <div class="team-card-header">
+                        <h3 class="team-card-title">${category}</h3>
+                        <span class="team-count-badge">${escapeHTML(countLabel)}</span>
+                    </div>
+                    ${description ? `<p class="team-card-desc">${description}</p>` : ''}
+                    ${membersHtml}
+                </article>
+            `;
+        }).join('');
+    }
+
+    function initTeamsControls() {
+        const container = document.getElementById('teams-category-filter-container');
+        const btn = document.getElementById('teams-filter-btn');
+        const menu = document.getElementById('teams-filter-menu');
+        const searchInput = document.getElementById('teams-search-input');
+
+        if (btn && container && menu) {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const isOpen = container.classList.toggle('open');
+                menu.classList.toggle('show', isOpen);
+                btn.setAttribute('aria-expanded', isOpen);
+            });
+
+            document.addEventListener('click', (e) => {
+                if (!container.contains(e.target)) {
+                    container.classList.remove('open');
+                    menu.classList.remove('show');
+                    btn.setAttribute('aria-expanded', 'false');
+                }
+            });
+        }
+
+        if (searchInput) {
+            searchInput.addEventListener('input', () => {
+                currentTeamsSearch = searchInput.value || '';
+                renderTeams();
+            });
+        }
+    }
+
+    function downloadTeamsJsonFile() {
+        if (teamsRawPayload) {
+            triggerJsonDownload('teams.json', JSON.stringify(teamsRawPayload, null, 2));
+        } else if (teamsData && teamsData.length > 0) {
+            triggerJsonDownload('teams.json', JSON.stringify(teamsData, null, 2));
+        } else {
+            fetch('teams.json')
+                .then(res => res.text())
+                .then(text => triggerJsonDownload('teams.json', text))
+                .catch(err => {
+                    console.error('Download error:', err);
+                    alert('Could not download teams.json: ' + err.message);
+                });
+        }
+    }
+
     function initPageDownloadButtons() {
         const downloadRaidsSectionBtn = document.getElementById('download-raids-json-section-btn');
         if (downloadRaidsSectionBtn) {
@@ -2355,17 +2642,24 @@ window.EventRaidersPages = (() => {
         if (downloadNotesSectionBtn) {
             downloadNotesSectionBtn.addEventListener('click', downloadNotesJsonFile);
         }
+
+        const downloadTeamsSectionBtn = document.getElementById('download-teams-json-section-btn');
+        if (downloadTeamsSectionBtn) {
+            downloadTeamsSectionBtn.addEventListener('click', downloadTeamsJsonFile);
+        }
     }
 
     function init(context = {}) {
         appContext = Object.assign({}, appContext, context);
         raidsContainer = document.getElementById('raids-container');
+        teamsContainer = document.getElementById('teams-container');
 
         window.loadEventNotes = loadEventNotes;
         window.renderEventNotes = renderEventNotes;
 
         initCalendar();
         initDropdownFilter();
+        initTeamsControls();
         initPastRaidsToggle();
         initPageDownloadButtons();
     }
@@ -2389,6 +2683,10 @@ window.EventRaidersPages = (() => {
         loadEventNotesFromDb,
         renderEventNotes,
         loadEventWriteups,
+        loadTeams,
+        renderTeams,
+        getTeamsData: () => teamsData,
+        downloadTeamsJsonFile,
         hasLoadedWriteups: () => hasLoadedWriteups,
         getWriteupsData: () => eventWriteupsData,
         getDbNotesData: () => eventNotesDbData,
