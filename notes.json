@@ -1,5 +1,21 @@
 [
   {
+    "id": "writeups-raid-31",
+    "title": "BCS ICT Fest 2026 — Writeups",
+    "category": "Community Writeups",
+    "description": "1 temporary writeup contributed by b1tranger.",
+    "writeupsFile": "doc/writeups/raid-31.md",
+    "raidNum": 31,
+    "tags": [
+      "Olympiad / Carnival",
+      "volunteer"
+    ],
+    "lastUpdated": "2026-12-11",
+    "lastWriteupAt": "2026-12-11T03:34:04.307Z",
+    "writeupCount": 1,
+    "source": "writeups"
+  },
+  {
     "id": "writeups-raid-26",
     "title": "Bangladesh Model Universal Periodic Review (BMUPR) 2026 — Writeups",
     "category": "Community Writeups",
