@@ -3902,12 +3902,16 @@ document.addEventListener('DOMContentLoaded', () => {
                     a: 'Teams groups interested raiders by event type and interest area so everyone can quickly find teammates, share targeted updates, and coordinate participation.'
                 },
                 {
+                    q: 'Why pick specific categories ("Choose one first, finalize later")?',
+                    a: 'Beyond logistics, there is a deeper purpose to picking your categories: since everyone has to choose a career path sooner or later, this small act of filtering helps you practice <strong>"Choose one first, finalize later."</strong> You aren\'t locking yourself into a permanent job title right now&mdash;you\'re learning that committed consistency in one chosen track builds far more real value than endless, unfocused exploration. Try out different events, pay attention to what actually clicks, and narrow down the path that suits you best.'
+                },
+                {
                     q: 'Where is the team directory stored?',
                     a: 'All categories and member entries live in <code>teams.json</code> at the repository root. You can export the current dataset using <strong>Download teams.json</strong>.'
                 },
                 {
                     q: 'How do I get listed under a category?',
-                    a: 'Verify and join our community via <strong>Join Us</strong> (or message a maintainer on the official Facebook Page / GitHub) with the event categories you are interested in and your preferred role or contact link.'
+                    a: 'Verify and join our community via <strong>Join Us</strong> (or message a maintainer on the official Facebook Page / GitHub) with the event categories you want to focus on&mdash;picking a primary track to start with&mdash;along with your preferred role or contact link.'
                 }
             ]
         },
