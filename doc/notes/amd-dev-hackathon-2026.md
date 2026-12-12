@@ -6,6 +6,8 @@ date: "2026-07-11"
 platform: "Lablab.ai"
 tags: [hackathons, AI agent, AMD, ROCm, Fireworks AI, lablab.ai, GPU, Delegation Notes, Video Captioning, GitHub]
 summary: "Hands-on AI hackathon building autonomous AI agents on AMD GPUs using AMD AI Developer Cloud, ROCm, and Fireworks AI API. Includes strategic insights and tutorials."
+added_by: "Gaus Saraf Murady"
+added_by_role: "Admin"
 ---
 
 # Event Raiders Delegation Notes: AMD Developer Hackathon: ACT II

@@ -226,6 +226,7 @@
                 // Index document and show search button
                 indexDocument();
                 currentDocumentTags = parseTags(rawMarkdown);
+                renderAuthorMeta(rawMarkdown);
                 const searchToggle = document.getElementById('floating-search-toggle');
                 if (searchToggle) searchToggle.style.display = 'flex';
 
@@ -595,6 +596,81 @@
                 return commentMatch[1].split(',').map(t => t.trim()).filter(Boolean);
             }
             return [];
+        }
+
+        function parseYamlScalar(yamlContent, key) {
+            if (!yamlContent || !key) return '';
+            const match = yamlContent.match(new RegExp(`^${key}:\\s*(.+)$`, 'im'));
+            if (!match) return '';
+            return match[1].trim().replace(/^['"]|['"]$/g, '').replace(/\\"/g, '"').replace(/\\\\/g, '\\').trim();
+        }
+
+        function parseAuthorMeta(markdown) {
+            if (!markdown) return null;
+            const yamlMatch = markdown.match(/^---\s*\r?\n([\s\S]*?)\r?\n---/);
+            if (!yamlMatch) return null;
+            const yamlContent = yamlMatch[1];
+            const addedBy = parseYamlScalar(yamlContent, 'added_by');
+            const addedByRole = parseYamlScalar(yamlContent, 'added_by_role');
+            const updatedBy = parseYamlScalar(yamlContent, 'updated_by');
+            const updatedByRole = parseYamlScalar(yamlContent, 'updated_by_role');
+            if (!addedBy && !updatedBy) return null;
+            return { addedBy, addedByRole, updatedBy, updatedByRole };
+        }
+
+        function createAuthorEntry(label, name, role) {
+            const entry = document.createElement('span');
+            entry.className = 'doc-author-entry';
+
+            const labelEl = document.createElement('span');
+            labelEl.className = 'doc-author-label';
+            labelEl.textContent = label;
+            entry.appendChild(labelEl);
+
+            const nameEl = document.createElement('span');
+            nameEl.className = 'doc-author-name';
+            nameEl.textContent = name;
+            entry.appendChild(nameEl);
+
+            if (role) {
+                const roleEl = document.createElement('span');
+                roleEl.className = 'doc-author-role';
+                roleEl.textContent = role;
+                entry.appendChild(roleEl);
+            }
+
+            return entry;
+        }
+
+        function renderAuthorMeta(markdown) {
+            const container = document.getElementById('doc-author-meta');
+            if (!container) return;
+
+            const meta = parseAuthorMeta(markdown);
+            container.textContent = '';
+
+            if (!meta) {
+                container.style.display = 'none';
+                return;
+            }
+
+            const samePerson = meta.addedBy && meta.updatedBy &&
+                meta.addedBy.toLowerCase() === meta.updatedBy.toLowerCase();
+
+            if (samePerson) {
+                container.appendChild(
+                    createAuthorEntry('Authored & Updated by', meta.addedBy, meta.updatedByRole || meta.addedByRole)
+                );
+            } else {
+                if (meta.addedBy) {
+                    container.appendChild(createAuthorEntry('Authored by', meta.addedBy, meta.addedByRole));
+                }
+                if (meta.updatedBy) {
+                    container.appendChild(createAuthorEntry('Updated by', meta.updatedBy, meta.updatedByRole));
+                }
+            }
+
+            container.style.display = 'flex';
         }
 
         function renderTags() {

@@ -3697,6 +3697,31 @@ document.addEventListener('DOMContentLoaded', () => {
             }
 
             try {
+                const staffName = (currentSessionUser.full_name || currentSessionUser.email || 'Staff').trim();
+                const staffRole = currentUserRole === 'admin' ? 'Admin' : 'Moderator';
+                const todayIso = new Date().toISOString().split('T')[0];
+                const isEditingExisting = Boolean(
+                    (document.getElementById('note-cms-db-id')?.value || '').trim() ||
+                    (activeNoteCmsMeta && activeNoteCmsMeta.isEdit)
+                );
+
+                const contentWithAuthorMeta = upsertNoteAuthorFrontMatter(content, {
+                    isEdit: isEditingExisting,
+                    currentName: staffName,
+                    currentRole: staffRole,
+                    fallbackAddedBy: activeNoteCmsMeta ? activeNoteCmsMeta.addedBy : '',
+                    fallbackAddedByRole: activeNoteCmsMeta ? activeNoteCmsMeta.addedByRole : '',
+                    title,
+                    category,
+                    raidNum: (parsedRaidNum !== null && !isNaN(parsedRaidNum)) ? parsedRaidNum : null,
+                    date: todayIso,
+                    description,
+                    tags
+                });
+
+                const contentEl = document.getElementById('note-content');
+                if (contentEl) contentEl.value = contentWithAuthorMeta;
+
                 const payload = {
                     note_id: noteId,
                     raid_num: (parsedRaidNum !== null && !isNaN(parsedRaidNum)) ? parsedRaidNum : null,
@@ -3705,10 +3730,10 @@ document.addEventListener('DOMContentLoaded', () => {
                     description,
                     file_path: filePath,
                     tags,
-                    content,
+                    content: contentWithAuthorMeta,
                     author_id: currentSessionUser.id,
-                    author_name: currentSessionUser.full_name || currentSessionUser.email,
-                    last_updated: new Date().toISOString().split('T')[0],
+                    author_name: staffName,
+                    last_updated: todayIso,
                     updated_at: new Date().toISOString()
                 };
 
@@ -3744,6 +3769,85 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
+    let activeNoteCmsMeta = { isEdit: false, addedBy: '', addedByRole: '' };
+
+    function escapeYamlValue(val) {
+        return String(val || '').replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+    }
+
+    function readYamlScalarValue(yamlContent, key) {
+        if (!yamlContent || !key) return '';
+        const match = yamlContent.match(new RegExp(`^${key}:\\s*(.+)$`, 'im'));
+        if (!match) return '';
+        return match[1].trim().replace(/^['"]|['"]$/g, '').replace(/\\"/g, '"').replace(/\\\\/g, '\\').trim();
+    }
+
+    function setYamlScalarLine(lines, key, value) {
+        const formatted = `${key}: "${escapeYamlValue(value)}"`;
+        const idx = lines.findIndex(line => new RegExp(`^${key}:\\s*`, 'i').test(line));
+        if (idx !== -1) {
+            lines[idx] = formatted;
+        } else {
+            lines.push(formatted);
+        }
+    }
+
+    function upsertNoteAuthorFrontMatter(rawContent, opts = {}) {
+        const normalized = String(rawContent || '').replace(/\r\n/g, '\n').trim();
+        const currentName = String(opts.currentName || 'Staff').trim();
+        const currentRole = String(opts.currentRole || 'Moderator').trim();
+        const fmMatch = normalized.match(/^---\s*\n([\s\S]*?)\n---\s*\n?([\s\S]*)$/);
+
+        if (fmMatch) {
+            const yamlBody = fmMatch[1];
+            const restBody = fmMatch[2];
+            const existingAddedBy = readYamlScalarValue(yamlBody, 'added_by');
+            const existingAddedByRole = readYamlScalarValue(yamlBody, 'added_by_role');
+
+            const finalAddedBy = existingAddedBy || (opts.isEdit && opts.fallbackAddedBy ? opts.fallbackAddedBy : currentName);
+            const finalAddedByRole = existingAddedBy
+                ? (existingAddedByRole || opts.fallbackAddedByRole || '')
+                : (opts.isEdit && opts.fallbackAddedBy ? (opts.fallbackAddedByRole || 'Staff') : currentRole);
+
+            const lines = yamlBody.split('\n');
+            setYamlScalarLine(lines, 'added_by', finalAddedBy);
+            if (finalAddedByRole) {
+                setYamlScalarLine(lines, 'added_by_role', finalAddedByRole);
+            }
+            if (opts.isEdit) {
+                setYamlScalarLine(lines, 'updated_by', currentName);
+                setYamlScalarLine(lines, 'updated_by_role', currentRole);
+            }
+
+            const bodySuffix = restBody.trim() ? `\n\n${restBody.replace(/^\n+/, '')}` : '';
+            return `---\n${lines.join('\n')}\n---${bodySuffix}`;
+        }
+
+        const finalAddedBy = (opts.isEdit && opts.fallbackAddedBy) ? opts.fallbackAddedBy : currentName;
+        const finalAddedByRole = (opts.isEdit && opts.fallbackAddedBy) ? (opts.fallbackAddedByRole || 'Staff') : currentRole;
+        const tags = Array.isArray(opts.tags) ? opts.tags.filter(Boolean) : [];
+
+        const frontMatter = [
+            '---',
+            ...(opts.title ? [`title: "${escapeYamlValue(opts.title)}"`] : []),
+            `category: "${escapeYamlValue(opts.category || 'Delegation Notes')}"`,
+            ...(opts.raidNum ? [`raid: ${Number(opts.raidNum)}`] : []),
+            `date: "${escapeYamlValue(opts.date || new Date().toISOString().split('T')[0])}"`,
+            ...(tags.length > 0 ? [`tags: [${tags.map(t => `"${escapeYamlValue(t)}"`).join(', ')}]`] : []),
+            ...(opts.description ? [`summary: "${escapeYamlValue(opts.description)}"`] : []),
+            `added_by: "${escapeYamlValue(finalAddedBy)}"`,
+            ...(finalAddedByRole ? [`added_by_role: "${escapeYamlValue(finalAddedByRole)}"`] : []),
+            ...(opts.isEdit ? [
+                `updated_by: "${escapeYamlValue(currentName)}"`,
+                `updated_by_role: "${escapeYamlValue(currentRole)}"`
+            ] : []),
+            '---',
+            ''
+        ];
+
+        return `${frontMatter.join('\n')}\n${normalized}`;
+    }
+
     async function openNoteCmsModal({ note = null, raidNum = null } = {}) {
         if (!currentSessionUser || (currentUserRole !== 'admin' && currentUserRole !== 'mod')) {
             showModalAlert('auth-alert', 'Only Admins and Moderators can add or edit official Event Notes.');
@@ -3765,6 +3869,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const deleteBtn = document.getElementById('delete-note-cms-btn');
 
         // Reset fields and open modal immediately so clicks always provide instant UI feedback
+        activeNoteCmsMeta = { isEdit: Boolean(note), addedBy: '', addedByRole: '' };
         if (dbIdEl) dbIdEl.value = '';
         if (idEl) idEl.value = '';
         if (pathEl) {
@@ -3814,6 +3919,12 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (descEl) descEl.value = matchedDb.description || '';
                 if (tagsEl) tagsEl.value = Array.isArray(matchedDb.tags) ? matchedDb.tags.join(', ') : '';
                 if (contentEl) contentEl.value = matchedDb.content || '';
+                const dbFmMatch = String(matchedDb.content || '').match(/^---\s*\r?\n([\s\S]*?)\r?\n---/);
+                activeNoteCmsMeta = {
+                    isEdit: true,
+                    addedBy: (dbFmMatch && readYamlScalarValue(dbFmMatch[1], 'added_by')) || matchedDb.author_name || '',
+                    addedByRole: (dbFmMatch && readYamlScalarValue(dbFmMatch[1], 'added_by_role')) || ''
+                };
                 if (deleteBtn && matchedDb.id) deleteBtn.style.display = 'inline-flex';
             } else {
                 if (idEl) idEl.value = note.id || '';
@@ -3831,7 +3942,14 @@ document.addEventListener('DOMContentLoaded', () => {
                     try {
                         const res = await fetch(note.file, { cache: 'no-cache' });
                         if (res.ok) {
-                            contentEl.value = await res.text();
+                            const mdText = await res.text();
+                            contentEl.value = mdText;
+                            const fileFmMatch = mdText.match(/^---\s*\r?\n([\s\S]*?)\r?\n---/);
+                            activeNoteCmsMeta = {
+                                isEdit: true,
+                                addedBy: (fileFmMatch && readYamlScalarValue(fileFmMatch[1], 'added_by')) || '',
+                                addedByRole: (fileFmMatch && readYamlScalarValue(fileFmMatch[1], 'added_by_role')) || ''
+                            };
                         } else {
                             contentEl.value = `# ${note.title || 'Event Note'}\n\n`;
                         }

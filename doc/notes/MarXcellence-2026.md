@@ -6,6 +6,8 @@ date: "2026-07-16"
 venue: "North South University (NSU)"
 tags: [MarXcellence, Delegation Notes, Business, Case, Workshop, Dhaka Bank, eRin, BizNation]
 summary: "Delegation notes, workshop takeaways, digital marketing case studies (eRin & Dhaka Bank), and competition realizations from NSU MarXcellence 2026."
+added_by: "Gaus Saraf Murady"
+added_by_role: "Admin"
 ---
 
 # Event Raiders Delegation Notes: MarXcellence 2026

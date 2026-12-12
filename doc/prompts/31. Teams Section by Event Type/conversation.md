@@ -127,3 +127,37 @@ Restored all original FAQ items in `SECTION_FAQ_CONTENT.teams` inside `app.js` a
 > *(Will be replaced verbatim from `transcript_full.jsonl` on the next sync.)*
 
 Updated the **Teams** FAQ modal in **[app.js](file:///d:/GitHub/%5BoU1TS%5D/events/app.js#L3896-L3917)** with all 4 organized blocks, preserving all original text alongside the *"Choose one first, finalize later"* section.
+
+---
+
+## Turn 8
+
+### 👤 User
+> @[d:\GitHub\[oU1TS]\events\index.html:L395-L483] I want to show the author (admin/moderator) name with their roles who added and updated the notes. add the details in the yaml front matter in @[d:\GitHub\[oU1TS]\events\doc\notes] for this implementation (add the admin's info for all the notes for now, since no one else aded any notes). The CMS should add the author details in the future notes addition / updation. If the people who added and updated the same note are different, add both of their details. The details should be shown in bottom left of the @[d:\GitHub\[oU1TS]\events\render.html] when the corresponding markdown note is viewed.
+
+### 🧠 AI Thinking
+<details><summary>Click to expand internal reasoning</summary>
+Added `added_by`, `added_by_role`, `updated_by`, and `updated_by_role` (`Gaus Saraf Murady` / `Admin`) to the YAML front matter of all 7 active markdown files in `doc/notes/` (leaving `doc/notes/trash/` untouched). Updated `render.html`, `css/render.css`, and `render.js` to parse those fields and render attribution in the bottom-left footer (`#doc-author-meta`) using safe DOM creation—displaying "Added & updated by" for the same person and both "Added by" and "Updated by" when different. Updated the Official Event Notes CMS in `app.js` (`upsertNoteAuthorFrontMatter`, `activeNoteCmsMeta`) so new notes stamp the current staff member as both creator/updater while edits preserve the original creator and update `updated_by` / `updated_by_role` inside the front matter (no Supabase schema change required). Updated `.github/scripts/sync-notes-to-git.js` fallback front matter generation and synced `documentation.md` (`v1.21.5`), `learning.md`, and the session archive.
+</details>
+
+### 🤖 Assistant Response (Pre-Commit)
+> *(Will be replaced verbatim from `transcript_full.jsonl` on the next sync.)*
+
+Implemented **author & updater attribution** with role badges across `doc/notes/*.md`, `render.html`, the Official Event Notes CMS (`app.js`), and `.github/scripts/sync-notes-to-git.js`.
+
+---
+
+## Turn 9
+
+### 👤 User
+> revert `render.html — Added #doc-author-meta on the left side of .render-footer (with oU1TS Community aligned right).` and make the author details appear in a sticky box at the bottom-left corner of the screen, right over the footer. The text should read "Authored by"/ "Authored & Updated by"/"Authored by... Updated by". And the initial note addition should not show update information.
+
+### 🧠 AI Thinking
+<details><summary>Click to expand internal reasoning</summary>
+Reverted `.render-footer` in `render.html` and `css/render.css` back to centered `oU1TS Community`, moved `#doc-author-meta` into a `position: fixed` glassmorphic box at the bottom-left corner floating above the footer, updated labels in `render.js` to "Authored by" / "Authored & Updated by" / "Authored by ... Updated by", updated `upsertNoteAuthorFrontMatter()` in `app.js` and `buildNoteMarkdown()` in `.github/scripts/sync-notes-to-git.js` so initial note additions only write `added_by` / `added_by_role` (no `updated_by` until an edit), removed `updated_by` / `updated_by_role` from the 7 initial `doc/notes/*.md` files, updated `documentation.md` (`v1.21.5`), and synced the session archive.
+</details>
+
+### 🤖 Assistant Response (Pre-Commit)
+> *(Will be replaced verbatim from `transcript_full.jsonl` on the next sync.)*
+
+Reverted the footer layout change and moved author attribution to a **fixed bottom-left glassmorphic box** above the footer with **"Authored by" / "Authored & Updated by" / "Authored by ... Updated by"** wording and no update info on initial note additions.

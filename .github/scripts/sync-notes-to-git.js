@@ -71,6 +71,7 @@ function buildNoteMarkdown(note, raidInfo) {
 
     const tags = Array.isArray(note.tags) ? note.tags.filter(Boolean) : [];
     const dateVal = note.last_updated || (raidInfo && raidInfo.startDate) || new Date().toISOString().split('T')[0];
+    const authorName = String(note.author_name || '').trim();
     const frontMatter = [
         '---',
         `title: "${escapeYamlString(note.title)}"`,
@@ -80,6 +81,9 @@ function buildNoteMarkdown(note, raidInfo) {
         ...(raidInfo && raidInfo.venue ? [`venue: "${escapeYamlString(raidInfo.venue)}"`] : []),
         `tags: [${tags.map(t => `"${escapeYamlString(t)}"`).join(', ')}]`,
         ...(note.description ? [`summary: "${escapeYamlString(note.description)}"`] : []),
+        ...(authorName ? [
+            `added_by: "${escapeYamlString(authorName)}"`
+        ] : []),
         '---',
         ''
     ];

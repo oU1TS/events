@@ -176,7 +176,17 @@ events/
 
 ## 4. Version History & Changelog
 
-### 📄 v1.21.4 — Teams Section Organized by Event Type (Current)
+### ✍️ v1.21.5 — Event Notes Author & Updater Attribution (Current)
+* **YAML Front Matter (`doc/notes/*.md`):**
+  * Added `added_by` and `added_by_role` (`Gaus Saraf Murady` / `Admin`) to all 7 active Markdown notes in `doc/notes/` (leaving `doc/notes/trash/` untouched), keeping initial notes free of `updated_by` fields until edited.
+* **Sticky Bottom-Left Attribution Box (`render.html`, `render.js`, `css/render.css`):**
+  * Kept `.render-footer` clean and centered, and added a fixed glassmorphic `#doc-author-meta` box at the bottom-left corner of the viewport floating above the footer.
+  * Added `parseAuthorMeta()`, `createAuthorEntry()`, and `renderAuthorMeta()` in `render.js` using safe DOM APIs: displays **Authored by** on initial note addition, **Authored & Updated by** when the same person added and updated, and both **Authored by** and **Updated by** with role badges when different.
+* **Official Event Notes CMS & Sync Script (`app.js`, `.github/scripts/sync-notes-to-git.js`):**
+  * Added `upsertNoteAuthorFrontMatter()` and `activeNoteCmsMeta` in `app.js` so new notes stamp only `added_by` / `added_by_role`, while edits preserve the original author and stamp `updated_by` / `updated_by_role` directly in YAML front matter.
+  * Updated `buildNoteMarkdown()` in `.github/scripts/sync-notes-to-git.js` to emit only `added_by` fallback metadata when generating front matter for new notes.
+
+### 📄 v1.21.4 — Teams Section Organized by Event Type
 * **Teams Directory (`teams.json`, `index.html`, `style.css`, `pages.js`, `app.js`):**
   * Added root `teams.json` storing 10 interest/event categories (`Hackathons`, `Conferences / Seminars`, `Programming Contests`, `MUN / Diplomacy`, `Machine Learning`, `CTF and Bug Bounty`, `Robotics`, `Olympiad`, `Expo`, `Game Jams`) with `category`, `description`, and populated `members` arrays to organize interested raiders for update sharing and coordination.
   * Added the **Teams** navigation link and `<section id="teams">` SPA view in `index.html` with a live search bar (`#teams-search-input`), category filter dropdown (`#teams-filter-btn`), **Download teams.json** export button, FAQ modal trigger (`data-faq-section="teams"`), and responsive `#teams-container` grid.

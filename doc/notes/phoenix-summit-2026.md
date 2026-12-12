@@ -6,6 +6,8 @@ date: "2026-06-26"
 venue: "Dhaka, Bangladesh"
 tags: [Phoenix Summit, cybersecurity, Blue Team, Red Team, Wazuh, Claude, Delegation Notes, networking, TryHackMe, SIEM]
 summary: "UITS Event Raiders delegation notes, safety guidelines, industry senior advice (Rezwan bhai), and technical session highlights covering cybersecurity, Blue/Red teaming, and Wazuh detection."
+added_by: "Gaus Saraf Murady"
+added_by_role: "Admin"
 ---
 
 # Event Raiders Delegation Notes: Phoenix Summit 2026

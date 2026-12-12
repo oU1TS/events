@@ -3,6 +3,8 @@ title: "Competitions for CSE Students of Bangladesh"
 category: "Directory & Guide"
 tags: [competitions, contests, programming, hackathons, ctf, ai, ml, cse, bangladesh, icpc, nsu, buet, baps]
 summary: "Curated guide and directory of programming contests, hackathons, and technical competitions available for undergraduate CSE students in Bangladesh."
+added_by: "Gaus Saraf Murady"
+added_by_role: "Admin"
 ---
 
 # Competitions for CSE Students of Bangladesh
