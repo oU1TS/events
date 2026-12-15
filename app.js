@@ -2032,7 +2032,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // Open Event Proposal / Edit Modal
-    window.openEventFormModal = function (mode, existingRaid = null) {
+    window.openEventFormModal = function (mode, existingRaid = null, initialInputMode = 'form') {
         if (!currentSessionUser) {
             openModal('auth-modal', { clearStack: true });
             showModalAlert('auth-alert', 'Please sign in to propose an event or update raids.', 'info');
@@ -2070,8 +2070,8 @@ document.addEventListener('DOMContentLoaded', () => {
         const subEventsRepeater = document.getElementById('sub-events-repeater');
         if (subEventsRepeater) subEventsRepeater.innerHTML = '';
 
-        // Reset mode to Form View by default
-        switchProposalInputMode('form', false);
+        // Reset mode to requested input mode (Form View by default)
+        switchProposalInputMode(initialInputMode === 'json' ? 'json' : 'form', false);
 
         if (mode === 'update' && existingRaid) {
             if (formModeTag) formModeTag.innerText = `Edit Proposal • Raid #${existingRaid.Raid_Num}`;
@@ -4106,7 +4106,7 @@ document.addEventListener('DOMContentLoaded', () => {
         getSupabaseClient: () => supabaseClient,
         applyCachedApprovedSubmissions,
         syncApprovedSubmissionsFromDatabase,
-        openEventFormModal: (mode, raid) => window.openEventFormModal && window.openEventFormModal(mode, raid),
+        openEventFormModal: (mode, raid, initialInputMode) => window.openEventFormModal && window.openEventFormModal(mode, raid, initialInputMode),
         openWriteupCmsModal: (raidNum) => openWriteupCmsModal(raidNum),
         openNoteCmsModal: (opts) => openNoteCmsModal(opts),
         openModal: (modalId, options) => openModal(modalId, options),

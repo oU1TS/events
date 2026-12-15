@@ -5288,3 +5288,72 @@ body.light-theme .raid-link.raid-writeups-link:hover {
         padding: 1.2rem;
     }
 }
+
+/* ==========================================================================
+   raids.json AI Template Guide Modal
+   ========================================================================== */
+.raids-json-guide-modal-content {
+    max-width: 660px;
+}
+
+.json-guide-body {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.json-guide-prompt-box {
+    margin-top: 0.75rem;
+    border-radius: 12px;
+    border: 1px solid var(--border-color);
+    background: var(--bg-tertiary);
+    overflow: hidden;
+}
+
+.json-guide-prompt-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.55rem 0.85rem;
+    border-bottom: 1px solid var(--border-color);
+    background: var(--bg-secondary);
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+}
+
+.json-guide-copy-btn {
+    padding: 0.3rem 0.7rem;
+    font-size: 0.76rem;
+    border-radius: 8px;
+}
+
+.json-guide-prompt-text {
+    margin: 0;
+    padding: 0.85rem 1rem;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.8rem;
+    line-height: 1.5;
+    color: var(--text-primary);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    user-select: text;
+}
+
+.json-guide-step-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.65rem;
+    margin-top: 0.85rem;
+}
+
+.json-guide-step-actions .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.5rem 0.9rem;
+    font-size: 0.82rem;
+    border-radius: 10px;
+}

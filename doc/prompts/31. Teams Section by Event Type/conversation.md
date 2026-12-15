@@ -161,3 +161,37 @@ Reverted `.render-footer` in `render.html` and `css/render.css` back to centered
 > *(Will be replaced verbatim from `transcript_full.jsonl` on the next sync.)*
 
 Reverted the footer layout change and moved author attribution to a **fixed bottom-left glassmorphic box** above the footer with **"Authored by" / "Authored & Updated by" / "Authored by ... Updated by"** wording and no update info on initial note additions.
+
+---
+
+## Turn 10
+
+### 👤 User
+> instead of directly triggering download using @[d:\GitHub\[oU1TS]\events\index.html:L373-L382] , show a modal with instructions to use the raids.json as a template for the AI to generate new json blocks, that can be used as an alternative method in adding a new event card.
+
+### 🧠 AI Thinking
+<details><summary>Click to expand internal reasoning</summary>
+Updated `#download-raids-json-section-btn` in `index.html` and `pages.js` to open `#raids-json-guide-modal` instead of triggering an immediate download. Added step-by-step instructions, a copyable sample AI prompt (`#copy-raids-ai-prompt-btn`), guidance to paste generated JSON blocks into **Dashboard → Propose Event → Paste JSON Block** (or PR to `raids.json`), and a primary **Download raids.json** (`#confirm-download-raids-json-btn`) button. Styled the modal in `style.css`, updated `documentation.md` (`v1.21.6`) and `learning.md`, and synced the session archive.
+</details>
+
+### 🤖 Assistant Response (Pre-Commit)
+> *(Will be replaced verbatim from `transcript_full.jsonl` on the next sync.)*
+
+Updated **Download raids.json** to open a **`raids.json` Template & AI Guide** modal with copyable AI prompt instructions before downloading.
+
+---
+
+## Turn 11
+
+### 👤 User
+> add a redirect link button inside "3. Add the generated block as a new event card" that redirects to directly open "Paste JSON Block", and another button that creates a PR for @[d:\GitHub\[oU1TS]\events\raids.json]
+
+### 🧠 AI Thinking
+<details><summary>Click to expand internal reasoning</summary>
+Confirmed the repository remote URL (`https://github.com/oU1TS/events.git`) and branch (`main`). Added two action buttons inside step 3 of `#raids-json-guide-modal` in `index.html`: `#open-paste-json-proposal-btn` (closes the guide modal and calls `appContext.openEventFormModal('create', null, 'json')` to open `#event-form-modal` directly in **Paste JSON Block** mode, prompting login if signed out) and an external **Create PR for raids.json** link pointing to `https://github.com/oU1TS/events/edit/main/raids.json`. Updated `openEventFormModal` in `app.js` to accept `initialInputMode`, styled `.json-guide-step-actions` in `style.css`, updated `documentation.md`, and synced the session archive.
+</details>
+
+### 🤖 Assistant Response (Pre-Commit)
+> *(Will be replaced verbatim from `transcript_full.jsonl` on the next sync.)*
+
+Added **Open Paste JSON Block** and **Create PR for raids.json** buttons inside step 3 of `#raids-json-guide-modal`.

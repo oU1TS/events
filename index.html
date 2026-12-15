@@ -369,9 +369,10 @@
                     <span id="toggle-past-raids-text">Unhide Past Raids</span>
                 </button>
 
-                <!-- Download raids.json Button -->
+                <!-- Download raids.json / AI Template Guide Button -->
                 <button id="download-raids-json-section-btn" class="btn btn-secondary"
-                    aria-label="Download raids.json dataset" title="Download active raids.json dataset">
+                    aria-label="Open raids.json AI template instructions and download modal"
+                    title="View AI template instructions &amp; download raids.json">
                     <svg class="btn-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                         stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
@@ -1943,6 +1944,86 @@
             <div id="handnotes-modal-list" class="handnotes-modal-list" role="list"></div>
             <div class="form-actions modal-footer-actions">
                 <button type="button" class="btn btn-secondary" data-close-modal="handnotes-modal">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 11. RAIDS.JSON AI TEMPLATE GUIDE & DOWNLOAD MODAL -->
+    <div id="raids-json-guide-modal" class="custom-modal" aria-hidden="true" role="dialog" aria-modal="true"
+        aria-labelledby="raids-json-guide-modal-title">
+        <div class="custom-modal-backdrop" data-close-modal="raids-json-guide-modal"></div>
+        <div class="custom-modal-content raids-json-guide-modal-content">
+            <div class="custom-modal-header">
+                <div class="modal-header-tag">
+                    <span class="auth-icon-badge" aria-hidden="true">🤖</span>
+                    <div>
+                        <h3 class="custom-modal-title" id="raids-json-guide-modal-title">raids.json Template &amp; AI Guide</h3>
+                        <p class="modal-sub-label">Alternative method for adding a new event card</p>
+                    </div>
+                </div>
+                <button class="custom-modal-close" data-close-modal="raids-json-guide-modal"
+                    aria-label="Close modal">&times;</button>
+            </div>
+
+            <div class="section-faq-body json-guide-body">
+                <div class="faq-item">
+                    <h4 class="faq-question">1. Download the template file</h4>
+                    <p class="faq-answer">Click <strong>Download raids.json</strong> below to get the active dataset. It acts as the exact schema template—showing required keys, valid categories, date formatting, optional <code>Links</code>, and nested <code>Sub_Events</code>.</p>
+                </div>
+
+                <div class="faq-item">
+                    <h4 class="faq-question">2. Ask an AI to generate a new JSON block</h4>
+                    <p class="faq-answer">Attach or paste a sample entry from <code>raids.json</code> into your AI assistant along with the event announcement/details and use the prompt below:</p>
+                    <div class="json-guide-prompt-box">
+                        <div class="json-guide-prompt-header">
+                            <span>Sample AI Prompt</span>
+                            <button type="button" id="copy-raids-ai-prompt-btn" class="btn btn-secondary btn-sm json-guide-copy-btn">Copy Prompt</button>
+                        </div>
+                        <pre id="raids-ai-prompt-text" class="json-guide-prompt-text">Using the attached raids.json as a strict template, generate ONE new JSON object for the event details below. Match the exact field names, key order, date format, and pick Type from the existing 9 categories (Hackathons, Contests, Conferences / Webinars, Congress, Bug Bounties / CTF, Expos / Fairs, Idea &amp; Bizcomps, Olympiad / Carnival, MUN / Diplomacy). Omit unknown optional fields instead of inventing data, and return only the JSON block.
+
+Event details:
+[Paste event announcement / link text here]</pre>
+                    </div>
+                </div>
+
+                <div class="faq-item">
+                    <h4 class="faq-question">3. Add the generated block as a new event card</h4>
+                    <p class="faq-answer">Open <strong>Login / Dashboard &rarr; Propose Event</strong>, switch to <strong>Paste JSON Block</strong> mode, paste the generated JSON object, confirm the syntax badge turns valid, and submit it for Admin/Moderator review (or open a Pull Request appending it to <code>raids.json</code> on GitHub).</p>
+                    <div class="json-guide-step-actions">
+                        <button type="button" id="open-paste-json-proposal-btn" class="btn btn-primary btn-sm">
+                            <span>Open Paste JSON Block</span>
+                            <svg class="btn-icon" width="14" height="14" viewBox="0 0 24 24" fill="none"
+                                stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"
+                                aria-hidden="true">
+                                <line x1="5" y1="12" x2="19" y2="12"></line>
+                                <polyline points="12 5 19 12 12 19"></polyline>
+                            </svg>
+                        </button>
+                        <a href="https://github.com/oU1TS/events/edit/main/raids.json" target="_blank"
+                            rel="noopener noreferrer" class="btn btn-secondary btn-sm">
+                            <span>Create PR for raids.json</span>
+                            <svg class="btn-icon" width="14" height="14" viewBox="0 0 24 24" fill="none"
+                                stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"
+                                aria-hidden="true">
+                                <line x1="7" y1="17" x2="17" y2="7"></line>
+                                <polyline points="7 7 17 7 17 17"></polyline>
+                            </svg>
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-actions modal-footer-actions">
+                <button type="button" class="btn btn-secondary" data-close-modal="raids-json-guide-modal">Close</button>
+                <button type="button" id="confirm-download-raids-json-btn" class="btn btn-primary">
+                    <svg class="btn-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                        <polyline points="7 10 12 15 17 10"></polyline>
+                        <line x1="12" y1="15" x2="12" y2="3"></line>
+                    </svg>
+                    <span>Download raids.json</span>
+                </button>
             </div>
         </div>
     </div>

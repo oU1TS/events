@@ -2632,10 +2632,74 @@ window.EventRaidersPages = (() => {
         }
     }
 
+    function openRaidsJsonGuideModal() {
+        if (typeof appContext.openModal === 'function') {
+            appContext.openModal('raids-json-guide-modal', { clearStack: true });
+        } else {
+            const modal = document.getElementById('raids-json-guide-modal');
+            if (modal) {
+                modal.classList.add('open');
+                modal.setAttribute('aria-hidden', 'false');
+            }
+        }
+    }
+
     function initPageDownloadButtons() {
         const downloadRaidsSectionBtn = document.getElementById('download-raids-json-section-btn');
         if (downloadRaidsSectionBtn) {
-            downloadRaidsSectionBtn.addEventListener('click', downloadRaidsJsonFile);
+            downloadRaidsSectionBtn.addEventListener('click', openRaidsJsonGuideModal);
+        }
+
+        const confirmDownloadRaidsBtn = document.getElementById('confirm-download-raids-json-btn');
+        if (confirmDownloadRaidsBtn) {
+            confirmDownloadRaidsBtn.addEventListener('click', downloadRaidsJsonFile);
+        }
+
+        const openPasteJsonBtn = document.getElementById('open-paste-json-proposal-btn');
+        if (openPasteJsonBtn) {
+            openPasteJsonBtn.addEventListener('click', () => {
+                const guideModal = document.getElementById('raids-json-guide-modal');
+                if (guideModal) {
+                    guideModal.classList.remove('open');
+                    guideModal.setAttribute('aria-hidden', 'true');
+                }
+                if (typeof appContext.openEventFormModal === 'function') {
+                    appContext.openEventFormModal('create', null, 'json');
+                }
+            });
+        }
+
+        const copyPromptBtn = document.getElementById('copy-raids-ai-prompt-btn');
+        if (copyPromptBtn) {
+            copyPromptBtn.addEventListener('click', () => {
+                const promptEl = document.getElementById('raids-ai-prompt-text');
+                const promptText = promptEl ? promptEl.textContent : '';
+                if (!promptText) return;
+                const origLabel = copyPromptBtn.textContent;
+                const showCopied = () => {
+                    copyPromptBtn.textContent = 'Copied!';
+                    setTimeout(() => { copyPromptBtn.textContent = origLabel; }, 1800);
+                };
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(promptText).then(showCopied).catch(() => {
+                        const ta = document.createElement('textarea');
+                        ta.value = promptText;
+                        document.body.appendChild(ta);
+                        ta.select();
+                        document.execCommand('copy');
+                        document.body.removeChild(ta);
+                        showCopied();
+                    });
+                } else {
+                    const ta = document.createElement('textarea');
+                    ta.value = promptText;
+                    document.body.appendChild(ta);
+                    ta.select();
+                    document.execCommand('copy');
+                    document.body.removeChild(ta);
+                    showCopied();
+                }
+            });
         }
 
         const downloadNotesSectionBtn = document.getElementById('download-notes-json-section-btn');

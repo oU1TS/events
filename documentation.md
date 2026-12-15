@@ -176,7 +176,12 @@ events/
 
 ## 4. Version History & Changelog
 
-### ✍️ v1.21.5 — Event Notes Author & Updater Attribution (Current)
+### 🤖 v1.21.6 — `raids.json` AI Template Guide & Download Modal (Current)
+* **Template Guide Modal (`index.html`, `pages.js`, `style.css`):**
+  * Updated `#download-raids-json-section-btn` to open `#raids-json-guide-modal` instead of triggering an immediate file download.
+  * Included step-by-step instructions explaining how to use `raids.json` as an AI template, a ready-to-copy sample AI prompt (`#copy-raids-ai-prompt-btn` / `#raids-ai-prompt-text`), an **Open Paste JSON Block** button (`#open-paste-json-proposal-btn`, calling `openEventFormModal('create', null, 'json')`), a **Create PR for raids.json** GitHub edit link (`https://github.com/oU1TS/events/edit/main/raids.json`), and the primary **Download raids.json** (`#confirm-download-raids-json-btn`) button.
+
+### ✍️ v1.21.5 — Event Notes Author & Updater Attribution
 * **YAML Front Matter (`doc/notes/*.md`):**
   * Added `added_by` and `added_by_role` (`Gaus Saraf Murady` / `Admin`) to all 7 active Markdown notes in `doc/notes/` (leaving `doc/notes/trash/` untouched), keeping initial notes free of `updated_by` fields until edited.
 * **Sticky Bottom-Left Attribution Box (`render.html`, `render.js`, `css/render.css`):**
