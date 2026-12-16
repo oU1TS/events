@@ -4,14 +4,14 @@ category: "MUN / Diplomacy"
 raid: 26
 date: "2026-12-11"
 venue: "University of Dhaka, Dhaka, Bangladesh"
-authors: ["b1tranger"]
-tags: ["tips", "insight"]
-writeup_count: 2
+authors: ["b1tranger", "Kakasi Hatake"]
+tags: ["tips", "insight", "Bangladesh Model UPR 2026", "Model UPR", "Human Rights", "UN Diplomacy", "Public Speaking", "Networking", "University of Dhaka", "UNICEF", "Simulation"]
+writeup_count: 3
 ---
 
 # Bangladesh Model Universal Periodic Review (BMUPR) 2026
 
-*Compiled automatically from 2 user writeup(s) by b1tranger.*
+*Compiled automatically from 3 user writeup(s) by b1tranger, Kakasi Hatake.*
 
 ---
 
@@ -217,3 +217,188 @@ quick cheat sheet of diplomatic phrases and recommendation templates tailored fo
 * **Cooperative / Moderate (Easier for SuRs to accept):** *Strengthen, Continue efforts to, Consider ratifying, Step up measures to, Enhance cooperation with.*
 
 Which role or country have you been assigned for BMUPR 2026?
+
+---
+
+## Surviving Bangladesh Model UPR 2026: A CSE Student's experience
+*Author: **Kakasi Hatake** (General) • Date: 2026-12-15 • Tags: Bangladesh Model UPR 2026, Model UPR, Human Rights, UN Diplomacy, Public Speaking, Networking, University of Dhaka, UNICEF, Simulation*
+
+My Experience at Bangladesh Model UPR 2026
+
+When I first registered for Bangladesh Model UPR 2026, I honestly had no idea what I had just signed up for. I knew it was related to human rights and the United Nations, but if you had asked me what UPR actually meant before joining, I would've probably started buffering like a YouTube video on 2G internet.
+
+Day 1 – "Okay... this is actually a big deal."
+
+The first day was held at the UN Building in Dhaka, and that's when reality kicked in.
+
+There were speakers from the Government of Bangladesh, the University of Dhaka, UNICEF, UNDP, OHCHR and many other organizations. Seeing so many respected people in one place made me realize that this wasn't just another university event where you attend, collect a certificate and disappear.
+
+The sessions were mostly about introducing the Universal Periodic Review, explaining how the whole process works, why it matters, and what we would be doing over the next few days.
+
+There was also a Q&A session where participants got to ask questions directly to the speakers. It was honestly interesting listening to people who actually work in these fields.
+
+Since there wasn't any simulation that day, everyone was relaxed. It naturally became a networking day. I met students from different universities, exchanged contacts and had conversations with people I would've probably never met otherwise.
+
+Also...
+
+Free breakfast and lunch.
+
+As university students, we all know that's already a solid reason to attend.
+
+The Night Before the Battle
+
+On the night of 12 December, we had an online briefing explaining how the simulation would actually work.
+
+They carefully explained the responsibilities of delegates, CSOs, reviewing countries, recommendations, negotiations—basically everything we needed to survive the next day.
+
+They also reminded us to be careful with AI while writing our reports and not to exceed the allowed AI percentage.
+
+Then...
+
+I looked at the shared screen.
+
+There was a Claude tab sitting there peacefully.
+
+Now, I'm not saying they were using it. Maybe it was just left open. Maybe it was helping organize the session. Who knows?
+
+But the irony was so perfect that I almost laughed out loud.
+
+Day 2 – Reality Hits Hard
+
+This was the day we actually performed the simulation.
+
+I represented Ecuador as the State under Review.
+
+The first task was an eight-minute presentation based on my national report.
+
+Surprisingly...
+
+The presentation went pretty well.
+
+I was sitting there thinking,
+
+"Hey... maybe I'm actually doing decent."
+
+Then the Q&A session started.
+
+The Universe looked at my confidence and said,
+
+"That's enough of that."
+
+The reviewing countries started asking questions.
+
+As a CSE student, I'm used to hearing words like pointer, recursion, segmentation fault and syntax error.
+
+Instead, I was suddenly hearing beautifully crafted diplomatic English with vocabulary that probably has its own passport.
+
+Half of the time my brain was busy translating the question before even thinking about the answer.
+
+Some questions I managed to answer.
+
+Some answers were... shorter than expected.
+
+And for a couple of questions...
+
+I just stood there thinking,
+
+"I know English.
+
+I promise I know English.
+
+Just... not this version."
+
+So yes.
+
+I got cooked.
+
+Not lightly grilled.
+
+Not medium rare.
+
+Absolutely cooked.
+
+But honestly?
+
+I'm glad it happened.
+
+Because that's exactly how you realize what you need to improve.
+
+The best part was that once the session ended, everyone became incredibly friendly. The same people who had just grilled me five minutes earlier were now joking around, chatting, exchanging phone numbers and taking pictures together.
+
+Turns out diplomacy inside the room doesn't stop people from being awesome outside it.
+
+And yes...
+
+Breakfast, lunch and dinner were provided that day.
+
+The dinner at the IBA canteen deserves its own appreciation paragraph.
+
+After getting grilled for two hours, getting actual grilled food felt like character development.
+
+Day 3 – Uno Reverse Card
+
+The final day was different.
+
+This time I wasn't defending a country.
+
+I became one of the reviewing countries.
+
+Now it was my turn to ask questions.
+
+Watching other delegates answer taught me even more than giving my own presentation.
+
+Some participants were incredibly well prepared. Their confidence, vocabulary and ability to answer difficult questions without panicking honestly impressed me.
+
+Meanwhile I was sitting there thinking,
+
+"So THAT'S how you're supposed to answer."
+
+Instead of feeling discouraged, it actually motivated me.
+
+It made me realize that public speaking is just another skill.
+
+Just like programming.
+
+The first program usually prints errors.
+
+The second one prints fewer errors.
+
+Eventually...
+
+Hopefully...
+
+It compiles.
+
+Closing Ceremony
+
+The event ended with the closing ceremony and prize giving.
+
+Did I win anything?
+
+No.
+
+Did I survive?
+
+Barely.
+
+Was it worth it?
+
+Absolutely.
+
+I came here thinking I would just learn about human rights.
+
+Instead, I learned how international reviews work, how diplomacy functions, how important communication skills are, how to answer unexpected questions under pressure, and how much I still have to improve.
+
+I also made new friends, built some great connections, met people from different universities and had conversations I'll probably remember for a long time.
+
+Looking back, Bangladesh Model UPR 2026 was one of the best learning experiences I've had outside the classroom.
+
+Next time I'll definitely join again.
+
+Just...
+
+Maybe with a bigger vocabulary and a little less confidence before the Q&A session.
+
+Because apparently confidence has a natural enemy...
+
+Reviewing countries.
