@@ -1,10 +1,25 @@
 [
   {
+    "id": "writeups-raid-28",
+    "title": "Youth Converge 2026 – Skill Festival — Writeups",
+    "category": "Community Writeups",
+    "description": "1 temporary writeup contributed by b1tranger.",
+    "writeupsFile": "doc/writeups/raid-28.md",
+    "raidNum": 28,
+    "tags": [
+      "Olympiad / Carnival",
+      "details"
+    ],
+    "lastUpdated": "2026-12-16",
+    "lastWriteupAt": "2026-12-16T18:16:01.835Z",
+    "writeupCount": 1,
+    "source": "writeups"
+  },
+  {
     "id": "writeups-raid-26",
     "title": "Bangladesh Model Universal Periodic Review (BMUPR) 2026 — Writeups",
     "category": "Community Writeups",
     "description": "3 temporary writeups contributed by b1tranger, Kakasi Hatake.",
-    "file": "doc/notes/BDUPR2026.md",
     "writeupsFile": "doc/writeups/raid-26.md",
     "handnote": [
       "doc/notes/handnotes/Bangladesh Model UPR 2026/Key Notes and Insights - Training Session - Marzuka.pdf",
