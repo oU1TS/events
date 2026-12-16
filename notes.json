@@ -40,6 +40,31 @@
     "source": "writeups"
   },
   {
+    "id": "bmupr-2026",
+    "title": "Bangladesh Model UPR (BMUPR) 2026 Delegation Notes",
+    "category": "Diplomacy Notes",
+    "description": "Archival delegation notes, 7-step UPR simulation timeline, UK National Report reference model, and preparation guide from the First Bangladesh Model Universal Periodic Review (BMUPR) 2026.",
+    "file": "doc/notes/BDUPR2026.md",
+    "handnote": [
+      "doc/notes/handnotes/Bangladesh Model UPR 2026/Key Notes and Insights - Training Session - Marzuka.pdf",
+      "doc/notes/handnotes/Bangladesh Model UPR 2026/UK_National_Report_WG06_Kazi_Marzuka_Iffat.pdf",
+      "doc/notes/handnotes/Bangladesh Model UPR 2026/Model_UPR_2026_Experiences_Kazi Marzuka Iffat.pdf",
+      "doc/notes/handnotes/Bangladesh Model UPR 2026/Model_UPR_2026_Experiences_Mahbubur Rahman Monmoy.pdf"
+    ],
+    "raidNum": 26,
+    "tags": [
+      "MUN / Diplomacy",
+      "Model UPR",
+      "Human Rights",
+      "Delegation Notes",
+      "UNYSAB",
+      "DIGLab"
+    ],
+    "lastUpdated": "2026-12-16",
+    "lastWriteupAt": "2026-12-07T12:43:28.526Z",
+    "writeupCount": 2
+  },
+  {
     "id": "writeups-raid-23",
     "title": "GDG Dhaka DevFest 2026 — Writeups",
     "category": "Community Writeups",

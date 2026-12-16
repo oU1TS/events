@@ -766,18 +766,24 @@ window.EventRaidersPages = (() => {
             const raidWriteups = raidNum ? (writeupsByRaid[raidNum] || []) : [];
 
             // If this is a git-synced writeup card and live Supabase writeups are loaded,
-            // skip stale synced cards whose writeups were all deleted, or refresh description/tags.
+            // skip stale synced cards whose writeups were all deleted (unless an official note file is linked),
+            // or refresh description/tags.
+            const hasOfficialNoteFile = Boolean(
+                note.file && !String(note.file).toLowerCase().startsWith('doc/writeups/')
+            );
             let effectiveNote = note;
             if (note.source === 'writeups' && hasLoadedWriteups) {
-                if (raidWriteups.length === 0) {
+                if (raidWriteups.length === 0 && !hasOfficialNoteFile) {
                     return;
                 }
-                const authors = [...new Set(raidWriteups.map(w => w.author_name).filter(Boolean))];
-                const authorSummary = authors.length > 0 ? authors.join(', ') : 'community contributors';
-                effectiveNote = {
-                    ...note,
-                    description: `${raidWriteups.length} temporary writeup${raidWriteups.length === 1 ? '' : 's'} contributed by ${authorSummary}.`
-                };
+                if (!hasOfficialNoteFile) {
+                    const authors = [...new Set(raidWriteups.map(w => w.author_name).filter(Boolean))];
+                    const authorSummary = authors.length > 0 ? authors.join(', ') : 'community contributors';
+                    effectiveNote = {
+                        ...note,
+                        description: `${raidWriteups.length} temporary writeup${raidWriteups.length === 1 ? '' : 's'} contributed by ${authorSummary}.`
+                    };
+                }
             }
 
             if (raidNum) renderedRaidNums.add(raidNum);
@@ -910,9 +916,9 @@ window.EventRaidersPages = (() => {
             actionContainer.style.flexWrap = 'wrap';
 
             // Link to the rendered official markdown notes (never auto-link doc/writeups/ as "View Notes")
-            const isOfficialNoteFile = note.file
-                && note.source !== 'writeups'
-                && !String(note.file).toLowerCase().startsWith('doc/writeups/');
+            const isOfficialNoteFile = Boolean(
+                note.file && !String(note.file).toLowerCase().startsWith('doc/writeups/')
+            );
             if (isOfficialNoteFile) {
                 const notesLink = document.createElement('a');
                 notesLink.className = 'raid-link';

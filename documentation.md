@@ -176,7 +176,12 @@ events/
 
 ## 4. Version History & Changelog
 
-### 🤖 v1.21.6 — `raids.json` AI Template Guide & Download Modal (Current)
+### 📝 v1.21.7 — Canonical BMUPR 2026 Note & Official Note File Rendering Fix (Current)
+* **Fixes & Updates:**
+  * Promoted the Raid #26 (`BMUPR 2026`) entry in [`notes.json`](notes.json) from a temporary `source: "writeups"` placeholder to a canonical official note (`id: "bmupr-2026"`, `file: "doc/notes/BDUPR2026.md"`), preserving its 4 linked handnotes and community writeups count so [`sync-writeups-to-git.js`](.github/scripts/sync-writeups-to-git.js) does not overwrite it.
+  * Updated `renderEventNotes` in [`pages.js`](pages.js) so any note entry with an explicit non-writeup `file` (`doc/notes/*.md`) renders its **View Notes** button and is not suppressed even if `source: "writeups"` is present.
+
+### 🤖 v1.21.6 — `raids.json` AI Template Guide & Download Modal
 * **Template Guide Modal (`index.html`, `pages.js`, `style.css`):**
   * Updated `#download-raids-json-section-btn` to open `#raids-json-guide-modal` instead of triggering an immediate file download.
   * Included step-by-step instructions explaining how to use `raids.json` as an AI template, a ready-to-copy sample AI prompt (`#copy-raids-ai-prompt-btn` / `#raids-ai-prompt-text`), an **Open Paste JSON Block** button (`#open-paste-json-proposal-btn`, calling `openEventFormModal('create', null, 'json')`), a **Create PR for raids.json** GitHub edit link (`https://github.com/oU1TS/events/edit/main/raids.json`), and the primary **Download raids.json** (`#confirm-download-raids-json-btn`) button.
