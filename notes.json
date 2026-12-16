@@ -1,34 +1,12 @@
 [
   {
-    "id": "writeups-raid-26",
-    "title": "Bangladesh Model Universal Periodic Review (BMUPR) 2026 — Writeups",
-    "category": "Community Writeups",
-    "description": "3 temporary writeups contributed by b1tranger, Kakasi Hatake.",
-    "writeupsFile": "doc/writeups/raid-26.md",
-    "handnote": [
-      "doc/notes/handnotes/Bangladesh Model UPR 2026/Key Notes and Insights - Training Session - Marzuka.pdf",
-      "doc/notes/handnotes/Bangladesh Model UPR 2026/UK_National_Report_WG06_Kazi_Marzuka_Iffat.pdf"
-    ],
-    "raidNum": 26,
-    "tags": [
-      "MUN / Diplomacy",
-      "tips",
-      "insight",
-      "Bangladesh Model UPR 2026",
-      "Model UPR",
-      "Human Rights"
-    ],
-    "lastUpdated": "2026-12-15",
-    "lastWriteupAt": "2026-12-15T19:50:29.115Z",
-    "writeupCount": 3,
-    "source": "writeups"
-  },
-  {
     "id": "writeups-raid-31",
     "title": "BCS ICT Fest 2026 — Writeups",
     "category": "Community Writeups",
     "description": "1 temporary writeup contributed by Paradox.",
+    "file": "",
     "writeupsFile": "doc/writeups/raid-31.md",
+    "handnote": "",
     "raidNum": 31,
     "tags": [
       "Olympiad / Carnival",
@@ -40,36 +18,35 @@
     "source": "writeups"
   },
   {
-    "id": "bmupr-2026",
-    "title": "Bangladesh Model UPR (BMUPR) 2026 Delegation Notes",
-    "category": "Diplomacy Notes",
-    "description": "Archival delegation notes, 7-step UPR simulation timeline, UK National Report reference model, and preparation guide from the First Bangladesh Model Universal Periodic Review (BMUPR) 2026.",
+    "id": "writeups-raid-26",
+    "title": "Bangladesh Model Universal Periodic Review (BMUPR) 2026 — Writeups",
+    "category": "Community Writeups",
+    "description": "2 temporary writeups contributed by b1tranger.",
     "file": "doc/notes/BDUPR2026.md",
+    "writeupsFile": "doc/writeups/raid-26.md",
     "handnote": [
       "doc/notes/handnotes/Bangladesh Model UPR 2026/Key Notes and Insights - Training Session - Marzuka.pdf",
-      "doc/notes/handnotes/Bangladesh Model UPR 2026/UK_National_Report_WG06_Kazi_Marzuka_Iffat.pdf",
-      "doc/notes/handnotes/Bangladesh Model UPR 2026/Model_UPR_2026_Experiences_Kazi Marzuka Iffat.pdf",
-      "doc/notes/handnotes/Bangladesh Model UPR 2026/Model_UPR_2026_Experiences_Mahbubur Rahman Monmoy.pdf"
+      "doc/notes/handnotes/Bangladesh Model UPR 2026/UK_National_Report_WG06_Kazi_Marzuka_Iffat.pdf"
     ],
     "raidNum": 26,
     "tags": [
       "MUN / Diplomacy",
-      "Model UPR",
-      "Human Rights",
-      "Delegation Notes",
-      "UNYSAB",
-      "DIGLab"
+      "tips",
+      "insight"
     ],
-    "lastUpdated": "2026-12-16",
+    "lastUpdated": "2026-12-07",
     "lastWriteupAt": "2026-12-07T12:43:28.526Z",
-    "writeupCount": 2
+    "writeupCount": 2,
+    "source": "writeups"
   },
   {
     "id": "writeups-raid-23",
     "title": "GDG Dhaka DevFest 2026 — Writeups",
     "category": "Community Writeups",
     "description": "3 temporary writeups contributed by Md. Siam, MD. Nahin, Raihana Lashkar.",
+    "file": "",
     "writeupsFile": "doc/writeups/raid-23.md",
+    "handnote": "",
     "raidNum": 23,
     "tags": [
       "Conferences / Webinars"
@@ -85,6 +62,7 @@
     "category": "Olympiad Notes",
     "description": "Delegation notes, problem breakdown, audio logs, BRACU venue observations, and keynote takeaways by Prof. Mohammad Kaykobad from the 17th National Undergraduate Mathematics Olympiad 2026.",
     "file": "doc/notes/numo26.md",
+    "writeupsFile": "",
     "handnote": [
       "doc/files/NUMO/Question_NUMO 2026 Final Round.pdf",
       "doc/files/NUMO/Question_NUMO 2026 Selection Round.pdf",
@@ -100,8 +78,9 @@
       "BRACU"
     ],
     "lastUpdated": "2026-11-06",
+    "lastWriteupAt": "2026-12-03T15:26:30.083Z",
     "writeupCount": 1,
-    "lastWriteupAt": "2026-12-03T15:26:30.083Z"
+    "source": ""
   },
   {
     "id": "touch-grass-2026",
@@ -109,6 +88,8 @@
     "category": "Community Notes",
     "description": "oU1TS and Penguins_Cafe_UITS delegation notes from Touch Grass: The Penguins Club 9th Birthday Party at Justice Shahabuddin Ahmed Park, covering FOSS & Linux community-building insights, embedded systems, CKA/CKAD, and TPC collaboration.",
     "file": "doc/notes/touchGrass26.md",
+    "writeupsFile": "",
+    "handnote": "",
     "raidNum": 25,
     "tags": [
       "FOSS",
@@ -118,7 +99,10 @@
       "Delegation Notes",
       "Penguins Cafe"
     ],
-    "lastUpdated": "2026-11-26"
+    "lastUpdated": "2026-11-26",
+    "lastWriteupAt": "",
+    "writeupCount": "",
+    "source": ""
   },
   {
     "id": "marxcellence-2026",
@@ -126,6 +110,8 @@
     "category": "Competition Notes",
     "description": "Delegation notes, workshop takeaways, digital marketing case studies (eRin & Dhaka Bank), and competition realizations from NSU MarXcellence 2026.",
     "file": "doc/notes/MarXcellence-2026.md",
+    "writeupsFile": "",
+    "handnote": "",
     "raidNum": 3,
     "tags": [
       "Business",
@@ -133,7 +119,10 @@
       "Case Study",
       "Delegation Notes"
     ],
-    "lastUpdated": "2026-07-16"
+    "lastUpdated": "2026-07-16",
+    "lastWriteupAt": "",
+    "writeupCount": "",
+    "source": ""
   },
   {
     "id": "amd-dev-hackathon-2026",
@@ -141,6 +130,8 @@
     "category": "Hackathon Notes",
     "description": "Hands-on AI hackathon building autonomous AI agents on AMD GPUs using AMD AI Developer Cloud, ROCm, and Fireworks AI API. Includes strategic insights and tutorials.",
     "file": "doc/notes/amd-dev-hackathon-2026.md",
+    "writeupsFile": "",
+    "handnote": "",
     "raidNum": 2,
     "tags": [
       "Hackathons",
@@ -149,7 +140,10 @@
       "ROCm",
       "Delegation Notes"
     ],
-    "lastUpdated": "2026-07-11"
+    "lastUpdated": "2026-07-11",
+    "lastWriteupAt": "",
+    "writeupCount": "",
+    "source": ""
   },
   {
     "id": "phoenix-summit-2026",
@@ -157,6 +151,8 @@
     "category": "Conference Notes",
     "description": "UITS Event Raiders delegation notes, safety guidelines, industry senior advice (Rezwan bhai), and technical session highlights covering cybersecurity, Blue/Red teaming, and Wazuh detection.",
     "file": "doc/notes/phoenix-summit-2026.md",
+    "writeupsFile": "",
+    "handnote": "",
     "raidNum": 1,
     "tags": [
       "Cybersecurity",
@@ -166,6 +162,9 @@
       "Delegation Notes",
       "Career Advice"
     ],
-    "lastUpdated": "2026-06-27"
+    "lastUpdated": "2026-06-27",
+    "lastWriteupAt": "",
+    "writeupCount": "",
+    "source": ""
   }
 ]

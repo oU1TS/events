@@ -49,3 +49,26 @@ fix(notes): promote BMUPR 2026 note to canonical entry and allow official file r
 - Update pages.js renderEventNotes to render View Notes for any non-writeup file path
 - Update documentation.md (v1.21.7), learning.md, and doc/prompts/32. Fix BMUPR Note Rendering/
 ```
+
+---
+
+## Turn 2
+
+### 👤 User
+revise @[d:\GitHub\[oU1TS]\events\notes.json] with keeping all variables in every block. The empty variables will just have empty "" instead of not having the variable at all
+
+## Turn 3
+
+### 👤 User
+continue
+
+### 🤖 Assistant Response (Pre-Commit)
+*(Captured prior to final turn flush; will be replaced verbatim from `transcript_full.jsonl` on next sync.)*
+
+Updated [notes.json](file:///d:/GitHub/%5BoU1TS%5D/events/notes.json) so that all 8 entries share the exact same 13-key schema, with any unused/empty fields set to `""`:
+
+`id`, `title`, `category`, `description`, `file`, `writeupsFile`, `handnote`, `raidNum`, `tags`, `lastUpdated`, `lastWriteupAt`, `writeupCount`, `source`
+
+### Verification
+- Validated [notes.json](file:///d:/GitHub/%5BoU1TS%5D/events/notes.json) with PowerShell `ConvertFrom-Json`: `Entries: 8; Unique key schemas: 1`.
+- Confirmed in [pages.js](file:///d:/GitHub/%5BoU1TS%5D/events/pages.js) that `""` values for `file`, `writeupsFile`, `handnote`, `lastWriteupAt`, `writeupCount`, and `source` are safely treated as empty/falsy.
