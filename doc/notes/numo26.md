@@ -121,3 +121,15 @@ Transcripts: [NUMO26 - Closing Ceremony Part 1](<doc/notes/transcripts/NUMO26 - 
 * **Rest & Recovery:** Ensure ample sleep before high-focus academic events.
 * **Networking & Communication:** Work on active communication skills, breathing techniques, and delivering greetings smoothly.
 * **Mindset:** Maintain high enthusiasm and sharp observation in academic environments.
+
+
+---
+
+## References & Related Links
+
+* **Event Card:** [Raid #22: 17th National Undergraduate Mathematics Olympiad 2026](index.html#raid-22)
+* **Writeups:** [Community Writeups (Raid #22)](../writeups/raid-22.md)
+* **Handnotes:**
+  * [Question — NUMO 2026 Final Round (PDF)](doc/files/NUMO/Question_NUMO%202026%20Final%20Round.pdf)
+  * [Question — NUMO 2026 Selection Round (PDF)](doc/files/NUMO/Question_NUMO%202026%20Selection%20Round.pdf)
+  * [Question Bank for NUMO 2019 (PDF)](doc/files/NUMO/Question-bank-for-NUMO-2019.pdf)

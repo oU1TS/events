@@ -72,3 +72,25 @@ Updated [notes.json](file:///d:/GitHub/%5BoU1TS%5D/events/notes.json) so that al
 ### Verification
 - Validated [notes.json](file:///d:/GitHub/%5BoU1TS%5D/events/notes.json) with PowerShell `ConvertFrom-Json`: `Entries: 8; Unique key schemas: 1`.
 - Confirmed in [pages.js](file:///d:/GitHub/%5BoU1TS%5D/events/pages.js) that `""` values for `file`, `writeupsFile`, `handnote`, `lastWriteupAt`, `writeupCount`, and `source` are safely treated as empty/falsy.
+
+---
+
+## Turn 4
+
+### 👤 User
+add handnote and writeup links at the bottom of each note as reference in @[d:\GitHub\[oU1TS]\events\doc\notes] following @[d:\GitHub\[oU1TS]\events\notes.json] @[d:\GitHub\[oU1TS]\events\raids.json] . link the event cards as well.
+
+### 🤖 Assistant Response (Pre-Commit)
+*(Captured prior to final turn flush; will be replaced verbatim from `transcript_full.jsonl` on next sync.)*
+
+Added a `## References & Related Links` section at the bottom of each official event note in `doc/notes/`, linking the corresponding **Event Card** (from `raids.json`), **Community Writeups** (where present in `doc/writeups/`), and **Handnotes** (from `notes.json`):
+
+- **[BDUPR2026.md](file:///d:/GitHub/%5BoU1TS%5D/events/doc/notes/BDUPR2026.md)**: Linked Raid #26 (`index.html#raid-26`), `../writeups/raid-26.md`, and all 4 BMUPR 2026 handnote PDFs.
+- **[numo26.md](file:///d:/GitHub/%5BoU1TS%5D/events/doc/notes/numo26.md)**: Linked Raid #22 (`index.html#raid-22`), `../writeups/raid-22.md`, and all 3 NUMO handnote/question-bank PDFs.
+- **[touchGrass26.md](file:///d:/GitHub/%5BoU1TS%5D/events/doc/notes/touchGrass26.md)**: Linked Raid #24 (`index.html#raid-24`, *Touch Grass: The Penguins Club 9th Birthday Party* in `raids.json`).
+- **[MarXcellence-2026.md](file:///d:/GitHub/%5BoU1TS%5D/events/doc/notes/MarXcellence-2026.md)**: Linked Raid #3 (`index.html#raid-3`).
+- **[amd-dev-hackathon-2026.md](file:///d:/GitHub/%5BoU1TS%5D/events/doc/notes/amd-dev-hackathon-2026.md)**: Linked Raid #2 (`index.html#raid-2`).
+- **[phoenix-summit-2026.md](file:///d:/GitHub/%5BoU1TS%5D/events/doc/notes/phoenix-summit-2026.md)**: Linked Raid #1 (`index.html#raid-1`).
+
+### Verification
+- Verified all 9 linked handnote PDFs and `doc/writeups/raid-*.md` files exist on disk (`Checked 9 files. Missing: 0`).

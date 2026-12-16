@@ -89,3 +89,10 @@ Check the Event Schedule tab — the deadline is always up to date and shown in 
 
 For general lablab.ai submission guidance, please visit [Submission Guidelines](https://lablab.ai/ai-articles/hackathon-guidelines).
 
+
+
+---
+
+## References & Related Links
+
+* **Event Card:** [Raid #2: AMD Developer Hackathon: ACT II](index.html#raid-2)

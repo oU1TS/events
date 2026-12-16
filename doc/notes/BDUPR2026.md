@@ -235,3 +235,16 @@ Your score doesn't just depend on how well you defend your own country—it also
 * **Carry physical backups:** Always bring a printed hard copy of your National Report, a notebook, and a pen into the committee room so you aren't stranded if laptops die or Wi-Fi drops.
 
 * **Break the ice early:** Introduce yourself to fellow delegates and CSOs during breaks on Day 1. Once you realize everyone is friendly outside the committee room, speaking in front of them becomes ten times easier.
+
+
+---
+
+## References & Related Links
+
+* **Event Card:** [Raid #26: Bangladesh Model Universal Periodic Review (BMUPR) 2026](index.html#raid-26)
+* **Writeups:** [Community Writeups (Raid #26)](../writeups/raid-26.md)
+* **Handnotes:**
+  * [Key Notes and Insights - Training Session - Marzuka (PDF)](doc/notes/handnotes/Bangladesh%20Model%20UPR%202026/Key%20Notes%20and%20Insights%20-%20Training%20Session%20-%20Marzuka.pdf)
+  * [UK National Report (WG06) - Kazi Marzuka Iffat (PDF)](doc/notes/handnotes/Bangladesh%20Model%20UPR%202026/UK_National_Report_WG06_Kazi_Marzuka_Iffat.pdf)
+  * [Model UPR 2026 Experiences - Kazi Marzuka Iffat (PDF)](doc/notes/handnotes/Bangladesh%20Model%20UPR%202026/Model_UPR_2026_Experiences_Kazi%20Marzuka%20Iffat.pdf)
+  * [Model UPR 2026 Experiences - Mahbubur Rahman Monmoy (PDF)](doc/notes/handnotes/Bangladesh%20Model%20UPR%202026/Model_UPR_2026_Experiences_Mahbubur%20Rahman%20Monmoy.pdf)

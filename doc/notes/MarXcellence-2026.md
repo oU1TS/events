@@ -50,3 +50,10 @@ Ridaun:
 b1tranger:
 - Team Centaurs, the Champions of BizNation 2.0 ~ IUT Career and Business Society - IUT CBS | [link](https://www.facebook.com/reel/1691387458851155) / [mirror](https://drive.google.com/open?id=1YufKl6e8BAbjLpstLSKqbJIyravx8Mir&usp=drive_fs)
 - AI Chat: [example-1](https://drive.google.com/open?id=1xAGd2ehxU-opQIFWLJzxMiYATj0Munmp&usp=drive_fs) / [mirror](https://github.com/user-attachments/files/29756439/example-1_digital.marketing.case.competition.pdf) | [Terms](https://drive.google.com/open?id=1TGwP7sc50hHFTGCz2rHnU7bS8nt57var&usp=drive_fs) / [mirror](https://github.com/user-attachments/files/29906298/Business.Case.Competitions.Terms_GEMINI.pdf)
+
+
+---
+
+## References & Related Links
+
+* **Event Card:** [Raid #3: MarXcellence 2026 (International Inter-University Digital Marketing Case Competition)](index.html#raid-3)

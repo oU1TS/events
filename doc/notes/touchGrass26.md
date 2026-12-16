@@ -149,3 +149,10 @@ This is @b1tranger and @fazlerabbi37
 A successful delegation by: @b1tranger and @RedHat_Saif_800 
 
 ![](https://res.cloudinary.com/b1tranger/image/upload/v1795868752/penguinified_2_ylbpz0.webp)
+
+
+---
+
+## References & Related Links
+
+* **Event Card:** [Raid #24: Touch Grass: The Penguins Club 9th Birthday Party](index.html#raid-24)

@@ -186,3 +186,8 @@ Deploying a scalable, context-aware SIEM ecosystem requires balancing ingestion 
 
 
 ---
+
+
+## References & Related Links
+
+* **Event Card:** [Raid #1: Phoenix Summit 2026](index.html#raid-1)
