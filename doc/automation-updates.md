@@ -4,6 +4,7 @@
 
 | Timestamp (UTC) | Triggered By | Workflow / Event | Modified Files | Commit |
 | :--- | :--- | :--- | :--- | :--- |
+| 2026-12-24 22:29 UTC | Scheduled Sync (GitHub Actions) | Sync User Writeups | `tracker.json` | [`333b8b8`](https://github.com/oU1TS/events/commit/333b8b8512e93508fdc23546853d7170d510edbc) |
 | 2026-12-24 22:20 UTC | Scheduled Sync (GitHub Actions) | Sync Approved Raids | `feed.xml`, `tracker.json` | [`73affe8`](https://github.com/oU1TS/events/commit/73affe8df45959acdb206e1933f98fc20e0e86f7) |
 | 2026-12-24 13:14 UTC | Scheduled Sync (GitHub Actions) | Sync User Writeups | `tracker.json` | [`10cc911`](https://github.com/oU1TS/events/commit/10cc9111ab229622d2936bf6fb8a3b9e4f770c97) |
 | 2026-12-24 12:57 UTC | Scheduled Sync (GitHub Actions) | Sync Approved Raids | `feed.xml`, `tracker.json` | [`78a3851`](https://github.com/oU1TS/events/commit/78a3851b2daf89e36ee6a3317d7855d5d50ed767) |
@@ -103,4 +104,3 @@
 | 2026-12-06 11:41 UTC | b1tranger (GitHub) | Sync Approved Raids | `feed.xml` | [`492e94d`](https://github.com/oU1TS/events/commit/492e94de46ef0c1dd65e8273001b6622a893e515) |
 | 2026-12-06 11:31 UTC | b1tranger (GitHub) | Sync Approved Raids | `feed.xml` | [`5b5ee24`](https://github.com/oU1TS/events/commit/5b5ee244a7efc666196db45b0307f250eb7d5df7) |
 | 2026-12-06 11:10 UTC | b1tranger (GitHub) | Sync Approved Raids | `feed.xml` | [`7df0c52`](https://github.com/oU1TS/events/commit/7df0c527952665026b308e72dad382c50002d2a5) |
-| 2026-12-06 04:52 UTC | Scheduled Sync (GitHub Actions) | Sync Approved Raids | `feed.xml` | [`075a8bc`](https://github.com/oU1TS/events/commit/075a8bc23552abe9e35f6b5b19e28b76be210e11) |
