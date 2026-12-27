@@ -5,7 +5,7 @@
     <link>https://ou1ts.github.io/events/</link>
     <description>Live feed of active tech contests, hackathons, olympiads, and symposiums for UITS students.</description>
     <language>en-us</language>
-    <lastBuildDate>Sat, 26 Dec 2026 21:13:25 GMT</lastBuildDate>
+    <lastBuildDate>Sun, 27 Dec 2026 03:27:23 GMT</lastBuildDate>
     <atom:link href="https://ou1ts.github.io/events/feed.xml" rel="self" type="application/rss+xml" />
 
     <item>
@@ -74,23 +74,6 @@
       <h4>Sub-Events:</h4><ul><li><strong>Technical Sessions &amp; Codelabs:</strong> Deep-dive talks, workshops, and community networking focused on Google Cloud, Gemini/AI integration, mobile engineering, and modern web architectures.</li></ul>
       <h4>Related Links:</h4><ul><li><a href="https://gdgdhaka.org/">Organizer Site</a></li><li><a href="https://gdgdhaka.org/rsvp/gdg-dhaka-devfest-2026">RSVP / Event Portal</a></li></ul>
       <p><a href="https://ou1ts.github.io/events/raids/23.html">View Full Raid on UITS Event Raiders &rarr;</a></p>]]></description>
-    </item>
-
-    <item>
-      <title><![CDATA[[Congress] International AI Builders Congress 2026]]></title>
-      <link>https://ou1ts.github.io/events/raids/4.html</link>
-      <guid isPermaLink="false">uits-raid-4</guid>
-      <pubDate>Tue, 30 Jun 2026 00:00:00 GMT</pubDate>
-      <category><![CDATA[Congress]]></category>
-      <description><![CDATA[<p><strong>Category:</strong> Congress</p>
-      <p><strong>Date:</strong> June 30 — December 26, 2026</p>
-      <p><strong>Registration Deadline:</strong> 2026-06-29</p>
-      <p><strong>Venue:</strong> Daffodil International University, Ashulia Campus, Dhaka, Bangladesh</p>
-      <p><strong>Fee:</strong> Free / Variable based on journey tracks</p>
-      <p><strong>Details:</strong> Hosted by CloudCamp Bangladesh, the International AI Builders Congress 2026 is a premier structural execution platform designed to transition developers, innovators, and students from localized prototypes into production-grade global solutions. The comprehensive initiative focuses on key application scopes including product building, economic development, and job creation by bridging the gap between local talent and Non-Resident Bangladeshi (NRB) technology practitioners.</p>
-      <h4>Sub-Events:</h4><ul><li><strong>Program Schedule:</strong> Spans a multi-month structural continuum starting from onboarding sessions, routine technical check-ins, validation sprints, and interactive global mentorship labs, culminating in an expansive physical global gathering on December 26, 2026 (7:00 AM – 7:30 PM).</li><li><strong>Domains &amp; Challenges:</strong> Features structured development tasks running across 10 strategic technical domains and 50 global grand challenges. Highlighted areas focus on shipping secure, responsible, and enterprise-grade tools across healthcare, finance, legal networks, climate intelligence, agricultural modeling, civic frameworks, commerce, and fundamental AI infrastructure.</li><li><strong>Judging Criteria:</strong> Solutions undergo strict evaluation across core metrics: Innovation &amp; Originality (20%), Technical Execution &amp; Structural Integrity (20%), Business Model &amp; Global Sustainability Pathways (20%), alongside Measurable Real-World Impact &amp; Ethical Compliance Protocols (20%).</li><li><strong>Phases &amp; Stages:</strong> Divided into progressive execution horizons: Phase 1 maps initial team configuration, problem identification, and technical onboarding. Phase 2 covers architecture build-outs and product development sprints under global practitioners. Phase 3 drives deployment testing, real-user validations, and international scalability readiness leading up to the final showcases.</li></ul>
-      <h4>Related Links:</h4><ul><li><a href="https://cloudcampbd.com/ai-builders-congress">Official Event Portal</a></li><li><a href="https://cloudcampbd.com/ai-builders-congress/register">Registration Link</a></li><li><a href="https://cloudcampbd.com/ai-builders-congress#faq">faq</a></li><li><a href="https://cloudcampbd.com/ai-builders-congress#sessions">sessions</a></li><li><a href="https://www.facebook.com/events/1351253453738188">Facebook Post</a></li></ul>
-      <p><a href="https://ou1ts.github.io/events/raids/4.html">View Full Raid on UITS Event Raiders &rarr;</a></p>]]></description>
     </item>
   </channel>
 </rss>
