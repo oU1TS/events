@@ -1,5 +1,50 @@
 [
   {
+    "Raid_Num": 33,
+    "title": "GreenFluence 2026",
+    "Status": "Future",
+    "Type": "Idea & Bizcomps",
+    "dateRange": "01 December 2026 – 17 January 2027",
+    "startDate": "2026-12-01",
+    "endDate": "2027-01-17",
+    "RegEndDate": "2026-12-30",
+    "venue": "Hybrid (Online Preliminary Rounds & National Grand Finale; DIU ESDM, Dhaka)",
+    "fee": "Not Specified",
+    "details": "Jointly organized by Earth's Ants Youth Environmental Organization and the Department of Environmental Science and Disaster Management (ESDM) at Daffodil International University (DIU), GreenFluence 2026 is a nationwide sustainable brand storytelling, reel marketing, and campaign innovation competition open to students across all 64 districts of Bangladesh. Competing in teams of 2–3 members (cross-institution teams allowed within the same category) across three divisions—Seedlings (Classes 6–10), Saplings (Classes 11–12 / HSC / A-Level / admission candidates), and Forests (Undergraduate university students from any discipline)—participants research a real brand's sustainability problem in Bangladesh, invent a purpose-driven hypothetical brand, align with a Primary SDG plus two Supporting SDGs, and design a measurable Proof-of-Impact Activation. Recognizes Champion, 1st Runner-up, and 2nd Runner-up in each category (9 winning teams total), plus Certificates of Participation for Round 1 submissions and Certificates of Excellence for finalists.",
+    "subEvents": [
+      {
+        "title": "Round 1: Concept Note Submission (Deadline: 03 January 2027)",
+        "details": "All registered teams submit a 10–12 page A4 PDF Concept Note (excluding cover and contents) covering brand research, stakeholder mapping, SDG alignment, hypothetical brand solution, campaign strategy, and Proof-of-Impact Activation. Shortlisted teams announced on 06 January 2027."
+      },
+      {
+        "title": "Online Workshops (07 – 08 January 2027)",
+        "details": "Virtual guidance sessions on sustainable storytelling, creative marketing, and reel production following the 06 January rulebook release."
+      },
+      {
+        "title": "Round 2: Campaign Reel Submission (Deadline: 09 January 2027)",
+        "details": "Shortlisted teams produce and submit a campaign reel demonstrating their proposed solution, hypothetical brand, and activation plan (or evidence). Evaluated from 09–12 January 2027, with results announced on 12 January 2027."
+      },
+      {
+        "title": "Bootcamp & Training (16 January 2027)",
+        "details": "An intensive preparation and mentorship session focused on presentation skills, strategic communication, and pitch deck development."
+      },
+      {
+        "title": "National Grand Finale (17 January 2027)",
+        "details": "Concluding finale featuring finalist presentations, defense of evidence/feasibility/impact before the judging panel, and award recognition."
+      }
+    ],
+    "links": {
+      "FAQ": "https://www.greenfluenceearthsants.com/faq",
+      "Roadmap": "https://www.greenfluenceearthsants.com/roadmap",
+      "Event Info": "https://www.greenfluenceearthsants.com/event-info",
+      "Official Event Website": "https://www.greenfluenceearthsants.com/",
+      "The Challenge & Guidelines": "https://www.greenfluenceearthsants.com/competition"
+    },
+    "OutsideDhaka": false,
+    "IsOnline": true,
+    "city": "Dhaka"
+  },
+  {
     "Raid_Num": 32,
     "title": "UI Design Challenge Competition",
     "Status": "Future",
