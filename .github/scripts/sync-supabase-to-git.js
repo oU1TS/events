@@ -198,8 +198,15 @@ async function main() {
 
   // Normalize key order
   const normalizedRaids = localRaids.map(normalizeRaidKeyOrder);
+  const prevRaidsRaw = fs.readFileSync(raidsPath, 'utf8');
+  const nextRaidsRaw = JSON.stringify(normalizedRaids, null, 2) + '\n';
 
-  fs.writeFileSync(raidsPath, JSON.stringify(normalizedRaids, null, 2) + '\n', 'utf8');
+  if (prevRaidsRaw === nextRaidsRaw) {
+    console.log('[Sync DB -> Git] No changes detected in raids.json; skipping write and tracker update.');
+    return;
+  }
+
+  fs.writeFileSync(raidsPath, nextRaidsRaw, 'utf8');
   console.log(`[Sync DB -> Git] Updated ${raidsPath} with ${normalizedRaids.length} total raids.`);
 
   // Update tracker.json if present

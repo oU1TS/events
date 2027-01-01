@@ -5,16 +5,21 @@ on:
     types: [sync_notes_from_db]
   workflow_dispatch:
   schedule:
-    # Automated sync every 6 hours
-    - cron: '0 */6 * * *'
+    # Automated safety net: daily run (real-time updates use repository_dispatch)
+    - cron: '15 5 * * *'
 
 permissions:
   contents: read
+
+concurrency:
+  group: repo-sync-main
+  cancel-in-progress: false
 
 jobs:
   sync-notes-to-git:
     name: Save Supabase Event Notes to doc/notes and notes.json
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: write
 

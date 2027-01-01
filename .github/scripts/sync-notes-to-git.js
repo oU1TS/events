@@ -162,6 +162,7 @@ async function main() {
 
     const changedActorEntries = [];
     const officialRaidNums = new Set();
+    let anyFileChanged = false;
 
     dbNotes.forEach(note => {
         if (!note || !note.note_id) return;
@@ -177,6 +178,7 @@ async function main() {
         const prevMarkdown = fs.existsSync(absolutePath) ? fs.readFileSync(absolutePath, 'utf8') : null;
         if (prevMarkdown !== markdown) {
             fs.writeFileSync(absolutePath, markdown, 'utf8');
+            anyFileChanged = true;
             if (note.author_id || note.author_name) {
                 changedActorEntries.push({
                     userId: note.author_id || null,
@@ -239,8 +241,19 @@ async function main() {
         return bTs - aTs;
     });
 
-    fs.writeFileSync(notesJsonPath, JSON.stringify(finalNotes, null, 2) + '\n', 'utf8');
-    console.log(`[Sync Notes -> Git] Updated ${notesJsonPath} (${finalNotes.length} total notes).`);
+    const prevNotesRaw = fs.existsSync(notesJsonPath) ? fs.readFileSync(notesJsonPath, 'utf8') : null;
+    const nextNotesRaw = JSON.stringify(finalNotes, null, 2) + '\n';
+    const notesJsonChanged = prevNotesRaw !== nextNotesRaw;
+
+    if (!anyFileChanged && !notesJsonChanged) {
+        console.log('[Sync Notes -> Git] No changes detected in doc/notes/ or notes.json; skipping writes and tracker update.');
+        return;
+    }
+
+    if (notesJsonChanged) {
+        fs.writeFileSync(notesJsonPath, nextNotesRaw, 'utf8');
+        console.log(`[Sync Notes -> Git] Updated ${notesJsonPath} (${finalNotes.length} total notes).`);
+    }
 
     if (fs.existsSync(trackerPath)) {
         try {

@@ -5,16 +5,21 @@ on:
     types: [sync_writeups_from_db]
   workflow_dispatch:
   schedule:
-    # Automated sync every 6 hours
-    - cron: '0 */6 * * *'
+    # Automated safety net: daily run (real-time updates use repository_dispatch)
+    - cron: '30 5 * * *'
 
 permissions:
   contents: read
+
+concurrency:
+  group: repo-sync-main
+  cancel-in-progress: false
 
 jobs:
   sync-writeups-to-git:
     name: Save Supabase Writeups to doc/writeups
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: write
 

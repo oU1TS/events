@@ -193,6 +193,7 @@ async function main() {
 
     const activeFiles = new Set();
     let writtenCount = 0;
+    let anyFileChanged = false;
     const changedActorEntries = [];
 
     for (const [raidNum, entries] of grouped.entries()) {
@@ -201,6 +202,8 @@ async function main() {
         const markdown = buildWriteupMarkdown(raidNum, entries, raidMap.get(raidNum));
         const existingContent = fs.existsSync(filePath) ? fs.readFileSync(filePath, 'utf8') : null;
         if (existingContent !== markdown) {
+            fs.writeFileSync(filePath, markdown, 'utf8');
+            anyFileChanged = true;
             entries.forEach(w => {
                 if (w) {
                     changedActorEntries.push({
@@ -210,23 +213,26 @@ async function main() {
                     });
                 }
             });
+            writtenCount++;
         }
-        fs.writeFileSync(filePath, markdown, 'utf8');
         activeFiles.add(fileName);
-        writtenCount++;
     }
 
     // Remove stale raid-*.md files if all writeups for a raid were deleted
     fs.readdirSync(writeupsDir).forEach(file => {
         if (/^raid-\d+\.md$/.test(file) && !activeFiles.has(file)) {
             fs.unlinkSync(path.join(writeupsDir, file));
+            anyFileChanged = true;
         }
     });
 
     // Merge writeup entries into notes.json (preserving canonical doc/notes/*.md entries)
+    let notesJsonChanged = false;
+    let finalNotesCount = null;
     if (fs.existsSync(notesPath)) {
         try {
-            const existingNotes = JSON.parse(fs.readFileSync(notesPath, 'utf8'));
+            const prevNotesRaw = fs.readFileSync(notesPath, 'utf8');
+            const existingNotes = JSON.parse(prevNotesRaw);
             const existingWriteupByRaid = new Map();
             if (Array.isArray(existingNotes)) {
                 existingNotes.forEach(n => {
@@ -317,21 +323,31 @@ async function main() {
                 return bTs - aTs;
             });
 
-            fs.writeFileSync(notesPath, JSON.stringify(mergedNotes, null, 2) + '\n', 'utf8');
-            console.log(`[Sync Writeups -> Git] Merged ${grouped.size} raid writeup group(s) into ${notesPath} (${mergedNotes.length} total notes).`);
-
-            if (fs.existsSync(trackerPath)) {
-                try {
-                    const tracker = JSON.parse(fs.readFileSync(trackerPath, 'utf8'));
-                    tracker.notesCount = mergedNotes.length;
-                    tracker.lastUpdated = new Date().toISOString();
-                    fs.writeFileSync(trackerPath, JSON.stringify(tracker, null, 2) + '\n', 'utf8');
-                } catch (te) {
-                    console.warn('[Sync Writeups -> Git] Could not update tracker.json:', te.message);
-                }
+            const nextNotesRaw = JSON.stringify(mergedNotes, null, 2) + '\n';
+            finalNotesCount = mergedNotes.length;
+            if (prevNotesRaw !== nextNotesRaw) {
+                fs.writeFileSync(notesPath, nextNotesRaw, 'utf8');
+                notesJsonChanged = true;
+                console.log(`[Sync Writeups -> Git] Merged ${grouped.size} raid writeup group(s) into ${notesPath} (${mergedNotes.length} total notes).`);
             }
         } catch (ne) {
             console.warn('[Sync Writeups -> Git] Could not merge into notes.json:', ne.message);
+        }
+    }
+
+    if (!anyFileChanged && !notesJsonChanged) {
+        console.log('[Sync Writeups -> Git] No changes detected in doc/writeups/ or notes.json; skipping tracker update.');
+        return;
+    }
+
+    if (fs.existsSync(trackerPath) && finalNotesCount !== null) {
+        try {
+            const tracker = JSON.parse(fs.readFileSync(trackerPath, 'utf8'));
+            tracker.notesCount = finalNotesCount;
+            tracker.lastUpdated = new Date().toISOString();
+            fs.writeFileSync(trackerPath, JSON.stringify(tracker, null, 2) + '\n', 'utf8');
+        } catch (te) {
+            console.warn('[Sync Writeups -> Git] Could not update tracker.json:', te.message);
         }
     }
 

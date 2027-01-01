@@ -15,10 +15,15 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: repo-sync-main
+  cancel-in-progress: false
+
 jobs:
   document-updates:
     name: Log Tracked File Changes
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     if: github.actor != 'github-actions[bot]'
     permissions:
       contents: write

@@ -69,6 +69,15 @@ async function runNewRaidDispatch(raids, tracker, trackerPath, appId, restKey, b
     console.log(`Analyzing most recent raid: Raid #${newRaid.Raid_Num} - "${newRaid.title}"`);
 
     // Verify if this raid has already been dispatched to prevent redundant notifications
+    if (
+        tracker.lastNotifiedRaidNum !== undefined &&
+        tracker.lastNotifiedRaidNum !== null &&
+        String(tracker.lastNotifiedRaidNum) === String(newRaid.Raid_Num)
+    ) {
+        console.log(`Raid #${newRaid.Raid_Num} was already notified (tracker.lastNotifiedRaidNum=${tracker.lastNotifiedRaidNum}). Skipping dispatch.`);
+        return;
+    }
+
     const targetUrl = `${baseUrl.replace(/\/$/, '')}/#raid-${newRaid.Raid_Num}`;
     const title = `New Raid Active: ${newRaid.title}`;
     const body = `Venue: ${newRaid.venue} | ${newRaid.dateRange || ''}`;
@@ -84,6 +93,7 @@ async function runNewRaidDispatch(raids, tracker, trackerPath, appId, restKey, b
 
     if (sent) {
         // Sync tracker configuration parameters
+        tracker.lastNotifiedRaidNum = newRaid.Raid_Num;
         tracker.lastUpdated = new Date().toISOString();
         syncTrackerReminders(raids, tracker);
         fs.writeFileSync(trackerPath, JSON.stringify(tracker, null, 2) + '\n', 'utf8');

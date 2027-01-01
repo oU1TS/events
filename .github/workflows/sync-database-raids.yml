@@ -5,16 +5,21 @@ on:
     types: [sync_raids_from_db]
   workflow_dispatch:
   schedule:
-    # Automated safety net: run every 6 hours
-    - cron: '0 */6 * * *'
+    # Automated safety net: daily run (real-time updates use repository_dispatch)
+    - cron: '0 5 * * *'
 
 permissions:
   contents: read
+
+concurrency:
+  group: repo-sync-main
+  cancel-in-progress: false
 
 jobs:
   sync-database-to-git:
     name: Sync Supabase Approved Raids
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: write
 

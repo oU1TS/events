@@ -130,5 +130,17 @@ ${rssItemsXml}
 </rss>
 `;
 
-fs.writeFileSync(outputPath, xmlContent.trim() + '\n', 'utf8');
+const finalXml = xmlContent.trim() + '\n';
+const normalizeForCompare = (xml) =>
+    xml.replace(/\r\n/g, '\n').replace(/<lastBuildDate>.*?<\/lastBuildDate>/, '');
+
+if (fs.existsSync(outputPath)) {
+    const existingXml = fs.readFileSync(outputPath, 'utf8');
+    if (normalizeForCompare(existingXml) === normalizeForCompare(finalXml)) {
+        console.log(`[RSS Generator] No changes detected in ${outputPath}; skipping write.`);
+        process.exit(0);
+    }
+}
+
+fs.writeFileSync(outputPath, finalXml, 'utf8');
 console.log(`[RSS Generator] Successfully generated ${outputPath} with ${activeRaids.length} active events.`);

@@ -8,13 +8,6 @@ on:
     # Rebuild daily after notify.yml (06:00 UTC) so expired raids are pruned and articles stay fresh
     - cron: '15 6 * * *'
   workflow_dispatch:
-  workflow_run:
-    workflows:
-      - "Sync Database Approved Raids to Git"
-      - "Sync Event Notes to Git"
-      - "Sync User Writeups to Git"
-    types:
-      - completed
 
 permissions:
   contents: read
@@ -31,6 +24,7 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
