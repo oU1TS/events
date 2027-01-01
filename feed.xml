@@ -5,25 +5,8 @@
     <link>https://ou1ts.github.io/events/</link>
     <description>Live feed of active tech contests, hackathons, olympiads, and symposiums for UITS students.</description>
     <language>en-us</language>
-    <lastBuildDate>Thu, 31 Dec 2026 22:57:37 GMT</lastBuildDate>
+    <lastBuildDate>Fri, 01 Jan 2027 04:39:36 GMT</lastBuildDate>
     <atom:link href="https://ou1ts.github.io/events/feed.xml" rel="self" type="application/rss+xml" />
-
-    <item>
-      <title><![CDATA[[Contests] UI Design Challenge Competition]]></title>
-      <link>https://ou1ts.github.io/events/raids/32.html</link>
-      <guid isPermaLink="false">uits-raid-32</guid>
-      <pubDate>Mon, 07 Dec 2026 00:00:00 GMT</pubDate>
-      <category><![CDATA[Contests]]></category>
-      <description><![CDATA[<p><strong>Category:</strong> Contests</p>
-      <p><strong>Date:</strong> 7 – 31 December 2026</p>
-      <p><strong>Registration Deadline:</strong> 2026-12-31</p>
-      <p><strong>Venue:</strong> Online (National Innovation Repository / challenge.gov.bd)</p>
-      <p><strong>Fee:</strong> Free</p>
-      <p><strong>Details:</strong> Organized by Aspire to Innovate (a2i) under the ICT Division, Government of Bangladesh, the UI Design Challenge Competition invites currently enrolled university students in Bangladesh and registered freelancers (freelancers.gov.bd)—individually or in teams of up to 3 members—to redesign Bangladesh government websites into modern, card- and tile-based, accessible user interfaces. The top three winners (individuals or teams) will each receive a high-performance GPU alongside national-level recognition.</p>
-      <h4>Sub-Events:</h4><ul><li><strong>UI Design &amp; Prototyping Submission (7 – 31 December 2026):</strong> Participants submit 4 editable Figma designs—Desktop and Mobile versions of both a Homepage and an Inner Page—compiled into a single 4-page PDF accompanied by a public view-access Figma link via the National Innovation Repository portal.</li></ul>
-      <h4>Related Links:</h4><ul><li><a href="mailto:innovation@a2i.gov.bd">Support Email</a></li><li><a href="https://www.freelancers.gov.bd">Freelancer Registry</a></li><li><a href="https://challenge.gov.bd/challenges/uichallenge">Official Challenge Portal</a></li></ul>
-      <p><a href="https://ou1ts.github.io/events/raids/32.html">View Full Raid on UITS Event Raiders &rarr;</a></p>]]></description>
-    </item>
 
     <item>
       <title><![CDATA[[Olympiad / Carnival] RUET CSE FEST 2K27]]></title>
@@ -57,23 +40,6 @@
       <h4>Sub-Events:</h4><ul><li><strong>Online Workshop &amp; Round 1: The Data Rush (04 January 2027):</strong> Starts with an online orientation workshop followed by an intense 48-hour online data analytics challenge where teams analyze a real-world dataset to solve a business problem.</li><li><strong>Offline Workshop (13 January 2027):</strong> An in-person preparatory session for teams advancing past Round 1.</li><li><strong>Round 2: The Data Hackathon &amp; Finale (16 January 2027):</strong> Shortlisted teams gather at the University of Dhaka campus for an on-site data hackathon, presenting their analytical findings, interactive dashboards, and strategic recommendations before a panel of judges.</li></ul>
       <h4>Related Links:</h4><ul><li><a href="mailto:dhakauniversitymisclub@gmail.com">Email</a></li><li><a href="doc/notes/touchGrass26.md">notes</a></li><li><a href="https://thepenguins.club/events/touch-grass/">More Details</a></li><li><a href="https://ezyform.app/2dd2387c-b399-46fd-bd02-44c06cc17858">Registration</a></li><li><a href="https://www.facebook.com/dumisclub">Organizer Page</a></li><li><a href="https://forms.gle/mmfoMjrbhKryMnEm9">Registration Form</a></li><li><a href="https://www.facebook.com/share/1CRNhrov5e/">Facebook Share Link</a></li></ul>
       <p><a href="https://ou1ts.github.io/events/raids/25.html">View Full Raid on UITS Event Raiders &rarr;</a></p>]]></description>
-    </item>
-
-    <item>
-      <title><![CDATA[[Conferences / Webinars] GDG Dhaka DevFest 2026]]></title>
-      <link>https://ou1ts.github.io/events/raids/23.html</link>
-      <guid isPermaLink="false">uits-raid-23</guid>
-      <pubDate>Tue, 01 Dec 2026 00:00:00 GMT</pubDate>
-      <category><![CDATA[Conferences / Webinars]]></category>
-      <description><![CDATA[<p><strong>Category:</strong> Conferences / Webinars</p>
-      <p><strong>Date:</strong> TBA</p>
-      <p><strong>Registration Deadline:</strong> TBA</p>
-      <p><strong>Venue:</strong> Dhaka, Bangladesh (Exact venue TBA)</p>
-      <p><strong>Fee:</strong> Free</p>
-      <p><strong>Details:</strong> Organized by Google Developer Group (GDG) Dhaka, DevFest 2026 is the community&apos;s flagship annual developer conference bringing together software engineers, students, tech leads, and innovators across Bangladesh. The event features technical keynotes, hands-on codelabs, and interactive sessions covering Android, Web, Cloud, AI/ML, and Google developer technologies.</p>
-      <h4>Sub-Events:</h4><ul><li><strong>Technical Sessions &amp; Codelabs:</strong> Deep-dive talks, workshops, and community networking focused on Google Cloud, Gemini/AI integration, mobile engineering, and modern web architectures.</li></ul>
-      <h4>Related Links:</h4><ul><li><a href="https://gdgdhaka.org/">Organizer Site</a></li><li><a href="https://gdgdhaka.org/rsvp/gdg-dhaka-devfest-2026">RSVP / Event Portal</a></li></ul>
-      <p><a href="https://ou1ts.github.io/events/raids/23.html">View Full Raid on UITS Event Raiders &rarr;</a></p>]]></description>
     </item>
   </channel>
 </rss>
