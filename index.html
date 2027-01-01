@@ -435,8 +435,8 @@
                     </svg>
                     <span>View All Writeups</span>
                 </a>
-                <button type="button" id="open-note-cms-btn" class="btn btn-secondary staff-only"
-                    style="display: none;" aria-label="Add or edit official event notes">
+                <button type="button" id="open-note-cms-btn" class="btn btn-secondary staff-only" style="display: none;"
+                    aria-label="Add or edit official event notes">
                     <svg class="btn-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                         stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
@@ -486,8 +486,8 @@
         <!-- Teams Section -->
         <section id="teams" class="section">
             <div class="section-faq-bar">
-                <button type="button" class="section-faq-btn" data-faq-section="teams"
-                    aria-label="Open FAQ for Teams" title="Page FAQ &amp; Guide">
+                <button type="button" class="section-faq-btn" data-faq-section="teams" aria-label="Open FAQ for Teams"
+                    title="Page FAQ &amp; Guide">
                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
                         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <circle cx="12" cy="12" r="10"></circle>
@@ -536,8 +536,8 @@
                         </svg>
                     </button>
                     <ul class="dropdown-menu" id="teams-filter-menu" role="listbox" aria-label="Team Categories">
-                        <li><button class="dropdown-item active" data-value="all" role="option"
-                                aria-selected="true">All Categories</button></li>
+                        <li><button class="dropdown-item active" data-value="all" role="option" aria-selected="true">All
+                                Categories</button></li>
                     </ul>
                 </div>
 
@@ -682,8 +682,46 @@
                     discover resources to boost your skills.</p>
             </div>
 
-            <div class="resources-grid">
+            <div class="resources-grid bento-grid bento-auto-pack">
+                <!-- EventifyBD -->
+                <div class="resource-card bento-compact">
+                    <h3 class="resource-title">EventifyBD</h3>
+                    <p class="resource-desc">Discover upcoming tech events, hackathons, programming contests, CTFs,
+                        datathons, business competitions, and campus fests across Bangladesh in one place.</p>
+                    <a href="https://eventifybd.com/events" class="resource-link-btn" target="_blank"
+                        rel="noopener noreferrer">
+                        <span>Explore EventifyBD</span>
+                        <svg class="link-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                            stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="7" y1="17" x2="17" y2="7"></line>
+                            <polyline points="7 7 17 7 17 17"></polyline>
+                        </svg>
+                    </a>
+                </div>
 
+                <!-- Secondary Link 3 -->
+                <div class="resource-card bento-span-2">
+                    <h3 class="resource-title">Business Competition Bangladesh</h3>
+                    <p class="resource-desc">Track every business competition deadline in Bangladesh, find
+                        email-verified teammates across campuses, and prepare with practical guides on decks, numbers,
+                        and judge Q&amp;A.</p>
+                    <blockquote class="resource-quote">
+                        &ldquo;Two big updates for everyone active or interested in business competitions: get all
+                        competition updates in one place so you never miss one, and find teammates right on our
+                        site&mdash;plus flagship competition cases, famous teams&rsquo; solves, and suggestions (work in
+                        progress).&rdquo;
+                        <cite>&mdash; Raiyaan Ehab Shams, Admin (Business Competition Bangladesh)</cite>
+                    </blockquote>
+                    <a href="https://businesscompetitionbd.com/" class="resource-link-btn" target="_blank"
+                        rel="noopener noreferrer">
+                        <span>Visit Business Competition BD</span>
+                        <svg class="link-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                            stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="7" y1="17" x2="17" y2="7"></line>
+                            <polyline points="7 7 17 7 17 17"></polyline>
+                        </svg>
+                    </a>
+                </div>
 
                 <div class="resource-card">
                     <h3 class="resource-title">Events on Facebook</h3>
@@ -754,14 +792,14 @@
                     </a>
                 </div>
 
-                <!-- Event Glossary -->
-                <div class="resource-card">
-                    <h3 class="resource-title">Event Glossary</h3>
-                    <p class="resource-desc">An overview of all 9 event categories in raids.json, explaining what each
-                        event type means, its purpose, and the cataloged raids under each category.</p>
-                    <a href="render.html?file=doc%2Fevent_glossary.md" class="resource-link-btn"
+                <!-- EventifyBD -->
+                <div class="resource-card bento-compact">
+                    <h3 class="resource-title">EventifyBD</h3>
+                    <p class="resource-desc">Discover upcoming tech events, hackathons, programming contests, CTFs,
+                        datathons, business competitions, and campus fests across Bangladesh in one place.</p>
+                    <a href="https://eventifybd.com/events" class="resource-link-btn" target="_blank"
                         rel="noopener noreferrer">
-                        <span>Read glossary</span>
+                        <span>Explore EventifyBD</span>
                         <svg class="link-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                             stroke-linecap="round" stroke-linejoin="round">
                             <line x1="7" y1="17" x2="17" y2="7"></line>
@@ -769,31 +807,6 @@
                         </svg>
                     </a>
                 </div>
-
-                <!-- Secondary Link 3 -->
-                <div class="resource-card">
-                    <h3 class="resource-title">Business Competition Bangladesh</h3>
-                    <p class="resource-desc">Track every business competition deadline in Bangladesh, find
-                        email-verified teammates across campuses, and prepare with practical guides on decks, numbers,
-                        and judge Q&amp;A.</p>
-                    <blockquote class="resource-quote">
-                        &ldquo;Two big updates for everyone active or interested in business competitions: get all
-                        competition updates in one place so you never miss one, and find teammates right on our
-                        site&mdash;plus flagship competition cases, famous teams&rsquo; solves, and suggestions (work in
-                        progress).&rdquo;
-                        <cite>&mdash; Raiyaan Ehab Shams, Admin (Business Competition Bangladesh)</cite>
-                    </blockquote>
-                    <a href="https://businesscompetitionbd.com/" class="resource-link-btn" target="_blank"
-                        rel="noopener noreferrer">
-                        <span>Visit Business Competition BD</span>
-                        <svg class="link-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                            stroke-linecap="round" stroke-linejoin="round">
-                            <line x1="7" y1="17" x2="17" y2="7"></line>
-                            <polyline points="7 7 17 7 17 17"></polyline>
-                        </svg>
-                    </a>
-                </div>
-
 
                 <!-- Highlight Card (oU1TS Community Project) -->
                 <div class="resource-card highlight">
@@ -814,11 +827,27 @@
                     </a>
                 </div>
 
+                <!-- Event Glossary -->
+                <div class="resource-card bento-compact">
+                    <h3 class="resource-title">Event Glossary</h3>
+                    <p class="resource-desc">An overview of all 9 event categories in raids.json, explaining what each
+                        event type means, its purpose, and the cataloged raids under each category.</p>
+                    <a href="render.html?file=doc%2Fevent_glossary.md" class="resource-link-btn"
+                        rel="noopener noreferrer">
+                        <span>Read glossary</span>
+                        <svg class="link-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                            stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="7" y1="17" x2="17" y2="7"></line>
+                            <polyline points="7 7 17 7 17 17"></polyline>
+                        </svg>
+                    </a>
+                </div>
+
                 <!-- Highlight Card (Unofficial ECA Initiative & Future Plans) -->
-                <div class="resource-card highlight">
+                <div class="resource-card highlight bento-full">
                     <div class="resource-glow"></div>
                     <div class="resource-badge">★ Initiative Vision</div>
-                    <h3 class="resource-title">Unofficial ECA & Institutional Future</h3>
+                    <h3 class="resource-title">Unofficial ECA &amp; Institutional Future</h3>
                     <p class="resource-desc">The UITS Event Raiders operates as an "unofficial" extra-curricular
                         activity (ECA) initiative, driven entirely by the open-source oU1TS Community to fill a critical
                         gap in student event coordination. By actively gathering passionate students to attend, track,
@@ -1845,27 +1874,27 @@
                 <div class="form-row">
                     <div class="form-group" style="flex: 1;">
                         <label for="note-id-input">Note ID / Slug *</label>
-                        <input type="text" id="note-id-input" class="form-input"
-                            placeholder="e.g. bmupr-2026" required pattern="[a-zA-Z0-9_-]+" maxlength="100">
+                        <input type="text" id="note-id-input" class="form-input" placeholder="e.g. bmupr-2026" required
+                            pattern="[a-zA-Z0-9_-]+" maxlength="100">
                     </div>
                     <div class="form-group" style="flex: 1;">
                         <label for="note-file-path">Markdown File Path (doc/notes/*.md) *</label>
-                        <input type="text" id="note-file-path" class="form-input"
-                            placeholder="doc/notes/bmupr-2026.md" required maxlength="180">
+                        <input type="text" id="note-file-path" class="form-input" placeholder="doc/notes/bmupr-2026.md"
+                            required maxlength="180">
                     </div>
                 </div>
 
                 <div class="form-group">
                     <label for="note-title">Event Note Title *</label>
-                    <input type="text" id="note-title" class="form-input"
-                        placeholder="e.g. BMUPR 2026 Delegation Notes" required maxlength="180">
+                    <input type="text" id="note-title" class="form-input" placeholder="e.g. BMUPR 2026 Delegation Notes"
+                        required maxlength="180">
                 </div>
 
                 <div class="form-group">
                     <label for="note-description">Card Summary / Description *</label>
                     <textarea id="note-description" class="form-input form-textarea" rows="2"
-                        placeholder="Short summary displayed on the Event Notes card and in notes.json..."
-                        required maxlength="400"></textarea>
+                        placeholder="Short summary displayed on the Event Notes card and in notes.json..." required
+                        maxlength="400"></textarea>
                 </div>
 
                 <div class="form-group">
@@ -1878,8 +1907,8 @@
                     <div class="writeup-draft-bar">
                         <label for="note-content">Markdown Content (saved to <code>doc/notes/</code>) *</label>
                         <div class="writeup-draft-controls">
-                            <button type="button" id="append-writeups-to-note-btn"
-                                class="btn btn-secondary btn-xs" style="display: none;"
+                            <button type="button" id="append-writeups-to-note-btn" class="btn btn-secondary btn-xs"
+                                style="display: none;"
                                 title="Manually append contributor writeups for this raid at the bottom of the Markdown note">
                                 <span>Add Writeups at the Bottom</span>
                             </button>
@@ -1957,7 +1986,8 @@
                 <div class="modal-header-tag">
                     <span class="auth-icon-badge" aria-hidden="true">🤖</span>
                     <div>
-                        <h3 class="custom-modal-title" id="raids-json-guide-modal-title">raids.json Template &amp; AI Guide</h3>
+                        <h3 class="custom-modal-title" id="raids-json-guide-modal-title">raids.json Template &amp; AI
+                            Guide</h3>
                         <p class="modal-sub-label">Alternative method for adding a new event card</p>
                     </div>
                 </div>
@@ -1968,16 +1998,20 @@
             <div class="section-faq-body json-guide-body">
                 <div class="faq-item">
                     <h4 class="faq-question">1. Download the template file</h4>
-                    <p class="faq-answer">Click <strong>Download raids.json</strong> below to get the active dataset. It acts as the exact schema template—showing required keys, valid categories, date formatting, optional <code>Links</code>, and nested <code>Sub_Events</code>.</p>
+                    <p class="faq-answer">Click <strong>Download raids.json</strong> below to get the active dataset. It
+                        acts as the exact schema template—showing required keys, valid categories, date formatting,
+                        optional <code>Links</code>, and nested <code>Sub_Events</code>.</p>
                 </div>
 
                 <div class="faq-item">
                     <h4 class="faq-question">2. Ask an AI to generate a new JSON block</h4>
-                    <p class="faq-answer">Attach or paste a sample entry from <code>raids.json</code> into your AI assistant along with the event announcement/details and use the prompt below:</p>
+                    <p class="faq-answer">Attach or paste a sample entry from <code>raids.json</code> into your AI
+                        assistant along with the event announcement/details and use the prompt below:</p>
                     <div class="json-guide-prompt-box">
                         <div class="json-guide-prompt-header">
                             <span>Sample AI Prompt</span>
-                            <button type="button" id="copy-raids-ai-prompt-btn" class="btn btn-secondary btn-sm json-guide-copy-btn">Copy Prompt</button>
+                            <button type="button" id="copy-raids-ai-prompt-btn"
+                                class="btn btn-secondary btn-sm json-guide-copy-btn">Copy Prompt</button>
                         </div>
                         <pre id="raids-ai-prompt-text" class="json-guide-prompt-text">Using the attached raids.json as a strict template, generate ONE new JSON object for the event details below. Match the exact field names, key order, date format, and pick Type from the existing 9 categories (Hackathons, Contests, Conferences / Webinars, Congress, Bug Bounties / CTF, Expos / Fairs, Idea &amp; Bizcomps, Olympiad / Carnival, MUN / Diplomacy). Omit unknown optional fields instead of inventing data, and return only the JSON block.
 
@@ -1988,7 +2022,11 @@ Event details:
 
                 <div class="faq-item">
                     <h4 class="faq-question">3. Add the generated block as a new event card</h4>
-                    <p class="faq-answer">Open <strong>Login / Dashboard &rarr; Propose Event</strong>, switch to <strong>Paste JSON Block</strong> mode, paste the generated JSON object, confirm the syntax badge turns valid, and submit it for Admin/Moderator review (or open a Pull Request appending it to <code>raids.json</code> on GitHub).</p>
+                    <p class="faq-answer">Open <strong>Login / Dashboard &rarr; Propose Event</strong>, switch to
+                        <strong>Paste JSON Block</strong> mode, paste the generated JSON object, confirm the syntax
+                        badge turns valid, and submit it for Admin/Moderator review (or open a Pull Request appending it
+                        to <code>raids.json</code> on GitHub).
+                    </p>
                     <div class="json-guide-step-actions">
                         <button type="button" id="open-paste-json-proposal-btn" class="btn btn-primary btn-sm">
                             <span>Open Paste JSON Block</span>

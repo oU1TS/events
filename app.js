@@ -103,6 +103,11 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         });
 
+        // Recalculate auto-packing bento grids whenever a section becomes visible
+        if (window.layoutAutoBentoGrids) {
+            requestAnimationFrame(() => window.layoutAutoBentoGrids());
+        }
+
         // 3. Trigger Data Fetching when entering Past Raids & Event Notes
         if (currentHash === '#raids' || currentHash === '#notes') {
             const pastRaidsData = pages.getRaidsData();
@@ -4099,6 +4104,78 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     /* ==========================================================================
+       8.5. Auto-Packing Bento Grid Layout Engine
+       ========================================================================== */
+    function layoutAutoBentoGrid(grid) {
+        if (!grid) return;
+        const isMobile = window.matchMedia('(max-width: 768px)').matches;
+        const items = Array.from(grid.children).filter(el => el.nodeType === 1);
+
+        // On mobile (1-column), reset inline spans so CSS stacks naturally
+        if (isMobile) {
+            items.forEach(item => {
+                item.style.gridRowEnd = '';
+            });
+            return;
+        }
+
+        // Skip hidden grids (e.g. inactive SPA sections with display: none)
+        if (grid.offsetParent === null) return;
+
+        const computed = window.getComputedStyle(grid);
+        const rowHeight = parseFloat(computed.gridAutoRows) || 4;
+        const colGap = parseFloat(computed.columnGap) || 24;
+        const verticalGap = colGap;
+
+        items.forEach(item => {
+            item.style.gridRowEnd = '';
+        });
+
+        const spans = items.map(item => {
+            const rect = item.getBoundingClientRect();
+            if (rect.height <= 0) return '';
+            return `span ${Math.ceil((rect.height + verticalGap) / rowHeight)}`;
+        });
+
+        items.forEach((item, index) => {
+            item.style.gridRowEnd = spans[index];
+        });
+    }
+
+    function layoutAutoBentoGrids() {
+        document.querySelectorAll('.bento-auto-pack').forEach(layoutAutoBentoGrid);
+    }
+
+    function initAutoBentoGrids() {
+        const grids = document.querySelectorAll('.bento-auto-pack');
+        if (!grids.length) return;
+
+        let resizeTimer = null;
+        const scheduleLayout = () => {
+            if (resizeTimer) clearTimeout(resizeTimer);
+            resizeTimer = setTimeout(() => {
+                requestAnimationFrame(layoutAutoBentoGrids);
+            }, 60);
+        };
+
+        window.addEventListener('resize', scheduleLayout);
+        if (document.fonts && document.fonts.ready) {
+            document.fonts.ready.then(() => requestAnimationFrame(layoutAutoBentoGrids));
+        }
+
+        if (typeof ResizeObserver !== 'undefined') {
+            const ro = new ResizeObserver(() => scheduleLayout());
+            grids.forEach(grid => {
+                ro.observe(grid);
+            });
+        }
+
+        requestAnimationFrame(layoutAutoBentoGrids);
+    }
+
+    window.layoutAutoBentoGrids = layoutAutoBentoGrids;
+
+    /* ==========================================================================
        9. Initialize Application
        ========================================================================== */
     pages.init({
@@ -4117,5 +4194,6 @@ document.addEventListener('DOMContentLoaded', () => {
     initializeTheme();
     initSupabaseAuth();
     initCacheAndNotifications();
+    initAutoBentoGrids();
     routePage();
 });

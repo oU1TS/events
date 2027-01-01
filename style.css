@@ -1379,6 +1379,92 @@ body.light-theme .resource-card.highlight .resource-glow {
     font-size: 1.05rem;
 }
 
+/* Bento Box Layout for Knowledge & Links */
+.resources-grid.bento-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-auto-flow: dense;
+    gap: 1.5rem;
+    align-items: stretch;
+}
+
+.resources-grid.bento-grid.bento-auto-pack {
+    grid-auto-rows: 4px;
+    row-gap: 0;
+    column-gap: 1.5rem;
+    align-items: start;
+}
+
+.resources-grid.bento-grid.bento-auto-pack > .resource-card {
+    align-self: start;
+    height: auto;
+}
+
+.resources-grid.bento-grid .resource-card {
+    padding: 1.85rem 2rem;
+    justify-content: flex-start;
+}
+
+.resources-grid.bento-grid .resource-card.bento-compact {
+    padding: 1.5rem 1.75rem;
+}
+
+.resources-grid.bento-grid .resource-title {
+    font-size: 1.28rem;
+    margin-bottom: 0.7rem;
+}
+
+.resources-grid.bento-grid .resource-desc {
+    margin-bottom: 1.25rem;
+    flex: 1 0 auto;
+}
+
+.resources-grid.bento-grid .resource-quote {
+    margin: -0.25rem 0 1.25rem;
+}
+
+.resources-grid.bento-grid .resource-link-btn {
+    margin-bottom: 0.55rem;
+}
+
+.resources-grid.bento-grid .resource-link-btn:last-of-type {
+    margin-bottom: 0;
+}
+
+.resources-grid.bento-grid .bento-span-2 {
+    grid-column: span 2;
+}
+
+.resources-grid.bento-grid .bento-row-span-2 {
+    grid-row: span 2;
+}
+
+.resources-grid.bento-grid .bento-full {
+    grid-column: 1 / -1;
+}
+
+.resources-grid.bento-grid .resource-card.highlight:not(.bento-full) {
+    grid-column: auto;
+}
+
+.resources-grid.bento-grid .resource-card.highlight:not(.bento-full) .resource-title {
+    font-size: 1.45rem;
+}
+
+.resources-grid.bento-grid .resource-card.highlight:not(.bento-full) .resource-desc {
+    font-size: 0.96rem;
+    max-width: none;
+}
+
+.resources-grid.bento-grid .resource-card.highlight.bento-full .resource-title {
+    font-size: 1.6rem;
+}
+
+.resources-grid.bento-grid .resource-card.highlight.bento-full .resource-desc {
+    max-width: none;
+    margin-bottom: 0;
+    font-size: 0.98rem;
+}
+
 /* ==========================================================================
    Footer Section
    ========================================================================== */
@@ -1585,9 +1671,46 @@ body.light-theme .details-dropdown[open] {
     .resources-grid {
         grid-template-columns: 1fr;
     }
+
+    .resources-grid.bento-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 1.25rem;
+    }
+
+    .resources-grid.bento-grid.bento-auto-pack {
+        grid-auto-rows: 4px;
+        row-gap: 0;
+        column-gap: 1.25rem;
+    }
+
+    .resources-grid.bento-grid .bento-span-2,
+    .resources-grid.bento-grid .resource-card.highlight {
+        grid-column: 1 / -1;
+    }
+
+    .resources-grid.bento-grid .bento-row-span-2 {
+        grid-row: auto;
+    }
 }
 
 @media (max-width: 768px) {
+
+    .resources-grid.bento-grid {
+        grid-template-columns: 1fr;
+        gap: 1.15rem;
+    }
+
+    .resources-grid.bento-grid.bento-auto-pack {
+        grid-auto-rows: auto;
+        row-gap: 1.15rem;
+    }
+
+    .resources-grid.bento-grid .resource-card,
+    .resources-grid.bento-grid .resource-card.bento-compact {
+        grid-column: auto;
+        grid-row: auto;
+        padding: 1.5rem;
+    }
 
     /* Mobile Hamburger Triggered State */
     .mobile-menu-toggle {
