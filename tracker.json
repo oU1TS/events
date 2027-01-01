@@ -1,6 +1,6 @@
 {
-  "lastUpdated": "2026-12-16T16:41:50.814Z",
-  "eventsCount": 32,
+  "lastUpdated": "2027-01-01T14:30:03.615Z",
+  "eventsCount": 33,
   "activeReminders": [
     {
       "raidNum": 25,
@@ -8,30 +8,10 @@
       "reminderSent": false
     },
     {
-      "raidNum": 27,
-      "regEndDate": "2026-12-12",
-      "reminderSent": true
-    },
-    {
-      "raidNum": 28,
-      "regEndDate": "2026-12-19",
-      "reminderSent": false
-    },
-    {
-      "raidNum": 30,
-      "regEndDate": "2026-12-12",
-      "reminderSent": true
-    },
-    {
-      "raidNum": 31,
-      "regEndDate": "2026-12-11",
-      "reminderSent": true
-    },
-    {
       "raidNum": 32,
       "regEndDate": "2026-12-31",
-      "reminderSent": false
+      "reminderSent": true
     }
   ],
-  "notesCount": 8
+  "notesCount": 9
 }
