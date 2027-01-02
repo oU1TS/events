@@ -7,8 +7,8 @@ A clean, modern, and highly responsive Single Page Application (SPA) built for t
 
 The core purpose of this initiative is to share updates about academic, tech, and cultural events (e.g., hackathons, coding contests, symposiums) and to coordinate groups of interested students to prepare for, travel to, and compete in these events together.
 
-👉 **Read the full [Technical Documentation & Version History](documentation.md)** for detailed structural blueprints, SPA routing mechanisms, and code designs.
-👉 **Read the [JavaScript Code Learning Guide](learning.md)** for an in-depth code architecture walkthrough of the app's dynamic scripts.
+👉 **Read the full [Technical Documentation & Version History](doc/documentation.md)** for detailed structural blueprints, SPA routing mechanisms, and code designs.
+👉 **Read the [JavaScript Code Learning Guide](doc/learning.md)** for an in-depth code architecture walkthrough of the app's dynamic scripts.
 
 ---
 
@@ -95,14 +95,15 @@ events/
 ├── app.js                       # Core route controller, caching verification, local alerts & auth/CMS/dashboard
 ├── OneSignalSDKWorker.js        # OneSignal background push message registration service worker
 ├── tracker.json                 # Metadata synchronization tracking registry
-├── learning.md                  # Comprehensive JS code architecture & learning guide
+├── doc/
+│   ├── learning.md              # Comprehensive JS code architecture & learning guide
+│   └── documentation.md         # Detailed project documentation and architecture specs
 ├── notes.json                   # Dynamic data file cataloging event delegation notes & guides
 ├── raids.json                   # Dynamic data file containing past and upcoming raid campaigns
 ├── raids/                       # Auto-generated static Open Graph preview & redirect pages (active raids/<N>.html)
 ├── robots.txt                   # Search engine crawler rules & sitemap pointer
 ├── render.html                  # Local Markdown document rendering viewer
 ├── render.js                    # Markdown viewer controller, tag search, and theme synchronization
-├── documentation.md             # Detailed project documentation and architecture specs
 ├── css/
 │   ├── render.css               # Markdown renderer theme styling
 │   └── writeups.css             # Dedicated event writeups compilation page stylesheet

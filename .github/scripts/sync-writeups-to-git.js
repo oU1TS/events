@@ -17,9 +17,11 @@ const raidsPath = fs.existsSync(path.join(repoRoot, 'raids.json'))
 const writeupsDir = path.join(path.dirname(raidsPath), 'doc', 'writeups');
 const notesPath = path.join(path.dirname(raidsPath), 'notes.json');
 const trackerPath = path.join(path.dirname(raidsPath), 'tracker.json');
-const envConfigPath = fs.existsSync(path.join(repoRoot, 'env-config.js'))
-    ? path.join(repoRoot, 'env-config.js')
-    : path.join(repoRoot, 'events', 'env-config.js');
+const envConfigPath = fs.existsSync(path.join(repoRoot, 'js', 'env-config.js'))
+    ? path.join(repoRoot, 'js', 'env-config.js')
+    : (fs.existsSync(path.join(repoRoot, 'env-config.js'))
+        ? path.join(repoRoot, 'env-config.js')
+        : path.join(repoRoot, 'events', 'js', 'env-config.js'));
 
 function readEnvConfigFallback() {
     if (!fs.existsSync(envConfigPath)) return {};

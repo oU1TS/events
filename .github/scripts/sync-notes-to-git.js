@@ -17,7 +17,9 @@ const notesJsonPath = path.join(baseDir, 'notes.json');
 const raidsPath = path.join(baseDir, 'raids.json');
 const trackerPath = path.join(baseDir, 'tracker.json');
 const docNotesDir = path.join(baseDir, 'doc', 'notes');
-const envConfigPath = path.join(baseDir, 'env-config.js');
+const envConfigPath = fs.existsSync(path.join(baseDir, 'js', 'env-config.js'))
+    ? path.join(baseDir, 'js', 'env-config.js')
+    : path.join(baseDir, 'env-config.js');
 
 function readEnvConfigFallback() {
     if (!fs.existsSync(envConfigPath)) return {};

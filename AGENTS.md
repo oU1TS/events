@@ -2,12 +2,12 @@
 
 ## 1. Documentation & Learning Maintenance
 - **Automatic Documentation Updates**: Whenever adding new features, fixing bugs, refactoring components, or altering UI/styles in this codebase:
-  1. Keep [`documentation.md`](documentation.md) and [`learning.md`](learning.md) synchronized with feature and release states.
+  1. Keep [`doc/documentation.md`](doc/documentation.md) and [`doc/learning.md`](doc/learning.md) synchronized with feature and release states.
   2. Keep [`README.md`](README.md) updated with setup, architecture, and current capabilities.
-- **Documentation Maintenance Cadence (`README.md`, `documentation.md`, `learning.md`)**:
+- **Documentation Maintenance Cadence (`README.md`, `doc/documentation.md`, `doc/learning.md`)**:
   - Keep project documentation synchronized with the project's evolving features, database integrations, and deployment setup.
-  - **Major Update Trigger**: Update full project documentations (`documentation.md`, `learning.md`, `README.md`) when major architectural features or sub-systems are landed (such as database schemas, auth workflows, new dashboards, proposal mechanisms, or syndication feeds).
-  - Add version entries to the Changelog in [`documentation.md`](documentation.md) and record UX impact mappings in [`learning.md`](learning.md).
+  - **Major Update Trigger**: Update full project documentations (`doc/documentation.md`, `doc/learning.md`, `README.md`) when major architectural features or sub-systems are landed (such as database schemas, auth workflows, new dashboards, proposal mechanisms, or syndication feeds).
+  - Add version entries to the Changelog in [`doc/documentation.md`](doc/documentation.md) and record UX impact mappings in [`doc/learning.md`](doc/learning.md).
 - **Event Glossary Synchronization (`doc/event_glossary.md`)**:
   - Whenever [`raids.json`](raids.json) is updated (events added, edited, or categorized), update [`doc/event_glossary.md`](doc/event_glossary.md) to keep event type counts, summaries, and category explanations synchronized.
   - Enrich event summaries and context using related files in [`doc/notes/`](doc/notes) and [`doc/writeups/`](doc/writeups) where available.
