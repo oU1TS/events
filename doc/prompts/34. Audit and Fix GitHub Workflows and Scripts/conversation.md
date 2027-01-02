@@ -174,6 +174,335 @@ Git index write failure in sandbox is expected due to restricted repository acce
 
 </details>
 
+### Assistant Response
+
+All requested fixes have been applied across `.github/scripts/` and `.github/workflows/` to eliminate no-op commit churn, race conditions, duplicate push notifications, and missing timeouts while preserving all existing safety guardrails.
+
+### Summary of Changes
+
+1. **Eliminated unconditional timestamp & file churn**
+   - [sync-supabase-to-git.js](file:///d:/GitHub/[oU1TS]/events/.github/scripts/sync-supabase-to-git.js): Compares serialized normalized `raids.json` against the existing file on disk before writing; returns early without writing `raids.json` or updating `tracker.json` (`eventsCount`, `lastUpdated`) when unchanged.
+   - [sync-notes-to-git.js](file:///d:/GitHub/[oU1TS]/events/.github/scripts/sync-notes-to-git.js): Tracks `anyFileChanged` across `doc/notes/*.md` and `notesJsonChanged` (`prevNotesRaw !== nextNotesRaw`). Skips writing `notes.json` and updating `tracker.json` when neither changed.
+   - [sync-writeups-to-git.js](file:///d:/GitHub/[oU1TS]/events/.github/scripts/sync-writeups-to-git.js): Only writes `doc/writeups/raid-*.md` when `existingContent !== markdown`, tracks file writes and stale-file deletions via `anyFileChanged`, checks `prevNotesRaw !== nextNotesRaw` before writing `notes.json`, and skips updating `tracker.json` when nothing changed.
+   - [generate-rss.js](file:///d:/GitHub/[oU1TS]/events/.github/scripts/generate-rss.js): Normalizes line endings (`\r\n` → `\n`) and strips `<lastBuildDate>.*?</lastBuildDate>` before comparing against existing `feed.xml`; skips writing when identical. (Added CRLF normalization after the initial local test showed line-ending differences caused a false mismatch on Windows.)
+
+2. **Prevented duplicate push notifications**
+   - [send-push.js](file:///d:/GitHub/[oU1TS]/events/.github/scripts/send-push.js): In `runNewRaidDispatch()`, checks `tracker.lastNotifiedRaidNum` against `newRaid.Raid_Num` (compared as strings when defined) and returns early without dispatching or modifying `tracker.json` if already notified. Persists `tracker.lastNotifiedRaidNum = newRaid.Raid_Num` upon successful dispatch.
+
+3. **Added timeouts, concurrency groups, and staggered daily schedules**
+   - Added `timeout-minutes: 10` to every job across all six workflows:
+     - [sync-database-raids.yml](file:///d:/GitHub/[oU1TS]/events/.github/workflows/sync-database-raids.yml)
+     - [sync-notes.yml](file:///d:/GitHub/[oU1TS]/events/.github/workflows/sync-notes.yml)
+     - [sync-writeups.yml](file:///d:/GitHub/[oU1TS]/events/.github/workflows/sync-writeups.yml)
+     - [notify.yml](file:///d:/GitHub/[oU1TS]/events/.github/workflows/notify.yml)
+     - [document-repo-updates.yml](file:///d:/GitHub/[oU1TS]/events/.github/workflows/document-repo-updates.yml)
+     - [deploy-pages.yml](file:///d:/GitHub/[oU1TS]/events/.github/workflows/deploy-pages.yml)
+   - Added `concurrency: { group: repo-sync-main, cancel-in-progress: false }` to the first five workflows; kept `deploy-pages.yml` on its own `pages` concurrency group.
+   - Staggered daily crons (from `0 */6 * * *`):
+     - `sync-database-raids.yml`: `'0 5 * * *'`
+     - `sync-notes.yml`: `'15 5 * * *'`
+     - `sync-writeups.yml`: `'30 5 * * *'`
+
+4. **Prevented unnecessary Pages redeploys (`deploy-pages.yml`)**
+   - **Option chosen:** Removed the unconditional `workflow_run` trigger while keeping `push` (to `main`), daily `schedule` (`'15 6 * * *'`), and `workflow_dispatch`.
+   - **Why:** Upstream sync workflows run staggered daily between `05:00–05:30 UTC`, followed by `notify.yml` at `06:00 UTC`, and `deploy-pages.yml` already rebuilds daily at `06:15 UTC` (plus immediately on real `push` to `main` or manual `workflow_dispatch`). Removing `workflow_run` avoids extra Pages builds on no-op syncs without adding extra API/commit-checking logic to the workflow.
+
+5. **Safety guardrails preserved**
+   - `github-actions[bot]` identity, default `GITHUB_TOKEN`, `[skip ci]` commit messages, least-privilege `permissions`, `if: github.actor != 'github-actions[bot]'` in `document-repo-updates.yml`, and Supabase fallback logic/file paths remain untouched.
+
+### Verification Results
+
+- **JavaScript syntax (`node --check`):**
+  - Ran on all 5 modified `.js` files → `JS_CHECK_EXIT=0` (passed).
+- **YAML syntax validation:**
+  - Attempted `python -c "import yaml, ..."` and `ruby -ryaml ...` → **not verified automatically** because neither PyYAML (`ModuleNotFoundError: No module named 'yaml'`) nor Ruby is installed in this environment. Visually verified indentation and keys via `git diff .github/workflows/`.
+- **RSS idempotency (`generate-rss.js`):**
+  - Run 1 (before CRLF normalization fix): rewrote `feed.xml` updating only `<lastBuildDate>` (`Fri, 01 Jan 2027 14:17:18 GMT` → `19:32:51 GMT`).
+  - Run 2 (before fix) and Runs 3–4 (after CRLF normalization fix): printed `[RSS Generator] No changes detected in D:\GitHub\[oU1TS]\events\feed.xml; skipping write.` every time.
+  - Note: `feed.xml` still shows that 1-line `<lastBuildDate>` diff from Run 1 because `git checkout -- feed.xml` was blocked by sandbox `.git/index.lock` permissions. You can run `git checkout -- feed.xml` locally to discard it.
+- **Sync scripts offline check:**
+  - Ran `sync-supabase-to-git.js`, `sync-notes-to-git.js`, and `sync-writeups-to-git.js` locally → all caught `fetch failed` (no network in sandbox) and exited cleanly with zero diff on `tracker.json`, `raids.json`, and `notes.json`.
+- **Unverified (requires live GitHub Actions / secrets):**
+  - Live `repository_dispatch` runs, real Supabase approved-submissions / notes / writeups payloads triggering write vs. skip paths, and live OneSignal push dispatch / `lastNotifiedRaidNum` persistence.
+  - Automated YAML parsing via `yaml.safe_load` / `actionlint` in CI or a local env with PyYAML.
+
+### Session Archive
+Archived under [doc/prompts/34. Audit and Fix GitHub Workflows and Scripts/](file:///d:/GitHub/[oU1TS]/events/doc/prompts/34.%20Audit%20and%20Fix%20GitHub%20Workflows%20and%20Scripts/) (`transcript_full.jsonl` and `conversation.md`).
+
+### Suggested Commit Message
+
+```text
+chore(ci): eliminate sync commit churn, add push dedup and workflow guards
+
+- Skip writing raids.json, notes.json, doc/writeups/raid-*.md, and updating tracker.json when content is unchanged
+- Compare feed.xml with LF normalization and <lastBuildDate> stripped before overwriting
+- Deduplicate OneSignal new-raid pushes using tracker.lastNotifiedRaidNum
+- Add timeout-minutes: 10 to all workflow jobs and shared repo-sync-main concurrency group to sync/notify/audit workflows
+- Stagger daily sync crons (05:00, 05:15, 05:30 UTC) and remove unconditional workflow_run trigger from deploy-pages.yml
+- Archive session prompt and transcript in doc/prompts/34. Audit and Fix GitHub Workflows and Scripts/
+```
+
+## Turn 2
+
+### User
+
+<USER_REQUEST>
+last commit may have removed the articles for each of the markdown notes in @[d:\GitHub\[oU1TS]\events\doc\notes] . The idea was that, shared links of the event notes would show link preview based on those html article versions of the markdown. check @[d:\GitHub\[oU1TS]\events\.github] (and perhaps their older versions before the last changes in this conversation) for relevant workflows. @[d:\GitHub\[oU1TS]\events\index.html:L473-L483]  is also returning `Cannot GET /notes/`
+</USER_REQUEST>
+<ADDITIONAL_METADATA>
+The current local time is: 2027-01-02T11:58:39+06:00.
+
+The user's current state is as follows:
+Active Document: d:\GitHub\[oU1TS]\events\index.html (LANGUAGE_UNSPECIFIED)
+Cursor is on line: 473
+
+The user has mentioned some items in the form @[ITEM]. Here is extra information about the items that were mentioned by the user, in the order that they appear:
+
+@[d:\GitHub\[oU1TS]\events\doc\notes] is a [Directory]:
+d:\GitHub\[oU1TS]\events\doc\notes
+@[d:\GitHub\[oU1TS]\events\.github] is a [Directory]:
+d:\GitHub\[oU1TS]\events\.github
+</ADDITIONAL_METADATA>
+
+### AI Thinking
+
+<details><summary>Click to expand internal reasoning</summary>
+
+Suspecting a recent commit stripped article outputs for markdown notes, breaking social link previews. Examining version history and workflow configurations within configuration directories to locate the generation script responsible for HTML rendering.
+
+
+
+</details>
+
+### AI Thinking
+
+<details><summary>Click to expand internal reasoning</summary>
+
+Initial assumption was a missing repository file, but git history reveals these paths are deliberately excluded from version control. Deploy workflows dynamically generate those directories during the build phase via automated script execution.
+
+
+
+</details>
+
+### AI Thinking
+
+<details><summary>Click to expand internal reasoning</summary>
+
+Git tracking logs confirm the missing directories were never version-controlled, operating instead as generated assets created purely during the deployment workflow. Checking the workflow configurations to determine if removing the workflow triggers impacts live content updates.
+
+
+
+</details>
+
+### AI Thinking
+
+<details><summary>Click to expand internal reasoning</summary>
+
+Target commit lacks any historical record of `notes/`, `writeups/`, or `sitemap.xml`, initially suggesting an accidental deletion. Closer inspection of ignore rules and workflow configurations reveals these paths were never tracked by version control, indicating they are dynamically generated artifacts built during deployment rather than removed files.
+
+
+
+</details>
+
+### Assistant Response
+
+The last commit (`b092de89`) did **not** remove the generated note articles.
+
+### What happened
+1. **`/notes/`, `/writeups/`, and `/sitemap.xml` are gitignored and never committed.**
+   - [`.gitignore`](file:///d:/GitHub/[oU1TS]/events/.gitignore) ignores `/notes/`, `/writeups/`, and `/sitemap.xml`, and `git log -n 5 --oneline -- notes/ writeups/ sitemap.xml` returned empty.
+   - They are generated at deploy time by [generate-article-pages.js](file:///d:/GitHub/[oU1TS]/events/.github/scripts/generate-article-pages.js) inside [deploy-pages.yml](file:///d:/GitHub/[oU1TS]/events/.github/workflows/deploy-pages.yml).
+2. **Why `index.html:L473-L483` returned `Cannot GET /notes/` locally:**
+   - Your local workspace didn't have the generated `notes/` directory on disk.
+   - I ran `node .github/scripts/generate-article-pages.js` locally, which generated:
+     - **8 note pages** in `notes/` (`amd-dev-hackathon-2026.html`, `bdupr2026.html`, `competitions.html`, `event-trackers-directory.html`, `marxcellence-2026.html`, `numo-2026.html`, `phoenix-summit-2026.html`, `touch-grass-2026.html`)
+     - **`notes/index.html`** (so `notes/` now resolves locally)
+     - **5 writeup pages** in `writeups/`
+     - **`sitemap.xml`**
+3. **Important change in `deploy-pages.yml` from commit `b092de89`:**
+   - In the previous turn, the `workflow_run` trigger was removed from [deploy-pages.yml](file:///d:/GitHub/[oU1TS]/events/.github/workflows/deploy-pages.yml) (it used to rebuild after `"Sync Database Approved Raids to Git"`, `"Sync Event Notes to Git"`, and `"Sync User Writeups to Git"`).
+   - That script step (`node .github/scripts/generate-article-pages.js`) is still intact in `deploy-pages.yml`, so the **live** site still generates and serves all `notes/*.html` and `writeups/*.html` pages on every deploy.
+   - **Tradeoff:** Because `github-actions[bot]` pushes use the default `GITHUB_TOKEN` and `[skip ci]`, synced note/writeup updates won't trigger an immediate Pages rebuild until the daily `06:15 UTC` schedule (or a real `push` / `workflow_dispatch`).
+
+If you want new notes/writeups synced from Supabase to get live HTML link previews immediately **without** triggering no-op Pages builds, I can add a gated `workflow_run` check (or only deploy when the sync workflow actually pushed a new commit). Let me know if you'd like me to do that.
+
+### Session Archive
+Synced in [doc/prompts/34. Audit and Fix GitHub Workflows and Scripts/](file:///d:/GitHub/[oU1TS]/events/doc/prompts/34.%20Audit%20and%20Fix%20GitHub%20Workflows%20and%20Scripts/).
+
+## Turn 3
+
+### User
+
+<USER_REQUEST>
+create a script at root/script folder, running which will allow me to do "I ran node .github/scripts/generate-article-pages.js locally" manually. evaluate the statement "In the previous turn, the workflow_run trigger was removed from deploy-pages.yml (it used to rebuild after "Sync Database Approved Raids to Git", "Sync Event Notes to Git", and "Sync User Writeups to Git")." with the previous audit and fix prompt, and tell me whether it would revert some important changes and cause safety issues again. 
+</USER_REQUEST>
+<ADDITIONAL_METADATA>
+The current local time is: 2027-01-02T12:09:19+06:00.
+
+The user's current state is as follows:
+Other open documents:
+- d:\GitHub\[oU1TS]\events\.gitignore (LANGUAGE_UNSPECIFIED)
+</ADDITIONAL_METADATA>
+
+### AI Thinking
+
+<details><summary>Click to expand internal reasoning</summary>
+
+Initial examination suggests creating a wrapper script within the target directory to streamline manual execution. Checking existing workspace structures for script organization conventions to determine the appropriate file format and path.
+
+
+
+</details>
+
+### AI Thinking
+
+<details><summary>Click to expand internal reasoning</summary>
+
+Target script requires execution wrapper for cross-platform compatibility. Using a direct runtime script invoking the underlying generator module via process execution with explicit root working directory ensures consistent behavior.
+
+
+
+</details>
+
+### AI Thinking
+
+<details><summary>Click to expand internal reasoning</summary>
+
+Re-adding the unconditional workflow run trigger violates the fix preventing unnecessary deployments during no-op syncs. That approach risks redundant pipeline executions and wasted builds on non-actionable runs. Shifting focus toward a conditional trigger strategy to satisfy both audit constraints and synchronization requirements.
+
+
+
+</details>
+
+### Assistant Response
+
+### 1. Local Article Generator Script Created
+Added [script/generate-articles.js](file:///d:/GitHub/[oU1TS]/events/script/generate-articles.js), which runs `.github/scripts/generate-article-pages.js` from the repo root to rebuild `notes/*.html`, `notes/index.html`, `writeups/*.html`, and `sitemap.xml` locally (all gitignored).
+
+**Usage:**
+```bash
+node script/generate-articles.js
+```
+
+**Verified:**
+- `node --check "script/generate-articles.js"` passed.
+- `node "script/generate-articles.js"` output:
+  `[Article SEO Generator] Generated 8 note pages, 5 writeup pages, notes/index.html, and sitemap.xml`
+
+---
+
+### 2. Evaluation of `workflow_run` in `deploy-pages.yml`
+
+Comparing the statement against item #4 of the original audit-and-fix prompt:
+> *"Remove the unconditional `workflow_run` trigger (or gate deployment so it does not rebuild Pages when upstream sync workflows made no data commits)."*
+
+| Option | Reverts Audit Fix? | Safety / Race Condition Impact | Practical Behavior |
+| :--- | :--- | :--- | :--- |
+| **Keep `workflow_run` removed** *(current state)* | **No** — matches fix #4 as requested. | **None.** | Zero no-op Pages builds. Real `push` to `main` and `workflow_dispatch` deploy immediately; bot-synced updates (`GITHUB_TOKEN` + `[skip ci]`) wait until the daily `06:15 UTC` cron. |
+| **Restore the *old unconditional* `workflow_run`** | **Yes** — directly reverts fix #4. | **No security/data-loss risk** (still uses least-privilege `permissions`, `timeout-minutes: 10`, and its own `pages` concurrency group), **but restores build churn**. | Rebuilds GitHub Pages on every completed sync run — including no-op syncs, failed runs, and cancelled runs (`types: [completed]`). |
+| **Add a *gated* `workflow_run`** | **No** — explicitly allowed by fix #4. | **None** (stays on `pages` concurrency group with `timeout-minutes: 10`). | Only rebuilds Pages when the triggering sync run succeeded **and** actually pushed a new commit to `main` (e.g., comparing `HEAD` / checking the latest commit timestamp/message from that run). |
+
+**Bottom line:**
+- Re-adding the **old unconditional** `workflow_run` would **not** reintroduce security issues or race conditions, **but it would revert the no-op Pages redeploy fix** from the audit.
+- If waiting until `06:15 UTC` for synced notes/writeups to appear as HTML previews is fine, keep the current setup.
+- If you want immediate link previews after a real Supabase sync **without** wasting builds on no-op runs, use a **gated** `workflow_run` instead of restoring the old unconditional one.
+
+### Session Archive
+Synced in [doc/prompts/34. Audit and Fix GitHub Workflows and Scripts/](file:///d:/GitHub/[oU1TS]/events/doc/prompts/34.%20Audit%20and%20Fix%20GitHub%20Workflows%20and%20Scripts/).
+
+### Suggested Commit Message
+
+```text
+chore(scripts): add local article generator wrapper script
+
+- Add script/generate-articles.js to run .github/scripts/generate-article-pages.js locally
+- Sync session archive in doc/prompts/34. Audit and Fix GitHub Workflows and Scripts/
+```
+
+## Turn 4
+
+### User
+
+<USER_REQUEST>
+@[d:\GitHub\[oU1TS]\events\script\generate-articles.js] create a helper batch file that runs it
+</USER_REQUEST>
+<ADDITIONAL_METADATA>
+The current local time is: 2027-01-02T12:14:22+06:00.
+
+The user's current state is as follows:
+Active Document: d:\GitHub\[oU1TS]\events\script\generate-articles.js (LANGUAGE_UNSPECIFIED)
+Cursor is on line: 1
+
+The user has mentioned some items in the form @[ITEM]. Here is extra information about the items that were mentioned by the user, in the order that they appear:
+
+@[d:\GitHub\[oU1TS]\events\script\generate-articles.js] is a [File]:
+d:\GitHub\[oU1TS]\events\script\generate-articles.js
+</ADDITIONAL_METADATA>
+
+### AI Thinking
+
+<details><summary>Click to expand internal reasoning</summary>
+
+Drafting a batch wrapper for the generation script to ensure proper error handling and execution visibility when launched via the file explorer. Incorporating a conditional error check alongside a pause instruction prevents the console window from instantly closing upon failure.
+
+
+
+</details>
+
+### Assistant Response
+
+Created [script/generate-articles.bat](file:///d:/GitHub/[oU1TS]/events/script/generate-articles.bat) to run [script/generate-articles.js](file:///d:/GitHub/[oU1TS]/events/script/generate-articles.js) on Windows:
+
+- Checks that `node` is available in `PATH`.
+- Runs `node "%~dp0generate-articles.js"` (quoted so the `[oU1TS]` brackets and any spaces in the path work safely from any working directory).
+- Reports the exit code on failure and pauses before closing so output stays visible when double-clicked.
+
+**Verification note:** Executing `cmd.exe` is blocked in this sandbox environment (`Access is denied`), so the `.bat` wrapper wasn't executed here; [script/generate-articles.js](file:///d:/GitHub/[oU1TS]/events/script/generate-articles.js) was already verified directly via `node`. You can double-click `script/generate-articles.bat` or run it from Command Prompt/PowerShell to verify locally.
+
+### Session Archive
+Synced in [doc/prompts/34. Audit and Fix GitHub Workflows and Scripts/](file:///d:/GitHub/[oU1TS]/events/doc/prompts/34.%20Audit%20and%20Fix%20GitHub%20Workflows%20and%20Scripts/).
+
+## Turn 5
+
+### User
+
+<USER_REQUEST>
+let's go with the gated workflow_run
+</USER_REQUEST>
+<ADDITIONAL_METADATA>
+The current local time is: 2027-01-02T12:18:04+06:00.
+
+The user's current state is as follows:
+Active Document: d:\GitHub\[oU1TS]\events\script\generate-articles.bat (LANGUAGE_UNSPECIFIED)
+Cursor is on line: 1
+</ADDITIONAL_METADATA>
+
+### AI Thinking
+
+<details><summary>Click to expand internal reasoning</summary>
+
+Gating the workflow requires evaluating the triggering run's status to prevent rebuilds on failed or cancelled events. Initial thought leans toward conditional checks within the workflow itself, but verifying whether a lightweight pre-check job can accurately isolate successful data sync commits before execution.
+
+Inspecting specific automated commit signatures from synchronization workflows to confirm successful changes before proceeding. Relying solely on status checks risks false triggers, necessitating commit message filtering and timestamp verification within the analysis window to isolate valid payloads.
+
+Potential clock skew between run initiation and commit timestamps threatens precision, but ISO-8601 parsing handles sequence alignment reliably. Moving the validation logic to an upstream dependency job prevents empty deployments and eliminates redundant artifact generation entirely.
+
+Generic timing thresholds risk false positives from overlapping runs, meaning commit message pattern matching tied to specific workflow identities is necessary. Verifying exact string matches for automated commit prefixes ensures downstream deployments only trigger when synchronization tasks actually produce valid payloads.
+
+
+
+</details>
+
+### AI Thinking
+
+<details><summary>Click to expand internal reasoning</summary>
+
+Testing successfully exposed the backslash-escaping bug under specific flag combinations. Archiving the script fix ensures complete repository synchronization before finalizing the response with the suggested commit message.
+
+
+
+</details>
+
 ### Assistant Response (Pre-Commit)
 
 _Final response will be synced verbatim from transcript_full.jsonl on the next update._
